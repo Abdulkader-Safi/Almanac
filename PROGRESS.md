@@ -8,7 +8,7 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | M1 foundation | done (2026-12-22) |
 | M2 Google connections | done (2026-12-22), with one check skipped |
 | M3 user accounts and MCP access | done (2026-12-22), real AI apps to be tried after the deploy |
-| M4 history core and Search Console tools | in progress |
+| M4 history core and Search Console tools | built, waiting for the check against the Search Console screens |
 | M5 to M7 | not started |
 
 ## M0 results
@@ -90,3 +90,6 @@ Findings for M3:
 - `quota-usage` has two extra columns, `minute` and `minuteUnits` (2026-12-22). Google limits Search Console calls per minute and the spec's table only counts per hour. Sync may use half of each minute, so a live question never waits for it. GA4 token counting comes in M5.
 - Search Console requests use `dataState: all` (2026-12-22), so the newest unfinished days are in, as on Google's own screens.
 - A refetched day replaces its saved rows, so a query Google dropped goes too. An empty answer never deletes rows. Dates older than Google's 16 months are never asked for, only answered from history, and a missing one is named in the answer.
+- M4 numbers agree with Google's API (2026-12-22). For 12 real properties over 28 final days, the totals and the page, query, country and device rows were compared with direct API answers: no row differed. Lists over 1,000 rows were compared on their first 1,000. On three of those properties, the same held for regex and text filters, search appearance, image, Discover and Google News totals, and period comparison. FR-GSC-01, 02, 04, 05 and 06 stay unticked until someone compares them with the Search Console screens.
+- Measured on real properties (2026-12-22): 16 months of queries take 14 calls and 4 to 11 seconds the first time, then under 0.1 second from history. Twenty URL inspections take 30 seconds, so that tool may run for 45 seconds where the others stop at 14.
+- Google no longer gives a mobile usability verdict (2026-12-22), so `mobile_usability` is null in URL inspections. The spec asks for the field, so it stays.

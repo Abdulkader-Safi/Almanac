@@ -4,6 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { datesFrom } from '@/lib/dates'
+import { disconnect } from '@/lib/google/connections'
 import { hash } from '@/lib/oauth/authorize'
 
 import { googleSays, gscProperty, stubGoogle, wipeGoogle, type Ask } from '../googleStub'
@@ -17,6 +18,8 @@ let payload: Payload
 let app: Client
 let asked: Ask[]
 let property: number
+let connection: number
+let user: { id: number; email: string }
 /** What people searched on a date. */
 let hits: (date: string) => Hit[]
 let down: Error | null
@@ -72,8 +75,8 @@ beforeEach(async () => {
   for (const collection of ['users', 'oauth-clients'] as const) {
     await payload.delete({ collection, where: { id: { exists: true } } })
   }
-  property = (await gscProperty(payload, site_url)).id
-  const user = await payload.create({
+  ;({ id: property, connection } = await gscProperty(payload, site_url))
+  user = await payload.create({
     collection: 'users',
     data: { name: 'A', email: 'a@example.com', password: 'correct horse', role: 'admin' },
   })
@@ -575,6 +578,46 @@ describe('URL inspection', () => {
     )
     expect(asked).toHaveLength(1)
   })
+})
+
+it('gives 100 rows unless asked for more', async () => {
+  hits = () => Array.from({ length: 130 }, (_, i) => hit(`q${i}`, '/a', 1))
+  const { rows, meta } = await answer('gsc_search_analytics')
+  expect(rows).toHaveLength(100)
+  expect(meta.nextCursor).not.toBeNull()
+})
+
+it('stops answering about a property on the next call after it is unassigned', async () => {
+  const give = (gscProperties: number[]) =>
+    payload.update({
+      collection: 'users',
+      id: user.id,
+      data: { role: 'user', gscProperties },
+      overrideAccess: true,
+    })
+  await payload.create({
+    collection: 'users',
+    data: { name: 'B', email: 'b@example.com', password: 'correct horse', role: 'admin' },
+    user: { ...user, role: 'admin', collection: 'users' } as never,
+  })
+  await give([property])
+  await answer('gsc_performance_overview')
+  await give([])
+  const before = asked.length
+  const next = answer('gsc_performance_overview')
+  await expect(next).rejects.toThrow("This property isn't available to you")
+  expect(asked).toHaveLength(before)
+})
+
+it('keeps answering from history after the Google account is disconnected', async () => {
+  const args = { start_date: '2026-11-01', end_date: '2026-11-07' }
+  const first = await answer('gsc_performance_overview', args)
+  await disconnect(payload, connection, user)
+  const again = await answer('gsc_performance_overview', args)
+  expect(again).toEqual({ ...first, meta: { ...first.meta, source: 'history' } })
+  const fresh = answer('gsc_performance_overview', { ...args, start_date: '2026-10-25' })
+  expect((await fresh).meta.notes).toHaveLength(1)
+  expect(asked).toHaveLength(1)
 })
 
 it('refuses a property that is switched off, like one that does not exist', async () => {

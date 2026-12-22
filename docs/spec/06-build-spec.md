@@ -296,7 +296,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [x] **FR-GOOG-04** After connecting, every GSC and GA4 property the account can read is listed with its permission level.
 - [ ] **FR-GOOG-05** A connection made today still works 8 days later with no admin action.
 - [ ] **FR-GOOG-06** Revoking Almanac in Google marks the connection "needs attention" and stops syncing through it.
-- [ ] **FR-GOOG-07** Disconnecting stops Google calls through it; its history still answers.
+- [x] **FR-GOOG-07** Disconnecting stops Google calls through it; its history still answers.
 - [ ] **FR-PROP-01** Disabled properties aren't synced and can't be assigned.
 - [x] **FR-PROP-02** A property reachable through two connections keeps working when one is disconnected.
 - [x] **FR-USER-01** An admin creates a user with a password; that user signs in on the MCP sign-in page.
@@ -304,34 +304,34 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [x] **FR-USER-03** Resetting a password makes the old one fail and the new one work.
 - [x] **FR-USER-04** Disabling a user blocks sign-in and fails a live AI session on its next call.
 - [x] **FR-USER-05** Deleting a user asks for confirmation; their audit entries remain with their email.
-- [ ] **FR-USER-06** Unassigning a property makes the next question about it return "not available to you".
+- [x] **FR-USER-06** Unassigning a property makes the next question about it return "not available to you".
 - [ ] **FR-MCP-01** The `/mcp` URL adds as a custom connector in Claude (web and phone) and ChatGPT and lists the tools.
 - [ ] **FR-MCP-02** Connecting opens Almanac's sign-in page; after sign-in, tools work; no client ID is typed.
-- [ ] **FR-MCP-03** Every tool, called by a user for an unassigned property, returns "not available to you" with no data and no Google call; admins see all enabled properties.
-- [ ] **FR-MCP-04** `list_my_properties` lists exactly the user's assigned properties with history range.
-- [ ] **FR-MCP-05** Every result says whether it came from history, Google or both, and when it was fetched.
-- [ ] **FR-MCP-06** Results default to 100 rows, page with a cursor up to 1,000 per call, and stay under 150,000 characters.
+- [x] **FR-MCP-03** Every tool, called by a user for an unassigned property, returns "not available to you" with no data and no Google call; admins see all enabled properties.
+- [x] **FR-MCP-04** `list_my_properties` lists exactly the user's assigned properties with history range.
+- [x] **FR-MCP-05** Every result says whether it came from history, Google or both, and when it was fetched.
+- [x] **FR-MCP-06** Results default to 100 rows, page with a cursor up to 1,000 per call, and stay under 150,000 characters.
 - [x] **FR-MCP-07** Errors are plain messages with no stack traces or secrets.
 - [ ] **FR-GSC-01** Search analytics, with any dimension and filter mix for any search type, matches the GSC Performance report.
 - [ ] **FR-GSC-02** Performance overview totals match GSC.
-- [ ] **FR-GSC-03** Compare periods returns both values and the change per row.
+- [x] **FR-GSC-03** Compare periods returns both values and the change per row.
 - [ ] **FR-GSC-04** Page and query results match GSC filtered by that page.
 - [ ] **FR-GSC-05** Sitemap list and details match the GSC Sitemaps report.
 - [ ] **FR-GSC-06** URL inspection matches GSC; a second call within 24 hours makes no Google call.
-- [ ] **FR-GSC-09** Property details show the property type and permission level, plus the history range.
-- [ ] **FR-HIST-01** A 28-day question fetches only stale recent days; repeating it within the hour makes no Google call.
-- [ ] **FR-HIST-02** A final date is fetched once, ever, unless re-synced.
-- [ ] **FR-HIST-03** Recent days refetch only when the saved copy is over 1 hour old.
-- [ ] **FR-HIST-04** An unusual report run twice calls Google once for final dates.
-- [ ] **FR-HIST-05** Dates Google no longer returns are still answered from history.
+- [x] **FR-GSC-09** Property details show the property type and permission level, plus the history range.
+- [x] **FR-HIST-01** A 28-day question fetches only stale recent days; repeating it within the hour makes no Google call.
+- [x] **FR-HIST-02** A final date is fetched once, ever, unless re-synced.
+- [x] **FR-HIST-03** Recent days refetch only when the saved copy is over 1 hour old.
+- [x] **FR-HIST-04** An unusual report run twice calls Google once for final dates.
+- [x] **FR-HIST-05** Dates Google no longer returns are still answered from history.
 
 ### MVP (M5 to M7): GA4, sync, audit, deployed
 
 - [ ] **FR-GOOG-03** A service account JSON key can be uploaded and its granted properties appear.
 - [ ] **FR-GOOG-08** "Refresh properties" picks up properties shared after connecting.
 - [ ] **FR-PROP-03** Each property shows backfill progress, last sync and last error.
-- [ ] **FR-GSC-07** Batch inspection of 20 URLs returns 20 results and a problem summary, using saved results within 24 hours.
-- [ ] **FR-GSC-08** Traffic drop lists the biggest losing pages and queries against the previous period.
+- [x] **FR-GSC-07** Batch inspection of 20 URLs returns 20 results and a problem summary, using saved results within 24 hours.
+- [x] **FR-GSC-08** Traffic drop lists the biggest losing pages and queries against the previous period.
 - [ ] **FR-GA4-01** Property details match GA4 Admin.
 - [ ] **FR-GA4-02** Metadata lists dimensions and metrics, custom ones included.
 - [ ] **FR-GA4-03** `ga4_run_report` matches the same report in GA4.
