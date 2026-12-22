@@ -423,6 +423,7 @@ Environment variables (`.env.example` lists names only):
 - `DATABASE_URL`, `PAYLOAD_SECRET`
 - `ALMANAC_PUBLIC_URL` : base URL of the install
 - `ALMANAC_ENCRYPTION_KEY` : 32 bytes, base64
+- `ALMANAC_ADMIN_EMAIL`, `ALMANAC_ADMIN_PASSWORD`, `ALMANAC_ADMIN_NAME` : optional, creates the first admin on an empty database
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` : redirect URI `{ALMANAC_PUBLIC_URL}/api/google/callback`
 - `ALMANAC_SYNC_CRON` (default `0 3 * * *`), `ALMANAC_SYNC_TZ` (default `Asia/Kuwait`)
 - `ALMANAC_FINAL_AFTER_DAYS` (7), `ALMANAC_RECENT_TTL_MINUTES` (60), `ALMANAC_BACKFILL_MONTHS` (16), `ALMANAC_GA4_SYNC_BUDGET_PERCENT` (50)

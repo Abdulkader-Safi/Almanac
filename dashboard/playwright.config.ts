@@ -17,6 +17,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm payload migrate:fresh --force-accept-warning && pnpm build && pnpm start -p ${port}`,
     env: {
+      ALMANAC_ADMIN_EMAIL: '', // the tests create the first admin on the page
+      ALMANAC_ADMIN_PASSWORD: '',
       DATABASE_URL: url.href,
       PAYLOAD_SECRET: process.env.PAYLOAD_SECRET ?? 'test-secret',
       ALMANAC_PUBLIC_URL: `http://localhost:${port}`,

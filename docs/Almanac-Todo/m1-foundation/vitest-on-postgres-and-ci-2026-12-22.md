@@ -24,4 +24,4 @@ Tests run against a real Postgres, locally and in GitHub Actions.
 > [!warning] Needs Safi
 > The workflow only runs once `main` is pushed to GitHub. Say yes to the push, then this card is done when the run is green.
 
-The same steps pass locally: lint, types, 12 tests, the build and 7 browser tests. CI runs the browser tests too.
+The same steps pass locally: lint, types, 14 tests, the build and 7 browser tests. CI runs the browser tests too.

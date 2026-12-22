@@ -28,5 +28,4 @@ Checked against the four frames and the shell at 1512x944. Seven browser tests c
 - Pages from later milestones show "Not built yet" and share one placeholder file.
 - "Your account" in the menu opens the admin's own user page, so it moved to [[User admin with property pickers]].
 
-> [!faq]- Open question for Safi
-> A note on the first-admin frame suggests a setup token from `.env`, so a stranger can't claim a fresh install. The build spec doesn't have it and the frame has no field for it, so it isn't built.
+The setup token suggested in Figma is not needed: see [[First admin from .env]].

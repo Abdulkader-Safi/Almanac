@@ -70,3 +70,4 @@ Findings for M3:
 - Payload's stock admin pages are gone; its REST API stays, for admins only. A dashboard session lasts 7 days. Every request re-reads the user row, so disabling an admin still takes effect at once.
 - Ten wrong passwords lock an account for 15 minutes. The spec sets that limit for MCP sign-in, and the dashboard shares the same accounts, so both use it.
 - Creating a user takes a database lock, and after the first user only an admin can create more. Payload's own check let two first-admin forms sent at the same moment both make an admin.
+- The first admin can come from `.env` (2026-12-22, asked for by Safi). Almanac creates it on first start, so a stranger can't claim a fresh install. With the lines empty, the first-admin page still shows.

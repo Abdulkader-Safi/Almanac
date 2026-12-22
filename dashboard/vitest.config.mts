@@ -7,6 +7,7 @@ const url = new URL(process.env.DATABASE_URL ?? 'postgres://almanac:almanac@127.
 if (!url.pathname.endsWith('_test')) url.pathname += '_test'
 process.env.DATABASE_URL = url.href
 process.env.PAYLOAD_SECRET ??= 'test-secret'
+process.env.ALMANAC_ADMIN_EMAIL = process.env.ALMANAC_ADMIN_PASSWORD = ''
 
 export default defineConfig({
   plugins: [tsconfigPaths()],

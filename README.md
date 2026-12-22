@@ -31,6 +31,8 @@ Google refresh tokens are encrypted in the database with AES-256-GCM. MCP tokens
 
 Everything that could clash on a shared server is set in `dashboard/.env`: `ALMANAC_PORT` for the app's port and `COMPOSE_PROJECT_NAME` for the container and volume names. Postgres has no port on the host, so it never clashes with another one. To run two installs on one server, give each its own folder and its own values for both.
 
+Set `ALMANAC_ADMIN_EMAIL` and `ALMANAC_ADMIN_PASSWORD` before the first start and Almanac creates that admin for you. If they are empty, the first person to open `/admin` creates the admin account, so do that right after installing.
+
 The install guide, including the Google Cloud setup and a Caddy example, arrives with the first release (milestone M7 in the build spec).
 
 ## Licence

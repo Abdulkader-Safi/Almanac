@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url'
 import { isAdmin } from './access/isAdmin'
 import { Users } from './collections/Users'
 import { cleanup } from './jobs/cleanup'
+import { seedAdmin } from './lib/seedAdmin'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -16,6 +17,7 @@ export default buildConfig({
   },
   collections: [Users],
   graphQL: { disable: true },
+  onInit: seedAdmin,
   jobs: {
     tasks: [cleanup],
     access: { run: isAdmin, queue: isAdmin, cancel: isAdmin },
