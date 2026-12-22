@@ -5,7 +5,7 @@ priority: "critical"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:46:57.000Z"
+modified: "2026-12-22T09:15:43.000Z"
 labels: ["m0", "spike", "oauth", "mcp"]
 order: 3
 ---
@@ -14,10 +14,10 @@ order: 3
 
 Connect Claude web, Claude iOS, Claude Code and ChatGPT to the spike over HTTPS. Follows [[M0-A build the OAuth and whoami spike]].
 
-- [ ] HTTPS URL for the spike (a tunnel is fine)
+- [x] HTTPS URL for the spike (Tailscale Funnel, a fixed address)
 - [ ] Claude web
 - [ ] Claude iOS
-- [ ] Claude Code
+- [x] Claude Code, refresh included
 - [ ] ChatGPT
 - [ ] Each client still works after a token refresh
 - [ ] Record results in `PROGRESS.md`
