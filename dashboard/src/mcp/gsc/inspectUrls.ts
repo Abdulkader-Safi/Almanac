@@ -25,6 +25,7 @@ const outside = "This URL isn't part of the property."
 function plain(url: string, { result: found, fetchedAt }: Inspection) {
   const index = found.indexStatusResult ?? {}
   const rich = found.richResultsResult
+  const mobile = found.mobileUsabilityResult?.verdict
   return {
     url,
     verdict: index.verdict ?? null,
@@ -38,7 +39,7 @@ function plain(url: string, { result: found, fetchedAt }: Inspection) {
     user_canonical: index.userCanonical ?? null,
     sitemaps: index.sitemap ?? [],
     linked_from: (index.referringUrls ?? []).slice(0, 5),
-    mobile_usability: found.mobileUsabilityResult?.verdict ?? null,
+    mobile_usability: mobile && mobile !== 'VERDICT_UNSPECIFIED' ? mobile : null,
     rich_results: rich
       ? {
           verdict: rich.verdict ?? null,

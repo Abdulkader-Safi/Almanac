@@ -467,6 +467,7 @@ describe('URL inspection', () => {
   const items = [{ issues: [issue] }, { issues: [issue] }]
   const pages: Record<string, object> = {
     good: {
+      mobileUsabilityResult: { verdict: 'VERDICT_UNSPECIFIED' },
       indexStatusResult: { ...good, googleCanonical: url('good'), userCanonical: url('good') },
     },
     hidden: {
@@ -502,7 +503,12 @@ describe('URL inspection', () => {
     const first = await answer('gsc_inspect_url', { url: url('good') })
     expect(first).toMatchObject({
       meta: { source: 'google' },
-      inspection: { verdict: 'PASS', last_crawl: '2026-12-19T10:00:00Z', rich_results: null },
+      inspection: {
+        verdict: 'PASS',
+        last_crawl: '2026-12-19T10:00:00Z',
+        mobile_usability: null,
+        rich_results: null,
+      },
       problems: [],
     })
     vi.setSystemTime(new Date('2026-12-23T19:59:00Z'))
