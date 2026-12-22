@@ -10,7 +10,7 @@ It never writes to Google.
 
 ## Status
 
-Early development. Nothing here is ready to install yet. The full plan is in [docs/spec](docs/spec), starting with the [build spec](docs/spec/06-build-spec.md), and the task board is in [docs/Almanac-Todo](docs/Almanac-Todo).
+Everything in the first version is built and tested on real Google accounts. It hasn't run on a public server yet, so expect rough edges. The plan is in [docs/spec](docs/spec), starting with the [build spec](docs/spec/06-build-spec.md), and the task board is in [docs/Almanac-Todo](docs/Almanac-Todo).
 
 ## What you can ask
 
@@ -29,12 +29,104 @@ Google refresh tokens are encrypted in the database with AES-256-GCM. MCP tokens
 
 ## Self-hosting
 
-Everything that could clash on a shared server is set in `dashboard/.env`: `ALMANAC_PORT` for the app's port and `COMPOSE_PROJECT_NAME` for the container and volume names. Postgres has no port on the host, so it never clashes with another one. To run two installs on one server, give each its own folder and its own values for both.
+You need a server with Docker and Compose, a domain name that points at it, and a Google account. The examples use `almanac.example.com`. Put your own domain in its place everywhere.
 
-Set `ALMANAC_ADMIN_EMAIL` and `ALMANAC_ADMIN_PASSWORD` before the first start and Almanac creates that admin for you. If they are empty, the first person to open `/admin` creates the admin account, so do that right after installing.
+### 1. Create a Google Cloud project
 
-The install guide, including the Google Cloud setup and a Caddy example, arrives with the first release (milestone M7 in the build spec).
+Almanac signs in to Google with your own Google Cloud project. The APIs it uses are free.
+
+1. Create a project at [console.cloud.google.com](https://console.cloud.google.com).
+2. Under "APIs & Services", open the library and enable these APIs: Google Search Console API, Google Analytics Data API and Google Analytics Admin API.
+3. Open "Google Auth Platform" and fill in the app name and your email. Choose "External" as the audience, unless everyone who will connect an account is in your own Google Workspace.
+4. Under "Data access", add the scopes `https://www.googleapis.com/auth/webmasters.readonly` and `https://www.googleapis.com/auth/analytics.readonly`. Both are read-only.
+5. Under "Clients", create an OAuth client of type "Web application" with this redirect URI: `https://almanac.example.com/api/google/callback`. Copy the client ID and the secret now.
+6. Under "Audience", press "Publish app" so the status says "In production". Leave it in "Testing" and Google ends every login after 7 days.
+
+You don't have to send the app to Google for review. Without a review, whoever connects an account sees a warning first ("Google hasn't verified this app") and continues through "Advanced". Google also stops an unreviewed app at 100 users, counted over the project's whole life. Only the people who connect a Google account to Almanac count. The people who ask questions sign in to Almanac itself, so they never do.
+
+### 2. Fill in the settings
+
+```sh
+git clone https://github.com/Abdulkader-Safi/Almanac.git
+cd Almanac/dashboard
+cp .env.example .env
+```
+
+Open `.env` and fill in the required part:
+
+- `PAYLOAD_SECRET`: the output of `openssl rand -base64 32`
+- `ALMANAC_PUBLIC_URL`: `https://almanac.example.com`
+- `ALMANAC_ENCRYPTION_KEY`: the output of a second `openssl rand -base64 32`. It locks the Google logins in the database. Keep a copy somewhere safe: without it, every Google account has to be connected again.
+- `GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`: from step 1
+- `POSTGRES_PASSWORD`: the output of `openssl rand -hex 24`. Use letters and digits only, because it becomes part of an address.
+- `ALMANAC_ADMIN_EMAIL` and `ALMANAC_ADMIN_PASSWORD`: your own login. Leave them empty and the first person to open `/admin` creates the admin account.
+
+Does the server run other apps? Set `ALMANAC_PORT` to a free port. Postgres has no port on the host, so it never clashes with another one. To run two installs on one server, give each its own folder, `ALMANAC_PORT` and `COMPOSE_PROJECT_NAME`.
+
+### 3. Start it
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+The first build takes a few minutes. After that `app` and `postgres` say "healthy", and `worker` is running.
+
+### 4. Put HTTPS in front
+
+AI apps only connect over HTTPS. With [Caddy](https://caddyserver.com) on the same server, add this to the Caddyfile and reload it. Caddy gets the certificate by itself.
+
+```caddyfile
+almanac.example.com {
+	reverse_proxy 127.0.0.1:3000 {
+		# Send every part of an answer at once.
+		flush_interval -1
+		transport http {
+			# Claude waits up to 240 seconds for one tool call.
+			read_timeout 240s
+		}
+	}
+}
+```
+
+Change `3000` if you set `ALMANAC_PORT`. Another reverse proxy works too, as long as it doesn't buffer `/mcp`, waits 240 seconds, and passes on `Host`, `X-Forwarded-Proto` and `X-Forwarded-For`. Almanac counts failed sign-ins per address and takes the last one in `X-Forwarded-For`.
+
+### 5. Connect Google and add people
+
+1. Open `https://almanac.example.com/admin` and sign in.
+2. Under "Google connections", connect a Google account. Tick both boxes on Google's page.
+3. Turn on the properties you want. The worker starts saving their history, up to 16 months back.
+4. Under "Users", create a login for each person and pick their properties.
+5. Give them the address `https://almanac.example.com/mcp`. In Claude or ChatGPT they add it as a custom connector and sign in with the login you made. In Claude Code: `claude mcp add --transport http almanac https://almanac.example.com/mcp`, then `/mcp` to sign in.
+
+A Google service account works in place of step 2. Create one in the same Google Cloud project, make a JSON key for it, and give its email address access in Search Console and Analytics (Viewer is enough). Then upload the key under "Google connections".
+
+### Updating and backing up
+
+To update, pull and build again. The database changes itself on start.
+
+```sh
+git pull
+docker compose up -d --build
+```
+
+Back up the database and `.env` together. The history Google has already dropped exists only in this database.
+
+```sh
+docker compose exec -T postgres pg_dump -U almanac -Fc almanac > almanac.dump
+```
+
+## Development
+
+The commands are in [CLAUDE.md](CLAUDE.md). To try the tools without Google, run `pnpm seed` on an empty, migrated development database. It makes an admin, a user and two made-up properties with 60 days of numbers.
+
+`seed/load.ts` measures speed at size: 50 properties, 50 users and 5 years. It only runs on a database whose name ends in `_load`, and fills it first, which takes a while:
+
+```sh
+DATABASE_URL=postgres://almanac:almanac@127.0.0.1:5440/almanac_load pnpm payload migrate
+DATABASE_URL=postgres://almanac:almanac@127.0.0.1:5440/almanac_load pnpm payload run seed/load.ts
+```
 
 ## Licence
 
-MIT. Built by [Safi](https://abdulkadersafi.com).
+MIT. Built by [Safi](https://abdulkadersafi.com). Every dependency allows use in an MIT project. `pnpm licenses list --prod` prints their licences.

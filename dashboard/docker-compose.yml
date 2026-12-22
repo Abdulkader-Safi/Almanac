@@ -3,7 +3,7 @@
 name: almanac
 
 x-almanac: &almanac
-  image: almanac
+  image: ${COMPOSE_PROJECT_NAME:-almanac} # its own, so updating one install leaves another alone
   restart: unless-stopped
   env_file: .env
   environment:

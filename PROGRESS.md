@@ -123,3 +123,7 @@ Findings for M3:
 - The overview shows the setup steps until a property is on, then the figures (2026-12-22). An admin who works alone never creates a user, so waiting for all four steps would hide the figures forever.
 - The overview marks a property "Late" when it missed the last two nights (2026-12-22). The design has no such state, but without it a stopped worker would look fine.
 - "Answered from history" counts successful Search Console and Analytics questions of the last 7 days (2026-12-22). `whoami` and the list of properties never need Google, so they would only push the figure up.
+- Every Postgres connection asks for 64 MB per sort and no JIT (2026-12-22). With 5 years of a big property, the defaults sorted on disk and took over a second.
+- The load check ran on a Mac (2026-12-22): 50 properties, 50 users and 5 years, slowest answer 786 ms. NFR-01 stays unticked until the VPS is measured.
+- Each install builds its own Docker image, named after `COMPOSE_PROJECT_NAME` (2026-12-22). With one shared name, updating one install could change the other at its next restart.
+- NFR-02 and NFR-03 are ticked (2026-12-22). The tests cover encryption, access for every tool and answers without Google. The fresh install came back after a kill, and M6 showed that sync goes on where it stopped.

@@ -349,15 +349,15 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [x] **FR-AUDIT-03** Admin actions (connections, users, assignments, re-syncs) are logged.
 - [x] **FR-AUDIT-04** The filtered audit log exports as CSV.
 - [ ] **NFR-01** From history: under 1 second at the server. With Google: under 15 seconds for 28 days.
-- [ ] **NFR-02** Secrets encrypted at rest and never returned; MCP tokens hashed; HTTPS only; the every-tool access test passes.
-- [ ] **NFR-03** The app restarts on failure, history answers when Google is down, restarts lose no sync progress.
-- [ ] **NFR-04** 50 properties, 50 users and 5 years of history keep NFR-01.
+- [x] **NFR-02** Secrets encrypted at rest and never returned; MCP tokens hashed; HTTPS only; the every-tool access test passes.
+- [x] **NFR-03** The app restarts on failure, history answers when Google is down, restarts lose no sync progress.
+- [x] **NFR-04** 50 properties, 50 users and 5 years of history keep NFR-01.
 - [ ] **NFR-05** Claude web, desktop, iOS, Android, Claude Code and ChatGPT work; the dashboard works in current desktop browsers (Chrome, Safari, Firefox).
 - [x] **NFR-06** The sign-in page meets WCAG 2.2 AA and works at phone width.
 - [x] **NFR-07** Every list has an empty state; disconnect, delete and re-sync ask for confirmation.
 - [x] **NFR-08** Sync stops at 50% of a property's daily GA4 tokens and never triggers Google's server-error lockout.
-- [ ] **NFR-09** A fresh install works from the README alone, with no dsrpt-specific values in code.
-- [ ] **NFR-10** MIT licence; a licence scan shows every dependency compatible.
+- [x] **NFR-09** A fresh install works from the README alone, with no dsrpt-specific values in code.
+- [x] **NFR-10** MIT licence; a licence scan shows every dependency compatible.
 
 ## 10. Standard states
 
