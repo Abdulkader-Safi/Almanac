@@ -4,7 +4,7 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 
 | Milestone | Status |
 | --- | --- |
-| M0 de-risk | in progress |
+| M0 de-risk | done (2026-12-22) |
 | M1 to M7 | not started |
 
 ## M0 results
@@ -40,7 +40,7 @@ Findings for M4 and M6:
 - The `total` dataset returns a row for every day, zeros included. Other datasets leave empty days out, which is what `coverage` is for.
 - Page rows add up to slightly more impressions than the total, and query rows to far fewer. Totals must come from `total`, as principle 4 says.
 
-### M0-A MCP OAuth: scripted checks, Claude Code and Claude web pass, two clients pending (2026-12-22)
+### M0-A MCP OAuth: pass (2026-12-22)
 
 A production build of the spike (Next 16.4.6, Node 26.13.1, `mcp-handler` 2.6.0) passes with the MCP SDK client: discovery from the `401`, DCR, PKCE sign-in, `whoami`, and a refresh after the access token expires. A reused code, a reused refresh token, a wrong redirect URI, plain PKCE and a wrong `resource` are all refused. CIMD works with Claude's published client document.
 
@@ -48,12 +48,14 @@ The same checks pass over a public HTTPS address (Tailscale Funnel). Claude Code
 
 The claude.ai connector passes the same test, run from the Claude desktop app: sign-in through CIMD with the `https://claude.ai/api/mcp/auth_callback` redirect, `whoami`, then a refresh and a second `whoami` seven minutes later.
 
-Still to do: connect Claude iOS and ChatGPT.
+Claude on the phone uses the same account connector. Its token had expired, was refreshed, and `whoami` answered. ChatGPT signs in through CIMD, refreshes and calls `whoami`. No client used DCR, so only the scripted check covers it.
 
 Findings for M3:
 
 - Next can't serve a page and a `POST` route handler from the same path, and the spec puts both on `/oauth/authorize`. The sign-in form will post through a server action, which keeps the one URL.
 - Claude Code redirects to a loopback address on a changing port, so loopback redirect URIs match on everything except the port. All others match exactly.
+- ChatGPT refreshed four times in 26 seconds with a five-minute token, before nearly every call. Two refreshes could overlap, and the second would look like reuse and sign the user out. Test that case in M3.
+- ChatGPT's client document names `private_key_jwt` as its method and also lists `none`. It accepted `none`, which is all the spec offers.
 
 ## Decisions
 
