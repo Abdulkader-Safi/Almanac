@@ -5,7 +5,7 @@ priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T08:43:58.000Z"
 labels: ["m6", "admin-ui", "FR-PROP-03", "FR-HIST-06"]
 order: 38
 ---
@@ -20,3 +20,6 @@ Progress and re-sync on each property.
 
 > [!check] Done when
 > Re-syncing refetches final dates and shows a new sync time.
+
+> [!info] Design
+> Figma nodes: 25:6170 (GSC, 8 frames) and 26:6511 (GA4, 4 frames). List pages, detail pages and the re-sync dialog.

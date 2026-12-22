@@ -39,6 +39,10 @@ pnpm generate:importmap     # after adding a custom admin component
 pnpm payload migrate:create # after any schema change; commit the result
 ```
 
+## Design
+
+The dashboard at `/admin` is our own set of pages in shadcn/ui on top of Payload's auth and data, not Payload's stock admin. Screens come from Figma; each card lists its node IDs. Page content is at most 1600px wide, not counting the sidebar. Use the theme variables, never a raw colour. Wording follows the brand page: "property" not "website", "AI app" not "client", "Reconnect" not "Re-authenticate".
+
 ## Architecture
 
 One image runs as two containers: `app` (Next.js and Payload: `/admin`, `/mcp`, `/oauth/*`, `/.well-known/*`, `/api/google/*`) and `worker` (Payload jobs: backfill, nightly sync, connection checks, cleanup). Postgres is the only source of truth.

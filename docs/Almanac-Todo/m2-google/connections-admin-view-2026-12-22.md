@@ -5,7 +5,7 @@ priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T08:43:58.000Z"
 labels: ["m2", "admin-ui", "NFR-07"]
 order: 16
 ---
@@ -20,3 +20,6 @@ The Google connections screen from section 7.
 
 > [!check] Done when
 > Every state in section 7 is reachable and checked in a browser.
+
+> [!info] Design
+> Figma nodes: 24:5339 (14 frames). Built as our own page with shadcn.

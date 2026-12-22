@@ -5,7 +5,7 @@ priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T08:43:58.000Z"
 labels: ["m3", "oauth", "FR-MCP-02", "NFR-06"]
 order: 20
 ---
@@ -21,3 +21,6 @@ order: 20
 
 > [!check] Done when
 > Playwright covers every state.
+
+> [!info] Design
+> Figma nodes: 23:2592 (7 desktop and 4 phone frames).
