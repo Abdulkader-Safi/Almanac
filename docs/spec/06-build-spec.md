@@ -291,14 +291,14 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 
 - [x] **FR-AUTH-01** `/admin` requires an admin sign-in; a user-role account can't get in.
 - [x] **FR-AUTH-02** An empty database offers "create first admin", and only then.
-- [ ] **FR-GOOG-01** An admin connects a Google account from the dashboard with read-only GSC and Analytics access.
-- [ ] **FR-GOOG-02** Two Google accounts can be connected at once.
-- [ ] **FR-GOOG-04** After connecting, every GSC and GA4 property the account can read is listed with its permission level.
+- [x] **FR-GOOG-01** An admin connects a Google account from the dashboard with read-only GSC and Analytics access.
+- [x] **FR-GOOG-02** Two Google accounts can be connected at once.
+- [x] **FR-GOOG-04** After connecting, every GSC and GA4 property the account can read is listed with its permission level.
 - [ ] **FR-GOOG-05** A connection made today still works 8 days later with no admin action.
 - [ ] **FR-GOOG-06** Revoking Almanac in Google marks the connection "needs attention" and stops syncing through it.
 - [ ] **FR-GOOG-07** Disconnecting stops Google calls through it; its history still answers.
 - [ ] **FR-PROP-01** Disabled properties aren't synced and can't be assigned.
-- [ ] **FR-PROP-02** A property reachable through two connections keeps working when one is disconnected.
+- [x] **FR-PROP-02** A property reachable through two connections keeps working when one is disconnected.
 - [ ] **FR-USER-01** An admin creates a user with a password; that user signs in on the MCP sign-in page.
 - [ ] **FR-USER-02** GSC and GA4 properties are assigned separately; a GSC-only user sees no GA4 data.
 - [ ] **FR-USER-03** Resetting a password makes the old one fail and the new one work.

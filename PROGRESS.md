@@ -6,8 +6,9 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | --- | --- |
 | M0 de-risk | done (2026-12-22) |
 | M1 foundation | done (2026-12-22) |
-| M2 Google connections | in progress |
-| M3 to M7 | not started |
+| M2 Google connections | done (2026-12-22), with one check skipped |
+| M3 user accounts and MCP access | in progress |
+| M4 to M7 | not started |
 
 ## M0 results
 
@@ -75,3 +76,4 @@ Findings for M3:
 - GA4 properties show no permission level (2026-12-22). FR-GOOG-04 asks for one, but Google's API only gives roles to apps that can manage users, and Almanac stays read-only. GSC levels are saved. Unverified GSC sites are left out, since Google never returns their data.
 - A Google account that allows only one of the two permissions still connects (2026-12-22), as the design shows. Almanac reads what it was given and asks for a reconnect to get the rest. Allowing neither is refused.
 - Disconnecting deletes the Google key but keeps the record of which properties the account could read (2026-12-22), because the design's disconnected page lists them. Only connected accounts are ever used to call Google.
+- M2 closed without testing lost access on a real account (2026-12-22, Safi's choice). Automated tests cover it with a stand-in for Google, so FR-GOOG-06 stays unticked until a real login ends. Also open: FR-GOOG-05 can be checked from 2026-12-30, FR-GOOG-07 needs the history from M4, and FR-PROP-01 needs assignment (M3) and sync (M6).
