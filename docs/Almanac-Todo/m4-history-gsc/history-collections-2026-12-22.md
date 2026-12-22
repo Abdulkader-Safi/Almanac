@@ -1,11 +1,11 @@
 ---
 id: "history-collections-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T12:37:26.000Z"
+modified: "2026-12-22T13:18:37.000Z"
 labels: ["m4", "data"]
 order: 26
 ---

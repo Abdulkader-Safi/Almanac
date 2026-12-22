@@ -86,3 +86,4 @@ Findings for M3:
 - An admin action and its audit entry save together or not at all (2026-12-22). Server code can't change or delete an entry either. Failed sign-ins are not logged, because anyone could fill a log that is kept forever.
 - Test files run on four workers, each with its own copy of the test database (2026-12-22). The suite went from 29 to 11 seconds.
 - M3 closed without trying the new sign-in in Claude and ChatGPT (2026-12-22, Safi's choice). That happens once Almanac is online and the team gets access. The official MCP client passes the whole flow in the tests, and the M0 spike worked in all four apps. FR-MCP-01 and FR-MCP-02 stay unticked until then.
+- A saved date is final only if it was fetched after it became final (2026-12-22). A date first fetched at two days old gets one more fetch after day seven, because Google was still counting when it was saved.
