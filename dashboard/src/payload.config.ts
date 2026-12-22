@@ -16,11 +16,13 @@ import {
 } from './collections/history'
 import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
+import { SyncRuns } from './collections/syncRuns'
 import { Users } from './collections/Users'
 import { historyColumns } from './db/columns'
 import { googleEndpoints } from './endpoints/google'
 import { checkConnectionsTask } from './jobs/checkConnections'
 import { cleanup } from './jobs/cleanup'
+import { sync } from './jobs/sync'
 import { encryptionKey } from './lib/secrets'
 import { seedAdmin } from './lib/seedAdmin'
 
@@ -46,6 +48,7 @@ export default buildConfig({
     ReportCache,
     UrlInspections,
     QuotaUsage,
+    SyncRuns,
   ],
   endpoints: googleEndpoints,
   graphQL: { disable: true },
@@ -59,7 +62,7 @@ export default buildConfig({
     await seedAdmin(payload)
   },
   jobs: {
-    tasks: [cleanup, checkConnectionsTask],
+    tasks: [cleanup, checkConnectionsTask, sync],
     access: { run: isAdmin, queue: isAdmin, cancel: isAdmin },
   },
   secret: process.env.PAYLOAD_SECRET || '',

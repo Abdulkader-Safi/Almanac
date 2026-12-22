@@ -10,7 +10,8 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | M3 user accounts and MCP access | done (2026-12-22), real AI apps to be tried after the deploy |
 | M4 history core and Search Console tools | built, waiting for the check against the Search Console screens |
 | M5 Google Analytics tools | built, waiting for the check against the GA4 screens |
-| M6 to M7 | not started |
+| M6 sync | in progress |
+| M7 audit and deploy | not started |
 
 ## M0 results
 
@@ -102,3 +103,7 @@ Findings for M3:
 - Annotations come from the Analytics Admin API v1alpha, the only version that has them (2026-12-22). Google may change it without notice.
 - `ga4_run_report` takes `row_limit`, like the Search Console tools, where the spec says `limit` (2026-12-22). A filter always asks Google, also on a saved breakdown.
 - `ga4_metadata` has two extra arguments, `search` and `custom_only` (2026-12-22). The full list is over 460 names and 40,000 characters.
+- M6 started with the M4 and M5 screen checks still open (2026-12-22, Safi said to start).
+- A backfill is a row in `sync-runs`, worked on by one job that runs every minute, where the spec says one Payload workflow per property (2026-12-22). Payload's worker starts nothing new while a job runs, so a long workflow would hold up the nightly sync and the connection checks, and a workflow can't wait until the next hour. The job works for up to four minutes, then lets other jobs in. Steps are still one month of one dataset, on Payload's job queue. A restart skips every month that `coverage` has.
+- `sync-runs` has two extra columns, `attempts` and `waitUntil`, for retries and pauses (2026-12-22). Connection checks don't write a run: they are about an account, not a property, and each account already shows when it was last checked.
+- The worker first runs `src/worker.ts` (2026-12-22). Payload never frees a job whose worker was killed, so that script does. It also queues a backfill for properties that were on before M6.

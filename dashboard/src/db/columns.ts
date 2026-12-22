@@ -107,6 +107,17 @@ export const historyColumns: Hook = ({ schema, extendTable }) => {
       key: uniqueIndex('quota_usage_key').on(c.source, c.propertyRef, c.day, c.hour),
     }),
   })
+  extendTable({
+    table: t.sync_runs,
+    columns: {
+      propertyRef: integer('property_ref').notNull(),
+      dateStart: plain('date_start').notNull(),
+      dateEnd: plain('date_end').notNull(),
+      progress: whole('progress'),
+      googleCalls: whole('google_calls'),
+      attempts: whole('attempts'),
+    },
+  })
   for (const table of [t.gsc_properties, t.ga4_properties]) {
     extendTable({
       table,

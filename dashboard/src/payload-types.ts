@@ -81,6 +81,7 @@ export interface Config {
     'report-cache': ReportCache;
     'url-inspections': UrlInspection;
     'quota-usage': QuotaUsage;
+    'sync-runs': SyncRun;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -103,6 +104,7 @@ export interface Config {
     'report-cache': ReportCacheSelect<false> | ReportCacheSelect<true>;
     'url-inspections': UrlInspectionsSelect<false> | UrlInspectionsSelect<true>;
     'quota-usage': QuotaUsageSelect<false> | QuotaUsageSelect<true>;
+    'sync-runs': SyncRunsSelect<false> | SyncRunsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -128,6 +130,7 @@ export interface Config {
     tasks: {
       cleanup: TaskCleanup;
       'check-connections': TaskCheckConnections;
+      sync: TaskSync;
       inline: {
         input: unknown;
         output: unknown;
@@ -488,6 +491,28 @@ export interface QuotaUsage {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sync-runs".
+ */
+export interface SyncRun {
+  id: number;
+  source: 'gsc' | 'ga4';
+  propertyRef: number;
+  kind: 'backfill' | 'nightly' | 'resync';
+  dateStart: string;
+  dateEnd: string;
+  status: 'queued' | 'running' | 'done' | 'failed' | 'paused_quota';
+  progress: number;
+  googleCalls: number;
+  error?: string | null;
+  attempts: number;
+  waitUntil?: string | null;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -555,7 +580,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'cleanup' | 'check-connections';
+        taskSlug: 'inline' | 'cleanup' | 'check-connections' | 'sync';
         taskID: string;
         input?:
           | {
@@ -588,7 +613,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'cleanup' | 'check-connections') | null;
+  taskSlug?: ('inline' | 'cleanup' | 'check-connections' | 'sync') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -947,6 +972,27 @@ export interface QuotaUsageSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sync-runs_select".
+ */
+export interface SyncRunsSelect<T extends boolean = true> {
+  source?: T;
+  propertyRef?: T;
+  kind?: T;
+  dateStart?: T;
+  dateEnd?: T;
+  status?: T;
+  progress?: T;
+  googleCalls?: T;
+  error?: T;
+  attempts?: T;
+  waitUntil?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1068,6 +1114,14 @@ export interface TaskCleanup {
  * via the `definition` "TaskCheck-connections".
  */
 export interface TaskCheckConnections {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSync".
+ */
+export interface TaskSync {
   input?: unknown;
   output?: unknown;
 }

@@ -33,6 +33,10 @@ export const inWords = (dates: string[]) =>
 export type Asking = {
   /** Background work: waits for its turn, and any failure is thrown. */
   sync?: boolean
+  /** A copy fetched since this time counts as fresh, so work that stopped halfway goes on from there. */
+  since?: Date
+  /** Asks Google again for every date, saved or final, that wasn't fetched since `since`. */
+  again?: boolean
   /** Ends the waiting. What was saved until then still counts. */
   signal?: AbortSignal
   /** Told about every request to Google, also when the answer fails. */
@@ -191,8 +195,11 @@ export async function ensureDates<Row extends { date: string }>(
   const dates = datesFrom(need.from, need.to < today ? need.to : today)
   const before = await readCoverage(payload, what, need)
   const wanted = dates.filter((date) => {
-    const saved = before.get(date)
-    return date >= oldest && !(saved && isFresh(date, saved.fetchedAt, timeZone, now))
+    const fetchedAt = before.get(date)?.fetchedAt
+    if (date < oldest) return false
+    if (!fetchedAt) return true
+    if (need.since && fetchedAt >= need.since) return false
+    return need.again || !isFresh(date, fetchedAt, timeZone, now)
   })
 
   let googleCalls = 0

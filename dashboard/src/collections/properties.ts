@@ -1,31 +1,46 @@
-import type { CollectionAfterChangeHook, CollectionConfig, Field } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  Field,
+} from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
 import { audit } from '../lib/audit'
 import { propertyKey } from '../lib/propertyKey'
+import { queueBackfill, stopRuns } from '../lib/sync/runs'
 import { plainDate } from './history'
 
 const never = () => false
 const access = { read: isAdmin, create: never, update: isAdmin, delete: never }
 
-const auditSwitch: CollectionAfterChangeHook = async (change) => {
+type Slug = 'gsc-properties' | 'ga4-properties'
+
+/** Switching a property on starts a backfill. It skips what is saved, so it also fills a gap. */
+const resetBackfill: CollectionBeforeChangeHook = ({ data, originalDoc, operation }) => {
+  if (operation !== 'update' || data.enabled === undefined) return data
+  if (data.enabled === originalDoc.enabled) return data
+  if (data.enabled) return { ...data, backfillStatus: 'queued', backfillProgress: 0 }
+  return originalDoc.backfillStatus === 'done' ? data : { ...data, backfillStatus: 'none' }
+}
+
+const afterSwitch: CollectionAfterChangeHook = async (change) => {
   const { collection, previousDoc, operation, req } = change
-  if (!req.user || operation !== 'update') return
+  if (operation !== 'update') return
   // The whole row: the `doc` a hook gets holds only what the request's `select` asked back.
-  const doc = await req.payload.findByID({
-    collection: collection.slug as 'gsc-properties' | 'ga4-properties',
-    id: change.doc.id,
-    depth: 0,
-    req,
-  })
+  const slug = collection.slug as Slug
+  const doc = await req.payload.findByID({ collection: slug, id: change.doc.id, depth: 0, req })
   if (doc.enabled === previousDoc.enabled) return
+  if (doc.enabled) await queueBackfill(req, doc)
+  else await stopRuns(req, doc)
+  if (!req.user) return
   await audit(req, req.user, {
     kind: 'admin_action',
     tool: doc.enabled ? 'enable_property' : 'disable_property',
     properties: [propertyKey(doc)],
   })
 }
-const hooks = { afterChange: [auditSwitch] }
+const hooks = { beforeChange: [resetBackfill], afterChange: [afterSwitch] }
 
 /** Over REST an admin can only switch a property on or off. Discovery and sync write the rest. */
 const readOnly = (fields: Field[]) =>

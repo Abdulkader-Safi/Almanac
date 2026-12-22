@@ -4,7 +4,8 @@
  */
 export const GSC_TIME_ZONE = 'America/Los_Angeles'
 
-const setting = (name: string, fallback: number) => {
+/** A number from the environment. */
+export const setting = (name: string, fallback: number) => {
   const value = Number(process.env[name])
   return value > 0 ? value : fallback
 }
@@ -21,6 +22,13 @@ export const addDays = (date: string, days: number) =>
   new Date(utc(date) + days * DAY).toISOString().slice(0, 10)
 
 export const daysBetween = (from: string, to: string) => (utc(to) - utc(from)) / DAY
+
+/** The same day of the month, `months` earlier, or that month's last day when it has no such day. */
+export function monthsBefore(date: string, months: number) {
+  const [y, m, d] = date.split('-').map(Number)
+  const lastOfMonth = new Date(Date.UTC(y, m - months, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m - 1 - months, Math.min(d, lastOfMonth))).toISOString().slice(0, 10)
+}
 
 /** Every date from `from` to `to`, both included. Empty when `from` is later. */
 export const datesFrom = (from: string, to: string) =>

@@ -89,6 +89,7 @@ export async function wipeGoogle(payload: Payload) {
     'report_cache',
     'url_inspections',
     'quota_usage',
+    'sync_runs',
   ]) {
     await payload.db.drizzle.execute(`truncate ${table}`)
   }

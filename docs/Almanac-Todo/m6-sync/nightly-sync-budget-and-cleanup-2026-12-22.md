@@ -1,11 +1,11 @@
 ---
 id: "nightly-sync-budget-and-cleanup-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T14:25:50.000Z"
+modified: "2026-12-22T14:49:33.000Z"
 labels: ["m6", "jobs", "FR-SYNC-02", "FR-SYNC-05", "NFR-08"]
 order: 37
 ---
