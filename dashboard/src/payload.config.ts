@@ -8,6 +8,7 @@ import { GoogleConnections } from './collections/GoogleConnections'
 import { Ga4Properties, GscProperties } from './collections/properties'
 import { Users } from './collections/Users'
 import { googleEndpoints } from './endpoints/google'
+import { checkConnectionsTask } from './jobs/checkConnections'
 import { cleanup } from './jobs/cleanup'
 import { encryptionKey } from './lib/secrets'
 import { seedAdmin } from './lib/seedAdmin'
@@ -27,7 +28,7 @@ export default buildConfig({
     await seedAdmin(payload)
   },
   jobs: {
-    tasks: [cleanup],
+    tasks: [cleanup, checkConnectionsTask],
     access: { run: isAdmin, queue: isAdmin, cancel: isAdmin },
   },
   secret: process.env.PAYLOAD_SECRET || '',

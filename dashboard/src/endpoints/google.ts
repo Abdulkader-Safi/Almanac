@@ -2,10 +2,10 @@ import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { parseCookies, type Endpoint } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { saveConnection } from '../lib/google/connections'
 import { discoverProperties } from '../lib/google/discover'
 import { consentUrl, dataScopes, oauthClient } from '../lib/google/oauth'
 import { publicUrl } from '../lib/publicUrl'
-import { encrypt } from '../lib/secrets'
 
 const stateCookie = 'almanac-google-state'
 
@@ -69,25 +69,11 @@ const callback: Endpoint = {
       if (!info.email) return fail('failed')
 
       const email = info.email.toLowerCase()
-      const data = {
-        kind: 'oauth' as const,
-        email,
-        secret: encrypt(tokens.refresh_token),
-        scopes: info.scopes.join(' '),
-        status: 'connected' as const,
-        lastError: null,
-        lastCheckedAt: new Date().toISOString(),
-      }
-      const collection = 'google-connections'
-      const { docs } = await req.payload.find({
-        collection,
-        where: { email: { equals: email } },
-        limit: 1,
-        req,
-      })
-      const { id } = docs[0]
-        ? await req.payload.update({ collection, id: docs[0].id, data, req })
-        : await req.payload.create({ collection, data: { ...data, addedBy: req.user!.id }, req })
+      const id = await saveConnection(
+        req.payload,
+        { kind: 'oauth', email, secret: tokens.refresh_token, scopes: info.scopes.join(' ') },
+        req.user!.id,
+      )
       await discoverProperties(req.payload, id)
       return done(`connected=${encodeURIComponent(email)}`)
     } catch (err) {

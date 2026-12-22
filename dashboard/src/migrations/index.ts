@@ -1,5 +1,6 @@
 import * as migration_20261222_100154_initial from './20261222_100154_initial';
 import * as migration_20261222_111705_google from './20261222_111705_google';
+import * as migration_20261222_113229_jobs from './20261222_113229_jobs';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261222_111705_google.up,
     down: migration_20261222_111705_google.down,
-    name: '20261222_111705_google'
+    name: '20261222_111705_google',
+  },
+  {
+    up: migration_20261222_113229_jobs.up,
+    down: migration_20261222_113229_jobs.down,
+    name: '20261222_113229_jobs'
   },
 ];

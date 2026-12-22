@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      {/* Browser extensions add classes to <body> before React loads. This covers only this tag. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   )
 }

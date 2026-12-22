@@ -1,32 +1,18 @@
 import { analyticsadmin } from 'googleapis/build/src/apis/analyticsadmin'
 import { searchconsole } from 'googleapis/build/src/apis/searchconsole'
-import {
-  commitTransaction,
-  createLocalReq,
-  initTransaction,
-  killTransaction,
-  type Payload,
-} from 'payload'
+import type { OAuth2Client } from 'google-auth-library'
+import type { Payload } from 'payload'
 
-import type { Ga4Property, GoogleConnection, GscProperty } from '@/payload-types'
+import type { GscProperty } from '@/payload-types'
 
-import { lock } from '../lock'
-import { decrypt } from '../secrets'
-import { googleError } from './errors'
-import { oauthClient } from './oauth'
+import { authFor } from './auth'
+import { assignConnections, exclusively } from './connections'
+import { googleError, loginEnded } from './errors'
 
-type Auth = NonNullable<ReturnType<typeof oauthClient>>
 type Found = { key: string; permissionLevel: string | null; data: Record<string, unknown> }
 type Access = NonNullable<GscProperty['access']>
 
-function authFor(connection: GoogleConnection): Auth {
-  const auth = oauthClient()
-  if (!auth || !connection.secret) throw new Error('This connection has no saved login.')
-  auth.setCredentials({ refresh_token: decrypt(connection.secret) })
-  return auth
-}
-
-async function listGsc(auth: Auth): Promise<Found[]> {
+async function listGsc(auth: OAuth2Client): Promise<Found[]> {
   const { data } = await searchconsole({ version: 'v1', auth }).sites.list()
   return (data.siteEntry ?? []).flatMap(({ siteUrl, permissionLevel }) =>
     // Google lists unverified sites too, but never gives their data.
@@ -47,7 +33,7 @@ async function listGsc(auth: Auth): Promise<Found[]> {
   )
 }
 
-async function listGa4(auth: Auth): Promise<Found[]> {
+async function listGa4(auth: OAuth2Client): Promise<Found[]> {
   const api = analyticsadmin({ version: 'v1beta', auth })
   const list: { property: string; accountName?: string | null }[] = []
   let pageToken: string | undefined
@@ -83,22 +69,6 @@ async function listGa4(auth: Auth): Promise<Found[]> {
   return found
 }
 
-/** One property, seen by this connection or no longer seen by it. */
-function merge(
-  existing: GscProperty | Ga4Property | undefined,
-  connection: number,
-  found?: Found,
-): { access: Access; activeConnection: number | null } {
-  const access = (existing?.access ?? []).filter((entry) => entry.connection !== connection)
-  if (found) access.push({ connection, permissionLevel: found.permissionLevel })
-  const active = existing?.activeConnection as number | null | undefined
-  const stillThere = access.some((entry) => entry.connection === active)
-  return {
-    access,
-    activeConnection: stillThere ? active! : ((access[0]?.connection as number) ?? null),
-  }
-}
-
 const sources = [
   { collection: 'gsc-properties', field: 'siteUrl', api: 'Search Console API', list: listGsc },
   {
@@ -120,47 +90,63 @@ export async function discoverProperties(payload: Payload, connectionId: number)
     id: connectionId,
     depth: 0,
   })
-  const auth = authFor(connection)
+  if (!connection.secret) return { errors: ['This account is disconnected. Connect it again.'] }
+  let auth: OAuth2Client
+  try {
+    auth = authFor(connection)
+  } catch {
+    return { errors: ["Almanac can't read this saved login. Connect it again."] }
+  }
   const results = await Promise.allSettled(sources.map(({ list }) => list(auth)))
 
-  const req = await createLocalReq({}, payload)
-  const errors: string[] = []
-  await initTransaction(req)
-  try {
-    await lock(req, 'properties') // two connections can reach the same property
+  return exclusively(payload, async (req) => {
+    const now = await payload.findByID({
+      collection: 'google-connections',
+      id: connectionId,
+      depth: 0,
+      req,
+    })
+    if (now.secret !== connection.secret) return { errors: [] } // disconnected meanwhile
+
+    const errors = new Set<string>()
+    let ended = false
     for (const [i, { collection, field, api }] of sources.entries()) {
       const result = results[i]
       if (result.status === 'rejected') {
-        errors.push(googleError(result.reason, api))
+        errors.add(googleError(result.reason, api))
+        ended ||= loginEnded(result.reason)
         continue
       }
       const { docs } = await payload.find({ collection, depth: 0, pagination: false, req })
       const byKey = new Map(docs.map((doc) => [(doc as never)[field] as string, doc]))
-      const seen = new Set<string>()
-      for (const found of result.value) {
-        seen.add(found.key)
-        const existing = byKey.get(found.key)
-        const data = { ...found.data, ...merge(existing, connectionId, found) } as never
-        if (existing) await payload.update({ collection, id: existing.id, data, req })
-        else await payload.create({ collection, data, req })
+      const others = (access?: Access | null) =>
+        (access ?? []).filter((entry) => entry.connection !== connectionId)
+
+      for (const { key, permissionLevel, data } of result.value) {
+        const existing = byKey.get(key)
+        byKey.delete(key)
+        const access = [...others(existing?.access), { connection: connectionId, permissionLevel }]
+        const next = { ...data, access } as never
+        if (existing) await payload.update({ collection, id: existing.id, data: next, req })
+        else await payload.create({ collection, data: next, req })
       }
-      for (const [key, doc] of byKey) {
-        const had = doc.access?.some((entry) => entry.connection === connectionId)
-        if (had && !seen.has(key)) {
-          await payload.update({ collection, id: doc.id, data: merge(doc, connectionId), req })
-        }
+      // Whatever is left wasn't in Google's list this time.
+      for (const { id, access } of byKey.values()) {
+        if (others(access).length === (access ?? []).length) continue
+        await payload.update({ collection, id, data: { access: others(access) }, req })
       }
     }
     await payload.update({
       collection: 'google-connections',
       id: connectionId,
-      data: { lastError: errors.join(' ') || null, lastCheckedAt: new Date().toISOString() },
+      data: {
+        status: ended ? 'needs_attention' : 'connected',
+        lastError: [...errors].join(' ') || null,
+        lastCheckedAt: new Date().toISOString(),
+      },
       req,
     })
-    await commitTransaction(req)
-  } catch (error) {
-    await killTransaction(req)
-    throw error
-  }
-  return { errors }
+    await assignConnections(req)
+    return { errors: [...errors] }
+  })
 }

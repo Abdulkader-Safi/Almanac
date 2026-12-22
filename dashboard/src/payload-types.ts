@@ -107,6 +107,7 @@ export interface Config {
   jobs: {
     tasks: {
       cleanup: TaskCleanup;
+      'check-connections': TaskCheckConnections;
       inline: {
         input: unknown;
         output: unknown;
@@ -299,7 +300,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'cleanup';
+        taskSlug: 'inline' | 'cleanup' | 'check-connections';
         taskID: string;
         input?:
           | {
@@ -332,7 +333,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'cleanup') | null;
+  taskSlug?: ('inline' | 'cleanup' | 'check-connections') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -619,6 +620,14 @@ export interface CollectionsWidget {
  * via the `definition` "TaskCleanup".
  */
 export interface TaskCleanup {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheck-connections".
+ */
+export interface TaskCheckConnections {
   input?: unknown;
   output?: unknown;
 }
