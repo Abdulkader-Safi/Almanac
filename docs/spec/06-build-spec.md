@@ -333,10 +333,10 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [x] **FR-GSC-07** Batch inspection of 20 URLs returns 20 results and a problem summary, using saved results within 24 hours.
 - [x] **FR-GSC-08** Traffic drop lists the biggest losing pages and queries against the previous period.
 - [ ] **FR-GA4-01** Property details match GA4 Admin.
-- [ ] **FR-GA4-02** Metadata lists dimensions and metrics, custom ones included.
+- [x] **FR-GA4-02** Metadata lists dimensions and metrics, custom ones included.
 - [ ] **FR-GA4-03** `ga4_run_report` matches the same report in GA4.
 - [ ] **FR-GA4-04** Realtime shows a visit within a minute and is never served from history.
-- [ ] **FR-GA4-05** Annotations added in GA4 are listed.
+- [x] **FR-GA4-05** Annotations added in GA4 are listed.
 - [ ] **FR-HIST-06** An admin re-syncs a date range and the property shows the new sync time.
 - [ ] **FR-SYNC-01** Enabling a property backfills 16 months with visible progress.
 - [ ] **FR-SYNC-02** The nightly sync runs at 03:00 Kuwait time and shows on every enabled property.

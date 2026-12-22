@@ -9,7 +9,8 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | M2 Google connections | done (2026-12-22), with one check skipped |
 | M3 user accounts and MCP access | done (2026-12-22), real AI apps to be tried after the deploy |
 | M4 history core and Search Console tools | built, waiting for the check against the Search Console screens |
-| M5 to M7 | not started |
+| M5 Google Analytics tools | built, waiting for the check against the GA4 screens |
+| M6 to M7 | not started |
 
 ## M0 results
 
@@ -93,3 +94,11 @@ Findings for M3:
 - M4 numbers agree with Google's API (2026-12-22). For 12 real properties over 28 final days, the totals and the page, query, country and device rows were compared with direct API answers: no row differed. Lists over 1,000 rows were compared on their first 1,000. On three of those properties, the same held for regex and text filters, search appearance, image, Discover and Google News totals, and period comparison. FR-GSC-01, 02, 04, 05 and 06 stay unticked until someone compares them with the Search Console screens.
 - Measured on real properties (2026-12-22): 16 months of queries take 14 calls and 4 to 11 seconds the first time, then under 0.1 second from history. Twenty URL inspections take 30 seconds, so that tool may run for 45 seconds where the others stop at 14.
 - Google no longer gives a mobile usability verdict (2026-12-22), so `mobile_usability` is null in URL inspections. The spec asks for the field, so it stays.
+- M5 started before the M4 console check was done (2026-12-22, Safi said to start). The five M4 boxes stay unticked until then.
+- GA4 sessions and engaged sessions are not summed from daily rows (2026-12-22, agreed with Safi). The spec said they add up. On a real property the days added up to 5,648 sessions and Google's total was 5,510. They now come from a saved report for the exact range, like active users. New users, views, key events and engagement time do add up.
+- GA4 numbers agree with Google's API (2026-12-22). On the four real properties with data, over a week and a month, no row differed: totals, five breakdowns, days, page and event, and rates.
+- GA4 `keyEvents` is stored as a decimal, where the spec says integer (2026-12-22). Google can split one key event between channels.
+- GA4 server errors are not retried in a live question (2026-12-22), because Google blocks a project for an hour after 10 of them on one property.
+- Annotations come from the Analytics Admin API v1alpha, the only version that has them (2026-12-22). Google may change it without notice.
+- `ga4_run_report` takes `row_limit`, like the Search Console tools, where the spec says `limit` (2026-12-22). A filter always asks Google, also on a saved breakdown.
+- `ga4_metadata` has two extra arguments, `search` and `custom_only` (2026-12-22). The full list is over 460 names and 40,000 characters.
