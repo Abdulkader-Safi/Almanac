@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: dashboard
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: almanac
+          POSTGRES_PASSWORD: almanac
+          POSTGRES_DB: almanac
+        ports: ['5440:5432']
+        options: --health-cmd "pg_isready -U almanac" --health-interval 2s --health-retries 15
+    env:
+      DATABASE_URL: postgres://almanac:almanac@127.0.0.1:5440/almanac
+      PAYLOAD_SECRET: ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: dashboard/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: dashboard/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint --max-warnings 0
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test
+      - run: pnpm build
