@@ -8,8 +8,10 @@ import { isAdmin } from '@/access/isAdmin'
 
 /** The signed-in, enabled admin, or null. Reads the user row, once per request. */
 export const getAdmin = cache(async () => {
+  // Before Payload starts: this tells Next not to prerender, and the image build has no secret.
+  const requestHeaders = await headers()
   const payload = await getPayload({ config })
-  const { user } = await payload.auth({ headers: await headers() })
+  const { user } = await payload.auth({ headers: requestHeaders })
   return user && isAdmin({ req: { user } }) ? user : null
 })
 

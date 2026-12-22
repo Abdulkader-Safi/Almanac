@@ -45,5 +45,6 @@ jobs:
       - run: pnpm lint --max-warnings 0
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
+      - run: env -u PAYLOAD_SECRET -u DATABASE_URL pnpm build # like the image, which has no secrets
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e # builds the app first

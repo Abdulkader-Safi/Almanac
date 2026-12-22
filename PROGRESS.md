@@ -5,7 +5,7 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | Milestone | Status |
 | --- | --- |
 | M0 de-risk | done (2026-12-22) |
-| M1 foundation | in progress |
+| M1 foundation | built, waiting for a green CI run on GitHub |
 | M2 to M7 | not started |
 
 ## M0 results
@@ -69,3 +69,4 @@ Findings for M3:
 - Payload's password reset by email is off. The spec has no email, and without a mailer Payload prints the reset link to the log.
 - Payload's stock admin pages are gone; its REST API stays, for admins only. A dashboard session lasts 7 days. Every request re-reads the user row, so disabling an admin still takes effect at once.
 - Ten wrong passwords lock an account for 15 minutes. The spec sets that limit for MCP sign-in, and the dashboard shares the same accounts, so both use it.
+- Creating a user takes a database lock, and after the first user only an admin can create more. Payload's own check let two first-admin forms sent at the same moment both make an admin.

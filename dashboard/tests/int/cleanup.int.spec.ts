@@ -7,7 +7,12 @@ it('cleanup deletes expired sessions and keeps live ones', async () => {
   const payload = await getPayload({ config })
   const { drizzle } = payload.db
   await payload.delete({ collection: 'users', where: { id: { exists: true } } })
-  const data = { email: 'a@example.com', name: 'A', password: 'correct horse', role: 'admin' as const }
+  const data = {
+    email: 'a@example.com',
+    name: 'A',
+    password: 'correct horse',
+    role: 'admin' as const,
+  }
   await payload.create({ collection: 'users', data })
   await payload.login({ collection: 'users', data })
   await drizzle.execute(sql`update users_sessions set expires_at = now() - interval '1 hour'`)

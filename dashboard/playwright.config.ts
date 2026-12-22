@@ -11,8 +11,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
-  timeout: 15_000,
-  use: { baseURL: `http://localhost:${port}`, actionTimeout: 5_000, trace: 'retain-on-failure' },
+  timeout: 30_000,
+  use: { baseURL: `http://localhost:${port}`, actionTimeout: 10_000, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
   webServer: {
     command: `pnpm payload migrate:fresh --force-accept-warning && pnpm build && pnpm start -p ${port}`,

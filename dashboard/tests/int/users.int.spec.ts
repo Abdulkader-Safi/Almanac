@@ -53,6 +53,14 @@ describe('first admin', () => {
     expect((await payload.count({ collection: 'users' })).totalDocs).toBe(1)
   })
 
+  it('goes to one of two people who ask at the same moment', async () => {
+    const both = await Promise.all(
+      [admin, member].map((data) => call('POST', 'users/first-register', data)),
+    )
+    expect(both.map((res) => res.status).sort()).toEqual([200, 403])
+    expect((await payload.count({ collection: 'users' })).totalDocs).toBe(1)
+  })
+
   it('cannot be created through the normal endpoint', async () => {
     expect((await call('POST', 'users', admin)).status).toBe(403)
   })
@@ -60,8 +68,8 @@ describe('first admin', () => {
 
 describe('roles', () => {
   beforeEach(async () => {
-    await payload.create({ collection: 'users', data: admin })
-    await payload.create({ collection: 'users', data: member })
+    const user = await payload.create({ collection: 'users', data: admin })
+    await payload.create({ collection: 'users', data: member, user })
   })
 
   it('lets admins into /admin and keeps users out', async () => {
@@ -78,7 +86,9 @@ describe('roles', () => {
   it('gives users no access to the users API', async () => {
     const token = await tokenFor(member.email)
     expect((await call('GET', 'users', undefined, token)).status).toBe(403)
-    expect((await call('POST', 'users', { ...admin, email: 'x@example.com' }, token)).status).toBe(403)
+    expect((await call('POST', 'users', { ...admin, email: 'x@example.com' }, token)).status).toBe(
+      403,
+    )
   })
 
   it('blocks a disabled account at sign-in and in a session that is already open', async () => {
