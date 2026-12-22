@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Colours, type and radius from the Foundations page in Figma, under the same names. */
+:root {
+  color-scheme: light;
+  --background: #ebefee;
+  --card: #ffffff;
+  --sidebar: #f6f8f7;
+  --muted: #f1f4f3;
+  --foreground: #10201f;
+  --muted-foreground: #546462;
+  --border: #d0d9d7;
+  --input: #aebbb8;
+  --primary: #0f4c5c;
+  --primary-hover: #0a3946;
+  --primary-foreground: #ffffff;
+  --primary-soft: #dce9ec;
+  --primary-soft-foreground: #0b3e4b;
+  --success: #176b42;
+  --success-soft: #dcf0e5;
+  --warning: #875000;
+  --warning-soft: #fbebcf;
+  --destructive: #af241c;
+  --destructive-hover: #8e1a13;
+  --destructive-soft: #fbe4e1;
+  --destructive-foreground: #ffffff;
+  --ring: #4c93a5;
+  --overlay: #0a1a1966;
+  --chart-1: #0f4c5c;
+  --chart-2: #c08417;
+  --chart-soft: #dce9ec;
+  --brand-ink: #0f4c5c;
+  --brand-paper: #f3f6f5;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1413;
+  --card: #13201f;
+  --sidebar: #0f1a19;
+  --muted: #1a2928;
+  --foreground: #e8efed;
+  --muted-foreground: #a0b2af;
+  --border: #2a3a38;
+  --input: #48605c;
+  --primary: #7cc4d2;
+  --primary-hover: #9ad4df;
+  --primary-foreground: #06232b;
+  --primary-soft: #17353c;
+  --primary-soft-foreground: #b5e0e8;
+  --success: #5fcb95;
+  --success-soft: #12301f;
+  --warning: #f0b65a;
+  --warning-soft: #35270d;
+  --destructive: #f28b82;
+  --destructive-hover: #f6a79f;
+  --destructive-soft: #3a1815;
+  --destructive-foreground: #3a0b07;
+  --ring: #4c93a5;
+  --overlay: #000000a6;
+  --chart-1: #7cc4d2;
+  --chart-2: #f0be62;
+  --chart-soft: #17353c;
+  --brand-ink: #0f4c5c;
+  --brand-paper: #f3f6f5;
+}
+
+@theme inline {
+  /* Tailwind's own palette, sizes and radii are off, so only design tokens compile. */
+  --color-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-sidebar: var(--sidebar);
+  --color-muted: var(--muted);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-soft: var(--chart-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-paper: var(--brand-paper);
+
+  --font-sans: var(--font-libre-franklin), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.125rem;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
+  --text-figure: 1.5rem;
+  --text-figure--line-height: 1.75rem;
+  --text-figure--font-weight: 600;
+  --text-figure--letter-spacing: -0.015em;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.012em;
+  --text-heading: 0.9375rem;
+  --text-heading--line-height: 1.25rem;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.004em;
+  --text-body-lg: 0.9375rem;
+  --text-body-lg--line-height: 1.375rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.125rem;
+  --text-small: 0.75rem;
+  --text-small--line-height: 1rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /* Page content, not counting the sidebar. */
+  --container-page: 1600px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+  }
+}
