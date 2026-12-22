@@ -16,7 +16,12 @@ const lit: Record<PhaseName, string | null> = {
 /** How much of the property list a user can see. Always put the count in words next to it. */
 export function Phase({ phase, className }: { phase: PhaseName; className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" fill="none" aria-hidden className={cn('size-4 text-primary', className)}>
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      aria-hidden
+      className={cn('size-4 text-primary', className)}
+    >
       <circle cx="24" cy="24" r="18.75" stroke="currentColor" strokeWidth="4.5" />
       {lit[phase] && <path d={lit[phase]} fill="currentColor" />}
     </svg>
@@ -42,7 +47,12 @@ export function MoonTable({ date, className }: { date: Date; className?: string 
             )}
           >
             <svg viewBox="0 0 18 18" fill="none" className="size-4.5">
-              <circle cx="9" cy="9" r="7.5" className={isToday ? 'stroke-primary' : 'stroke-input'} />
+              <circle
+                cx="9"
+                cy="9"
+                r="7.5"
+                className={isToday ? 'stroke-primary' : 'stroke-input'}
+              />
               {path && <path d={path} fill="currentColor" />}
             </svg>
             {day}

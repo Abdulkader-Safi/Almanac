@@ -34,6 +34,7 @@
   --chart-soft: #dce9ec;
   --brand-ink: #0f4c5c;
   --brand-paper: #f3f6f5;
+  --popover-shadow: 0 8px 24px -4px #0a212124, 0 1px 3px #0a212114;
 }
 
 .dark {
@@ -129,6 +130,8 @@
   --text-small: 0.75rem;
   --text-small--line-height: 1rem;
 
+  --shadow-popover: var(--popover-shadow);
+
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
@@ -141,6 +144,11 @@
 @layer base {
   * {
     @apply border-border outline-ring;
+  }
+  /* One focus ring for everything. Text fields draw their own on the box around them. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
