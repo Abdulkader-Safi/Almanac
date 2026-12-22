@@ -24,6 +24,9 @@ export function nextNightly(after = new Date()) {
   return new Cron(cron(), { timezone: zone() }).nextRun(after)!
 }
 
+/** When the last two nightly syncs were due, newest first. */
+export const lastNights = () => new Cron(cron(), { timezone: zone() }).previousRuns(2)
+
 /** Puts every property that is on in line for its last 10 days. The `sync` job does the work. */
 export const nightly: TaskConfig<'nightly'> = {
   slug: 'nightly',

@@ -120,3 +120,6 @@ Findings for M3:
 - A denied call shows the property it asked for, read from its arguments (2026-12-22). The log's own list of properties stays empty for it, because the call reached none.
 - An audit entry says "History" without the time the numbers were fetched, which the design shows (2026-12-22). The log doesn't store that time.
 - The audit log shows the last 30 days until someone picks other dates, as in the design, and the export follows the same filter (2026-12-22).
+- The overview shows the setup steps until a property is on, then the figures (2026-12-22). An admin who works alone never creates a user, so waiting for all four steps would hide the figures forever.
+- The overview marks a property "Late" when it missed the last two nights (2026-12-22). The design has no such state, but without it a stopped worker would look fine.
+- "Answered from history" counts successful Search Console and Analytics questions of the last 7 days (2026-12-22). `whoami` and the list of properties never need Google, so they would only push the figure up.

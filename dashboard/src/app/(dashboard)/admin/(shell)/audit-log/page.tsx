@@ -8,17 +8,14 @@ import { Page } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
-import { RowLink, Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
-import { Time } from '@/components/ui/time'
 import { requireAdmin } from '@/lib/admin'
-import { actions, auditFilters, auditPage, propertiesOf } from '@/lib/auditLog'
+import { actions, auditFilters, auditPage } from '@/lib/auditLog'
 import { propertyKey } from '@/lib/propertyKey'
 import { tools } from '@/mcp/server'
-import type { AuditLog } from '@/payload-types'
 
 import { Entry } from './entry'
 import { ExportButton, Filters } from './filter'
-import { OutcomeBadge, sources } from './outcome'
+import { AuditTable } from './rows'
 
 export const metadata: Metadata = { title: 'Audit log' }
 
@@ -58,14 +55,6 @@ export default async function AuditLogPage({ searchParams }: Props) {
   ])
   const names = new Map(ga4.docs.map((p) => [p.propertyId, p.displayName]))
   const nameOf = (key: string) => names.get(key) ?? key
-  /** What the entry is about: its properties, or else the user or account an admin changed. */
-  const about = (entry: AuditLog) => {
-    const list = propertiesOf(entry)
-    if (list.length > 1) return `${list.length} properties`
-    if (list.length) return nameOf(list[0])
-    const { user, account } = (entry.args ?? {}) as { user?: unknown; account?: unknown }
-    return String(user ?? account ?? '')
-  }
   const link = (more: Record<string, number>) => {
     const next = new URLSearchParams(query)
     for (const [name, value] of Object.entries(more)) next.set(name, String(value))
@@ -96,46 +85,11 @@ export default async function AuditLogPage({ searchParams }: Props) {
       )}
       <Card>
         {ever > 0 && (
-          <Table className="min-w-260">
-            <TableHead>
-              <Th className="w-39">Time</Th>
-              <Th className="w-51.5">User</Th>
-              <Th className="w-29">App</Th>
-              <Th className="w-51.5">Tool or action</Th>
-              <Th>Properties</Th>
-              <Th className="w-21.5">Source</Th>
-              <Th className="w-26.5">Outcome</Th>
-              <Th className="w-10">
-                <span className="sr-only">Open</span>
-              </Th>
-            </TableHead>
-            <tbody>
-              {log.docs.map((entry) => (
-                <Tr key={entry.id} compact>
-                  <Td className="font-mono text-small text-muted-foreground">
-                    <Time value={entry.at} />
-                  </Td>
-                  <Td title={entry.userEmail}>{entry.userEmail}</Td>
-                  <Td title={entry.clientName}>{entry.clientName}</Td>
-                  <Td className="font-mono text-small">{entry.tool}</Td>
-                  <Td title={about(entry)}>{about(entry)}</Td>
-                  <Td className="text-muted-foreground">{sources[entry.source]}</Td>
-                  <Td>
-                    <OutcomeBadge outcome={entry.outcome} />
-                  </Td>
-                  <Td>
-                    <RowLink
-                      id={`entry-${entry.id}`}
-                      href={link({ ...here, entry: entry.id })}
-                      scroll={false}
-                      prefetch={false}
-                      label={`Open ${entry.tool} by ${entry.userEmail}`}
-                    />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+          <AuditTable
+            entries={log.docs}
+            nameOf={nameOf}
+            hrefOf={(id) => link({ ...here, entry: id })}
+          />
         )}
         {log.docs.length > 0 && (
           <div className="flex h-11 items-center gap-2 border-t bg-muted pr-3 pl-4">

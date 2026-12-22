@@ -55,6 +55,8 @@ test('an empty database offers the first admin, once', async ({ page, browser })
     ).toBeVisible()
   }
   await expect(page.getByRole('link', { name: 'Users 1' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Set up Almanac' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Connect Google account' })).toBeVisible()
 
   for (const user of [
     { ...second, role: 'admin' },
@@ -159,6 +161,10 @@ test('Google connections: every state, the switches and a disconnect', async ({ 
   execFileSync('pnpm', ['payload', 'run', 'tests/e2e/seed.ts'], { env: { ...process.env, ...env } })
   await signIn(page, owner.email)
   await expect(overview(page)).toBeVisible()
+  await expect(page.getByText('seo@cedarandsalt.example needs attention')).toBeVisible()
+  await expect(page.getByText('of 15 Google shows')).toBeVisible()
+  await page.getByRole('link', { name: '4 properties of seo@cedarandsalt.example' }).click()
+  await expect(page.getByRole('heading', { name: 'seo@cedarandsalt.example' })).toBeVisible()
   await page.getByRole('link', { name: 'Google connections 4' }).click()
 
   const broken = page.getByText(/Its 4 enabled properties answer from history and don't sync/)

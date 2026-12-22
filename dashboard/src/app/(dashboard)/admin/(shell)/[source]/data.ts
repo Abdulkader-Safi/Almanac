@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { active, sourceOf, type Property, type Source } from '@/lib/sync/runs'
+import { months } from '@/lib/sync/work'
 import type { GoogleConnection, SyncRun, User } from '@/payload-types'
 
 import { kinds } from '../users/data'
@@ -21,6 +22,13 @@ export function stateOf(property: Property, unfinished: Pick<SyncRun, 'status'>[
   if (property.backfillStatus === 'queued') return 'queued'
   if (property.backfillStatus === 'failed' || property.lastError) return 'failed'
   return property.lastSyncAt ? 'synced' : 'queued'
+}
+
+/** The months a backfill has finished, newest first. The progress is rounded down, so this never says too many. */
+export function monthsDone(run: Pick<SyncRun, 'dateStart' | 'dateEnd' | 'progress'>) {
+  const all = months(run.dateStart, run.dateEnd)
+  const done = Math.floor((run.progress / 100) * all.length)
+  return { all, done }
 }
 
 export const nameOf = (property: Property) =>

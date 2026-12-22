@@ -1,7 +1,6 @@
 import config from '@payload-config'
 import { KeyRound } from 'lucide-react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { getPayload } from 'payload'
 
 import { Page } from '@/components/shell/page'
@@ -9,7 +8,7 @@ import { Alert } from '@/components/ui/alert'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { TwoLines } from '@/components/ui/card-rows'
+import { CoverLink, TwoLines } from '@/components/ui/card-rows'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'
@@ -18,8 +17,8 @@ import { requireAdmin } from '@/lib/admin'
 
 import { AddServiceAccount, ConnectionMenu } from './actions'
 import { loadConnections } from './data'
-import { connectHref, Reconnect, StatusBadge, WhatEnded } from './shared'
-import { kindLabel, plural } from './words'
+import { connectHref, NeedsAttention, StatusBadge } from './shared'
+import { kindLabel } from './words'
 
 export const metadata: Metadata = { title: 'Google connections' }
 
@@ -86,21 +85,9 @@ export default async function ConnectionsPage({
           {problem.body}
         </Alert>
       )}
-      {broken.map((c) => {
-        const stopped = [...c.gsc, ...c.ga4].filter((p) => p.enabled && !p.working).length
-        return (
-          <Alert
-            key={c.id}
-            tone="destructive"
-            title={`${c.email} needs attention`}
-            action={<Reconnect connection={c} variant="outline" size="sm" />}
-          >
-            <WhatEnded connection={c} />.
-            {stopped > 0 &&
-              ` Its ${plural(stopped, 'enabled property answers', 'enabled properties answer')} from history and ${stopped === 1 ? "doesn't" : "don't"} sync.`}
-          </Alert>
-        )
-      })}
+      {broken.map((c) => (
+        <NeedsAttention key={c.id} connection={c} />
+      ))}
       <Card>
         {connections.length === 0 ? (
           <EmptyState icon={KeyRound} title="No Google accounts connected" action={connect}>
@@ -125,14 +112,7 @@ export default async function ConnectionsPage({
                     <div className="flex items-center gap-2">
                       <Avatar name={c.email} />
                       <TwoLines
-                        title={
-                          <Link
-                            href={`/admin/connections/${c.id}`}
-                            className="after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
-                          >
-                            {c.email}
-                          </Link>
-                        }
+                        title={<CoverLink href={`/admin/connections/${c.id}`}>{c.email}</CoverLink>}
                         detail={kindLabel(c.kind)}
                       />
                     </div>

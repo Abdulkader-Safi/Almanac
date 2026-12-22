@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import Link from 'next/link'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -24,6 +25,16 @@ export function TwoLines({
   )
 }
 
+/** A link that covers the row or card around it, which has to be `relative`. */
+export function CoverLink(props: ComponentProps<typeof Link>) {
+  return (
+    <Link
+      {...props}
+      className="after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
+    />
+  )
+}
+
 /** Label and value in a details card. Goes inside a `<dl>`. */
 export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -34,19 +45,21 @@ export function DetailRow({ label, children }: { label: string; children: ReactN
   )
 }
 
-/** A name on the left and its state on the right. */
+/** A name on the left and its state on the right. With `href` the whole row is a link. */
 export function CardRow({
   title,
   detail,
+  href,
   children,
 }: {
   title: ReactNode
   detail: ReactNode
+  href?: string
   children?: ReactNode
 }) {
   return (
-    <div className="flex h-13 items-center gap-4 border-b bg-card px-4 last:border-b-0">
-      <TwoLines title={title} detail={detail} />
+    <div className="relative flex h-13 items-center gap-4 border-b bg-card px-4 last:border-b-0">
+      <TwoLines title={href ? <CoverLink href={href}>{title}</CoverLink> : title} detail={detail} />
       {children}
     </div>
   )

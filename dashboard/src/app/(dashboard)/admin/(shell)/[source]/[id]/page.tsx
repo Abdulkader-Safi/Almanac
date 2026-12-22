@@ -29,7 +29,6 @@ import {
   tokensUsed,
 } from '@/lib/google/limiter'
 import { active, backfillMonths, resyncLimits, zoneOf, type Property } from '@/lib/sync/runs'
-import { months } from '@/lib/sync/work'
 import type { SyncRun, User } from '@/payload-types'
 
 import { permissionOf } from '../../connections/data'
@@ -37,7 +36,16 @@ import { Reconnect } from '../../connections/shared'
 import { kindLabel, plural } from '../../connections/words'
 import { kinds } from '../../users/data'
 import { Polling, PropertySwitch, ResyncButton, RetryButton } from '../actions'
-import { canAsk, historyOf, isSource, loadAround, nameOf, stateOf, titles } from '../data'
+import {
+  canAsk,
+  historyOf,
+  isSource,
+  loadAround,
+  monthsDone,
+  nameOf,
+  stateOf,
+  titles,
+} from '../data'
 
 type Around = Awaited<ReturnType<typeof loadAround>>
 type Props = { params: Promise<{ source: string; id: string }> }
@@ -217,13 +225,6 @@ function Paused({ run }: { run: SyncRun }) {
       {reason} Users can still ask, and saved days still answer.
     </Alert>
   )
-}
-
-/** The months a backfill has finished, newest first. The progress is rounded down, so this never says too many. */
-function monthsDone(run: SyncRun) {
-  const all = months(run.dateStart, run.dateEnd)
-  const done = Math.floor((run.progress / 100) * all.length)
-  return { all, done }
 }
 
 function Backfill({ run }: { run: SyncRun }) {
