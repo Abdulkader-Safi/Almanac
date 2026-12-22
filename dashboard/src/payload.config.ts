@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url'
 
 import { isAdmin } from './access/isAdmin'
 import { GoogleConnections } from './collections/GoogleConnections'
+import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
 import { Users } from './collections/Users'
 import { googleEndpoints } from './endpoints/google'
@@ -20,7 +21,15 @@ export default buildConfig({
     user: Users.slug,
     importMap: { autoGenerate: false }, // the dashboard is our own pages, not Payload's admin
   },
-  collections: [Users, GoogleConnections, GscProperties, Ga4Properties],
+  collections: [
+    Users,
+    GoogleConnections,
+    GscProperties,
+    Ga4Properties,
+    OAuthClients,
+    OAuthCodes,
+    OAuthTokens,
+  ],
   endpoints: googleEndpoints,
   graphQL: { disable: true },
   i18n: {

@@ -3,6 +3,7 @@ import * as migration_20261222_111705_google from './20261222_111705_google';
 import * as migration_20261222_113229_jobs from './20261222_113229_jobs';
 import * as migration_20261222_113755_connection_dates from './20261222_113755_connection_dates';
 import * as migration_20261222_121830_user_properties from './20261222_121830_user_properties';
+import * as migration_20261222_122512_oauth from './20261222_122512_oauth';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261222_121830_user_properties.up,
     down: migration_20261222_121830_user_properties.down,
-    name: '20261222_121830_user_properties'
+    name: '20261222_121830_user_properties',
+  },
+  {
+    up: migration_20261222_122512_oauth.up,
+    down: migration_20261222_122512_oauth.down,
+    name: '20261222_122512_oauth'
   },
 ];

@@ -107,6 +107,10 @@ export const Users: CollectionConfig = {
         if (req.user && !(await anotherAdmin(req, id))) {
           throw new APIError(onlyAdmin, 400, null, true)
         }
+        // Their AI apps stop working. These rows can't exist without a user.
+        for (const collection of ['oauth-codes', 'oauth-tokens'] as const) {
+          await req.payload.delete({ collection, where: { user: { equals: id } }, req })
+        }
       },
     ],
     // Runs after the password check, so it never tells a stranger that an account exists.

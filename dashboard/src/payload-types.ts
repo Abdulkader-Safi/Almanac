@@ -71,6 +71,9 @@ export interface Config {
     'google-connections': GoogleConnection;
     'gsc-properties': GscProperty;
     'ga4-properties': Ga4Property;
+    'oauth-clients': OauthClient;
+    'oauth-codes': OauthCode;
+    'oauth-tokens': OauthToken;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -83,6 +86,9 @@ export interface Config {
     'google-connections': GoogleConnectionsSelect<false> | GoogleConnectionsSelect<true>;
     'gsc-properties': GscPropertiesSelect<false> | GscPropertiesSelect<true>;
     'ga4-properties': Ga4PropertiesSelect<false> | Ga4PropertiesSelect<true>;
+    'oauth-clients': OauthClientsSelect<false> | OauthClientsSelect<true>;
+    'oauth-codes': OauthCodesSelect<false> | OauthCodesSelect<true>;
+    'oauth-tokens': OauthTokensSelect<false> | OauthTokensSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -240,6 +246,72 @@ export interface Ga4Property {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauth-clients".
+ */
+export interface OauthClient {
+  id: number;
+  clientId: string;
+  registration: 'dcr' | 'cimd';
+  clientName: string;
+  redirectUris:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fetchedAt?: string | null;
+  lastUsedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauth-codes".
+ */
+export interface OauthCode {
+  id: number;
+  codeHash: string;
+  client: number | OauthClient;
+  user: number | User;
+  redirectUri: string;
+  codeChallenge: string;
+  resource: string;
+  expiresAt: string;
+  usedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauth-tokens".
+ */
+export interface OauthToken {
+  id: number;
+  tokenHash: string;
+  type: 'access' | 'refresh';
+  client: number | OauthClient;
+  user: number | User;
+  familyId: string;
+  expiresAt: string;
+  revokedAt?: string | null;
+  lastUsedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -378,6 +450,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'ga4-properties';
         value: number | Ga4Property;
+      } | null)
+    | ({
+        relationTo: 'oauth-clients';
+        value: number | OauthClient;
+      } | null)
+    | ({
+        relationTo: 'oauth-codes';
+        value: number | OauthCode;
+      } | null)
+    | ({
+        relationTo: 'oauth-tokens';
+        value: number | OauthToken;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -516,6 +600,53 @@ export interface Ga4PropertiesSelect<T extends boolean = true> {
   backfillProgress?: T;
   lastSyncAt?: T;
   lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauth-clients_select".
+ */
+export interface OauthClientsSelect<T extends boolean = true> {
+  clientId?: T;
+  registration?: T;
+  clientName?: T;
+  redirectUris?: T;
+  metadata?: T;
+  fetchedAt?: T;
+  lastUsedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauth-codes_select".
+ */
+export interface OauthCodesSelect<T extends boolean = true> {
+  codeHash?: T;
+  client?: T;
+  user?: T;
+  redirectUri?: T;
+  codeChallenge?: T;
+  resource?: T;
+  expiresAt?: T;
+  usedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "oauth-tokens_select".
+ */
+export interface OauthTokensSelect<T extends boolean = true> {
+  tokenHash?: T;
+  type?: T;
+  client?: T;
+  user?: T;
+  familyId?: T;
+  expiresAt?: T;
+  revokedAt?: T;
+  lastUsedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
