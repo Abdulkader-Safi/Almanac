@@ -5,7 +5,7 @@ priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T13:17:42.000Z"
 labels: ["m7", "deploy", "manual-check", "NFR-01", "NFR-03", "NFR-05"]
 order: 44
 ---
@@ -15,7 +15,8 @@ order: 44
 Same image, two `.env` files.
 
 - [ ] Personal instance on the VPS
-- [ ] Client checks: Claude web, desktop, iOS, Android, Claude Code, ChatGPT
+- [ ] Client checks: Claude web, desktop, iOS, Android, Claude Code, ChatGPT. Each connects with only the URL (moved from M3)
+- [ ] In those apps, a user sees only assigned properties, and disabling the user breaks an open chat (moved from M3)
 - [ ] dsrpt instance
 - [ ] Dashboard checked in Chrome, Safari and Firefox
 - [ ] History still answers with Google unreachable

@@ -7,8 +7,9 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | M0 de-risk | done (2026-12-22) |
 | M1 foundation | done (2026-12-22) |
 | M2 Google connections | done (2026-12-22), with one check skipped |
-| M3 user accounts and MCP access | in progress |
-| M4 to M7 | not started |
+| M3 user accounts and MCP access | done (2026-12-22), real AI apps to be tried after the deploy |
+| M4 history core and Search Console tools | in progress |
+| M5 to M7 | not started |
 
 ## M0 results
 
@@ -84,3 +85,4 @@ Findings for M3:
 - Every MCP call gets an audit entry, including one with wrong arguments (2026-12-22). The MCP SDK would turn those away before Almanac sees them, so the tools check their own input. If the entry can't be saved, the answer isn't given.
 - An admin action and its audit entry save together or not at all (2026-12-22). Server code can't change or delete an entry either. Failed sign-ins are not logged, because anyone could fill a log that is kept forever.
 - Test files run on four workers, each with its own copy of the test database (2026-12-22). The suite went from 29 to 11 seconds.
+- M3 closed without trying the new sign-in in Claude and ChatGPT (2026-12-22, Safi's choice). That happens once Almanac is online and the team gets access. The official MCP client passes the whole flow in the tests, and the M0 spike worked in all four apps. FR-MCP-01 and FR-MCP-02 stay unticked until then.

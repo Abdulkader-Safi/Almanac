@@ -1,11 +1,11 @@
 ---
 id: "dates-and-time-zones-module-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T13:17:42.000Z"
 labels: ["m4", "planner", "FR-HIST-02", "FR-HIST-03"]
 order: 25
 ---
