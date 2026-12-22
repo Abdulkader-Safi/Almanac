@@ -33,9 +33,8 @@ export function redirectMatches(registered: unknown, asked: string) {
   )
 }
 
-/** True when every address the app registered is on the user's computer, where any program can claim its name. */
-export const onThisComputer = (registered: unknown) =>
-  Array.isArray(registered) && registered.every((uri) => loopback(new URL(uri)))
+/** True for an address on the user's own computer, where any program can claim to be the app. */
+export const onThisComputer = (uri: string) => loopback(new URL(uri))
 
 /** Control characters and the ones that flip text direction could disguise a name on the sign-in page. */
 const cleanName = (name: unknown) =>

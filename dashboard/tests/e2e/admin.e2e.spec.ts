@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 
 const password = 'correct horse'
 const owner = { name: 'Owner', email: 'owner@example.com' }
@@ -384,6 +385,31 @@ test('AI app sign-in: every state, on desktop and phone', async ({ page, browser
     expect(url.searchParams.get('state')).toBe('a&b')
     expect(url.searchParams.get('iss')).toBe('http://localhost:3100')
   }
+
+  // The dashboard shows which apps are signed in once they fetch their tokens, and signs them out.
+  const code_verifier = 'v'.repeat(43)
+  const code_challenge = createHash('sha256').update(code_verifier).digest('base64url')
+  await page.goto(link(web, back, { code_challenge }))
+  await submit(password)
+  await expect(page.getByText('back in the app')).toBeVisible()
+  const form = {
+    grant_type: 'authorization_code',
+    client_id: web,
+    code: new URL(page.url()).searchParams.get('code')!,
+    code_verifier,
+    redirect_uri: back,
+  }
+  const res = await page.request.post('/oauth/token', { form })
+  expect(res.status()).toBe(200)
+  const { refresh_token } = await res.json()
+  await admin.goto(`/admin/users/${id}`)
+  await expect(admin.getByText('Claude', { exact: true })).toBeVisible()
+  await admin.getByRole('button', { name: 'Set a new password' }).click()
+  await expect(admin.getByRole('checkbox', { name: 'Sign out their AI apps too' })).toBeChecked()
+  await admin.getByRole('button', { name: 'Set password' }).click()
+  await expect(admin.getByText('No AI app')).toBeVisible()
+  const again = { grant_type: 'refresh_token', client_id: web, refresh_token }
+  expect((await page.request.post('/oauth/token', { form: again })).status()).toBe(400)
 
   // An email nobody has locks like a real one, so the message gives nothing away.
   await page.goto(link(web, back))

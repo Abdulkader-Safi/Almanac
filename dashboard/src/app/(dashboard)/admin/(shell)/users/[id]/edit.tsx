@@ -9,6 +9,7 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { AssignedRow, DetailRow, PickRow } from '@/components/ui/card-rows'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '@/components/ui/drawer'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -31,6 +32,8 @@ type UserView = Account &
     createdAt: string
     createdBy: string | null
     first: boolean
+    /** Names of the AI apps they are signed in with. */
+    apps: string[]
   }
 
 const nothing: Record<Kind, number[]> = { gscProperties: [], ga4Properties: [] }
@@ -60,8 +63,8 @@ export function EditUser({
   const first = firstName(user.name)
 
   /** Saves at once and loads the page's data again. Marks for removal in `kinds` are done with. */
-  const save = async (data: object, message: string, kinds: Kind[] = []) => {
-    const answer = await api('PATCH', `users/${user.id}?depth=0`, JSON.stringify(data))
+  const save = async (data: object, message: string, kinds: Kind[] = [], query = '') => {
+    const answer = await api('PATCH', `users/${user.id}?depth=0${query}`, JSON.stringify(data))
     if (!answer.error) {
       toast(message)
       startTransition(() => {
@@ -82,7 +85,18 @@ export function EditUser({
       badge={<AccountBadge disabled={user.disabled} />}
       aside={
         <>
-          <NewPassword name={first} self={self} save={save} />
+          <NewPassword
+            name={first}
+            self={self}
+            save={(password, signOut) =>
+              save(
+                { password },
+                `New password set for ${first}`,
+                [],
+                signOut ? '&signOutApps=true' : '',
+              )
+            }
+          />
           {!self && <DeleteUser user={user} />}
           <Button form="account" disabled={pending}>
             Save changes
@@ -167,6 +181,7 @@ export function EditUser({
           <Card>
             <CardHeader title="Activity" />
             <dl>
+              <DetailRow label="Signed in with">{user.apps.join(', ') || 'No AI app'}</DetailRow>
               <DetailRow label="Created">
                 <Time value={user.createdAt} dateOnly />
                 {user.createdBy ? ` by ${user.createdBy}` : user.first && ', first admin'}
@@ -336,10 +351,11 @@ function NewPassword({
 }: {
   name: string
   self: boolean
-  save: (data: object, message: string) => Promise<Problem>
+  save: (password: string, signOut: boolean) => Promise<Problem>
 }) {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
+  const [signOut, setSignOut] = useState(true)
   const [error, setError] = useState<string>()
   const [pending, start] = useTransition()
   return (
@@ -348,6 +364,7 @@ function NewPassword({
       onOpenChange={(next) => {
         setOpen(next)
         setPassword(next ? suggestPassword() : '')
+        setSignOut(true)
         setError(undefined)
       }}
     >
@@ -370,10 +387,11 @@ function NewPassword({
       >
         <form
           id="new-password"
+          className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault()
             start(async () => {
-              const answer = await save({ password }, `New password set for ${name}`)
+              const answer = await save(password, signOut)
               if (answer.error) setError(answer.error)
               else setOpen(false)
             })
@@ -393,6 +411,20 @@ function NewPassword({
             onChange={(event) => setPassword(event.target.value)}
             error={error}
           />
+          <label className="flex cursor-pointer gap-2.5">
+            <Checkbox
+              aria-describedby="sign-out-note"
+              aria-label={`Sign out ${self ? 'your' : 'their'} AI apps too`}
+              checked={signOut}
+              onCheckedChange={(on) => setSignOut(on === true)}
+            />
+            <span>
+              Sign out {self ? 'your' : 'their'} AI apps too
+              <span id="sign-out-note" className="block text-small text-muted-foreground">
+                {self ? 'You' : 'They'} sign in again with the new password.
+              </span>
+            </span>
+          </label>
         </form>
       </DialogContent>
     </Dialog>

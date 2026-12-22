@@ -51,7 +51,7 @@ export default async function AuthorizePage({ searchParams }: Props) {
                   {request.client.clientName} wants to read your analytics through Almanac
                 </h1>
               </div>
-              {onThisComputer(request.client.redirectUris) && (
+              {onThisComputer(request.redirectUri) && (
                 <Alert tone="warning" title="This sends you to an app on this computer">
                   Go on only if you just started it yourself.
                 </Alert>

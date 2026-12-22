@@ -1,6 +1,6 @@
 ---
 id: "mcp-endpoint-resolvescope-and-list-my-properties-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "critical"
 assignee: "claude"
 dueDate: null

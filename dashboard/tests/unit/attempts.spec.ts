@@ -25,3 +25,15 @@ it('trusts only the address the proxy added', () => {
   expect(ipOf(new Headers({ 'x-forwarded-for': '1.1.1.1, 2.2.2.2' }))).toBe('2.2.2.2')
   expect(ipOf(new Headers())).toBe('')
 })
+
+it.each([
+  ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'],
+  ['2001:DB8:1:2::9', '2001:db8:1:2'],
+  ['2001:db8:0001:0002::', '2001:db8:1:2'],
+  ['2001:db8::1', '2001:db8:0:0'],
+  ['::1', '0:0:0:0'],
+  ['::ffff:1.2.3.4', '1.2.3.4'],
+  ['1.2.3.4', '1.2.3.4'],
+])('counts %s as %s', (ip, counted) => {
+  expect(ipOf(new Headers({ 'x-forwarded-for': ip }))).toBe(counted)
+})

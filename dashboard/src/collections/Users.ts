@@ -1,3 +1,5 @@
+import { pbkdf2 } from 'node:crypto'
+import { promisify } from 'node:util'
 import {
   APIError,
   Forbidden,
@@ -11,6 +13,7 @@ import {
 import { isAdmin } from '../access/isAdmin'
 import { allow, forgive, ipOf, PER_IP } from '../lib/attempts'
 import { lock } from '../lib/lock'
+import { signOutApps } from '../lib/oauth/tokens'
 
 type PropertyCollection = 'gsc-properties' | 'ga4-properties'
 const never = () => false
@@ -41,10 +44,22 @@ const properties = (name: string, relationTo: PropertyCollection): Field => ({
 })
 type ValidateArgs = { previousValue?: unknown; req: PayloadRequest }
 
-/**
- * What a sign-in attempt counts against. Payload's own lock covers only accounts that exist, so on
- * its own it would show a stranger which emails are real.
- */
+/** Payload hashes the password only when the email exists. This makes both answers take as long. */
+async function hashForNobody(req: PayloadRequest, data?: { email?: unknown; password?: unknown }) {
+  if (typeof data?.email !== 'string' || typeof data.password !== 'string') return
+  if (!data.password.trim()) return // refused before Payload looks anyone up
+  const email = data.email.trim().toLowerCase()
+  const { totalDocs } = await req.payload.count({
+    collection: 'users',
+    where: { email: { equals: email } },
+    req,
+  })
+  if (totalDocs) return
+  const { passwordHashIterations } = req.payload.config.auth
+  await promisify(pbkdf2)(data.password, 'nobody', passwordHashIterations, 32, 'sha256')
+}
+
+/** What a sign-in attempt counts against. */
 const limits = (req: PayloadRequest, email: unknown): [key: string, max: number][] => {
   const ip = ipOf(req.headers)
   return [
@@ -71,8 +86,9 @@ export const Users: CollectionConfig = {
   auth: {
     // Every request re-reads the user row, so a long session still ends when the admin is disabled.
     tokenExpiration: 7 * 24 * 60 * 60,
-    maxLoginAttempts: 10,
-    lockTime: 15 * 60 * 1000,
+    // The limit is in the beforeOperation hook. Payload's own lock is for accounts that exist and runs
+    // on another clock, so with both on, a stranger could tell a real email from a made-up one.
+    maxLoginAttempts: Number.MAX_SAFE_INTEGER,
     cookies: { sameSite: 'Lax', secure: process.env.ALMANAC_PUBLIC_URL?.startsWith('https://') },
   },
   access: {
@@ -85,12 +101,13 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [
-      ({ args, operation, req }) => {
+      async ({ args, operation, req }) => {
         if (operation === 'login') {
           // Counted before the password check, so many guesses sent at once can't slip through.
           for (const [key, max] of limits(req, args.data?.email)) {
             if (!allow(key, max)) throw new LockedAuth(req.t)
           }
+          await hashForNobody(req, args.data)
         }
         // Admins reset passwords by hand. With no mailer, Payload would print the reset link to the log.
         if (operation === 'forgotPassword') {
@@ -122,11 +139,20 @@ export const Users: CollectionConfig = {
         return { ...data, createdBy: req.user!.id }
       },
     ],
+    afterChange: [
+      // The tick box beside a new password. In the same transaction, so both happen or neither.
+      async ({ doc, operation, req }) => {
+        if (operation === 'update' && req.query?.signOutApps === 'true') {
+          await signOutApps(req, doc.id)
+        }
+      },
+    ],
     beforeDelete: [
       async ({ id, req }) => {
         if (req.user && !(await anotherAdmin(req, id))) {
           throw new APIError(onlyAdmin, 400, null, true)
         }
+        await lock(req, `tokens-${id}`)
         // Their AI apps stop working. These rows can't exist without a user.
         for (const collection of ['oauth-codes', 'oauth-tokens'] as const) {
           await req.payload.delete({ collection, where: { user: { equals: id } }, req })

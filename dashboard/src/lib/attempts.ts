@@ -1,7 +1,9 @@
+import { isIPv6 } from 'node:net'
+
 type Window = { count: number; ends: number }
 
-// ponytail: kept in memory, which is right for the one `app` container. A restart forgets it, and
-// Payload's own lock on a real account stays. Move it to Postgres if the app ever runs twice.
+// ponytail: kept in memory, which is right for the one `app` container. A restart forgets it. Move it
+// to Postgres if the app ever runs twice.
 // On globalThis because the production build can load this file more than once.
 const store = globalThis as { almanacAttempts?: Map<string, Window> }
 const windows = (store.almanacAttempts ??= new Map())
@@ -11,6 +13,8 @@ export function allow(key: string, max: number) {
   const now = Date.now()
   if (windows.size > 10_000) {
     for (const [old, { ends }] of windows) if (ends <= now) windows.delete(old)
+    // Still full: someone with thousands of addresses. Forget the oldest rather than run out of memory.
+    for (const old of windows.keys()) if (windows.size > 10_000) windows.delete(old)
   }
   let window = windows.get(key)
   if (!window || window.ends <= now) {
@@ -33,7 +37,23 @@ export const PER_IP = 50
 
 /**
  * The caller's address, or '' when there is none. A proxy adds the address it saw at the end, so
- * everything before the last one could be made up by the caller.
+ * everything before the last one could be made up by the caller. One home or server gets a whole /64
+ * of IPv6 addresses, so those count as one.
  */
-export const ipOf = (headers?: Headers) =>
-  headers?.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? ''
+export function ipOf(headers?: Headers) {
+  const ip = headers?.get('x-forwarded-for')?.split(',').at(-1)?.trim().toLowerCase() ?? ''
+  if (!isIPv6(ip)) return ip
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip)
+  if (v4) return v4[1]
+  const [start, end] = ip.split('%')[0].split('::')
+  const parts = start.split(':').filter(Boolean)
+  if (end !== undefined) {
+    const rest = end.split(':').filter(Boolean)
+    while (parts.length + rest.length < 8) parts.push('0')
+    parts.push(...rest)
+  }
+  return parts
+    .slice(0, 4)
+    .map((part) => parseInt(part, 16).toString(16))
+    .join(':')
+}
