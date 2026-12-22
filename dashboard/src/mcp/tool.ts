@@ -12,7 +12,13 @@ export type Tool<Input extends z.ZodObject = z.ZodObject> = {
   /** `scope` is what this user can see now. Throw a `ToolError` to tell the user what went wrong. */
   run: (
     args: z.infer<Input>,
-    context: { payload: Payload; scope: Scope; log: Log },
+    context: {
+      payload: Payload
+      scope: Scope
+      log: Log
+      /** Tells the app how far a long question is, if it asked to know. */
+      progress?: (done: number, total: number) => Promise<void>
+    },
   ) => Promise<object>
 }
 

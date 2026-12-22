@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { searchTypes } from '@/collections/history'
 import { addDays, dateIn, GSC_TIME_ZONE, resolveDate } from '@/lib/dates'
 import type { Scope } from '@/lib/oauth/resolveScope'
-import type { Need, SearchType } from '@/lib/planner/gsc'
+import { reasonOf, type Need, type Origin, type SearchType } from '@/lib/planner/gsc'
 import type { GscProperty } from '@/payload-types'
 
 import { ToolError, type Log } from '../tool'
@@ -30,6 +30,7 @@ export const period = z.object({
   start_date: date('First date.'),
   end_date: date('Last date, included.'),
 })
+export const webUrl = z.url({ protocol: /^https?$/ }).max(2_048)
 export const dimensionValue = z.string().min(1).max(4_096)
 
 type Context = { payload: Payload; scope: Scope; log: Log }
@@ -64,19 +65,39 @@ export function resolveRange({ start_date, end_date }: { start_date: string; end
   return { from, to }
 }
 
+/** What a request to Google needs, for a question without dates. */
+export const needFor = ({ log }: Context, property: GscProperty, timeLimit = TIME_LIMIT) => ({
+  property: property.id,
+  siteUrl: property.siteUrl,
+  signal: AbortSignal.timeout(timeLimit),
+  onCall: () => {
+    log.googleCalls++
+  },
+})
+
+/** The origin of one saved answer. An old copy, kept because Google failed, says so. */
+export const saved = (
+  one: { fetchedAt: Date; fromGoogle?: boolean; problem?: unknown; dataThrough?: string | null },
+  signal?: AbortSignal,
+): Origin => ({
+  source: one.fromGoogle ? 'google' : 'history',
+  googleCalls: 0,
+  fetchedAt: one.fetchedAt,
+  dataThrough: one.dataThrough ?? null,
+  truncated: false,
+  notes: one.problem ? [`${reasonOf(one.problem, signal)} This is an older saved copy.`] : [],
+})
+
 /** What the planner needs to know, apart from the dataset. */
 export const needOf = (
-  { log }: Context,
+  context: Context,
   property: GscProperty,
   type: SearchType,
   dates: { from: string; to: string },
 ): Omit<Need, 'dataset'> => ({
-  property: property.id,
-  siteUrl: property.siteUrl,
+  ...needFor(context, property),
   searchType: type,
   ...dates,
-  signal: AbortSignal.timeout(TIME_LIMIT),
-  onCall: () => log.googleCalls++,
 })
 
 /** Google needs 2 to 3 days to finish counting, which makes a new period look worse than it is. */

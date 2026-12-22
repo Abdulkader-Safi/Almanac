@@ -1,11 +1,11 @@
 ---
 id: "m4-check-against-the-gsc-console-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T13:37:03.000Z"
 labels: ["m4", "manual-check"]
 order: 32
 ---

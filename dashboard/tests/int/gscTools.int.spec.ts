@@ -378,6 +378,199 @@ describe('gsc_traffic_drop', () => {
   })
 })
 
+describe('gsc_property_details', () => {
+  it('shows type, permission and history without asking Google', async () => {
+    const before = await answer('gsc_property_details')
+    expect(before).toMatchObject({ type: 'domain', permission: 'siteOwner', history: null })
+    await answer('gsc_performance_overview', { start_date: '2026-12-01', end_date: '2026-12-05' })
+    const after = await answer('gsc_property_details')
+    expect(after.history).toEqual({ from: '2026-12-01', to: '2026-12-05' })
+    expect(asked).toHaveLength(1)
+  })
+})
+
+describe('sitemaps', () => {
+  const sitemap_url = 'https://cedar.example/sitemap.xml'
+  // As Google sends it: counts are text.
+  const sitemap = {
+    path: sitemap_url,
+    lastSubmitted: '2026-10-01T08:00:00.000Z',
+    isPending: false,
+    isSitemapsIndex: false,
+    type: 'sitemap',
+    lastDownloaded: '2026-12-20T03:11:00.000Z',
+    warnings: '2',
+    errors: '1',
+    contents: [{ type: 'web', submitted: '140', indexed: '0' }],
+  }
+  const shown = {
+    sitemap_url,
+    type: 'sitemap',
+    is_index: false,
+    is_pending: false,
+    submitted: '2026-10-01T08:00:00.000Z',
+    last_read: '2026-12-20T03:11:00.000Z',
+    errors: 1,
+    warnings: 2,
+    urls: [{ type: 'web', count: 140 }],
+  }
+  beforeEach(() => {
+    asked = stubGoogle(({ url }) => {
+      if (down) throw down
+      return url.endsWith('/sitemaps') ? { sitemap: [sitemap] } : sitemap
+    })
+  })
+
+  it('lists them and shows one, asking Google once a day', async () => {
+    for (const source of ['google', 'history']) {
+      const list = await answer('gsc_list_sitemaps')
+      expect(list).toMatchObject({ meta: { source }, sitemaps: [shown] })
+      const one = await answer('gsc_sitemap_details', { sitemap_url })
+      expect(one).toMatchObject({ meta: { source }, sitemap: shown })
+    }
+    expect(asked).toHaveLength(2)
+    vi.setSystemTime(new Date('2026-12-23T20:00:00Z'))
+    down = googleSays(503)
+    const { meta, sitemaps } = await answer('gsc_list_sitemaps')
+    expect(sitemaps).toEqual([shown])
+    expect(meta).toMatchObject({
+      source: 'history',
+      fetchedAt: '2026-12-22T20:00:00.000Z',
+      notes: [expect.stringContaining('This is an older saved copy.')],
+    })
+  })
+
+  it('says when there is none', async () => {
+    asked = stubGoogle(({ url }) => {
+      if (url.endsWith('/sitemaps')) return {}
+      throw googleSays(404)
+    })
+    expect((await answer('gsc_list_sitemaps')).sitemaps).toEqual([])
+    await expect(answer('gsc_sitemap_details', { sitemap_url })).rejects.toThrow('has no sitemap')
+    const wrong = answer('gsc_sitemap_details', { sitemap_url: 'file:///etc/passwd' })
+    await expect(wrong).rejects.toThrow('sitemap_url')
+  })
+})
+
+describe('URL inspection', () => {
+  const url = (path: string) => `https://www.cedar.example/${path}`
+  const good = {
+    verdict: 'PASS',
+    coverageState: 'Submitted and indexed',
+    robotsTxtState: 'ALLOWED',
+    indexingState: 'INDEXING_ALLOWED',
+    pageFetchState: 'SUCCESSFUL',
+    lastCrawlTime: '2026-12-19T10:00:00Z',
+    crawledAs: 'MOBILE',
+  }
+  const issue = { severity: 'ERROR', issueMessage: 'Missing field "name"' }
+  const items = [{ issues: [issue] }, { issues: [issue] }]
+  const pages: Record<string, object> = {
+    good: {
+      indexStatusResult: { ...good, googleCanonical: url('good'), userCanonical: url('good') },
+    },
+    hidden: {
+      indexStatusResult: {
+        ...good,
+        verdict: 'NEUTRAL',
+        coverageState: 'Excluded by noindex',
+        indexingState: 'BLOCKED_BY_META_TAG',
+      },
+    },
+    copy: {
+      indexStatusResult: { ...good, googleCanonical: url('good'), userCanonical: url('copy') },
+    },
+    rich: {
+      indexStatusResult: good,
+      richResultsResult: {
+        verdict: 'FAIL',
+        detectedItems: [{ richResultType: 'Product', items }],
+      },
+    },
+  }
+  type Inspect = Ask & { inspectionUrl: string }
+  beforeEach(() => {
+    asked = stubGoogle((ask) => {
+      const page = pages[(ask as Inspect).inspectionUrl.split('/').at(-1)!]
+      if (down || !page) throw down ?? googleSays(503)
+      return { inspectionResult: page }
+    })
+  })
+  const saved = () => payload.count({ collection: 'url-inspections' })
+
+  it('asks once a day for a URL and keeps every inspection', async () => {
+    const first = await answer('gsc_inspect_url', { url: url('good') })
+    expect(first).toMatchObject({
+      meta: { source: 'google' },
+      inspection: { verdict: 'PASS', last_crawl: '2026-12-19T10:00:00Z', rich_results: null },
+      problems: [],
+    })
+    vi.setSystemTime(new Date('2026-12-23T19:59:00Z'))
+    const again = await answer('gsc_inspect_url', { url: url('good') })
+    expect(again).toMatchObject({ meta: { source: 'history' }, inspection: first.inspection })
+    expect(asked).toHaveLength(1)
+    vi.setSystemTime(new Date('2026-12-23T20:00:00Z'))
+    await answer('gsc_inspect_url', { url: url('good') })
+    expect(asked).toHaveLength(2)
+    expect(await saved()).toEqual({ totalDocs: 2 })
+    vi.setSystemTime(new Date('2026-12-25T20:00:00Z'))
+    down = googleSays(503)
+    const { meta } = await answer('gsc_inspect_url', { url: url('good') })
+    expect(meta.notes).toEqual([expect.stringContaining('older saved copy')])
+  })
+
+  it('inspects several, tells how far it is, and sums up the problems', async () => {
+    await answer('gsc_inspect_url', { url: url('good') })
+    const urls = ['good', 'hidden', 'copy', 'rich', 'down'].map(url)
+    urls.push('https://cedar.example.evil.example/', urls[0])
+    const steps: number[] = []
+    const { content } = await app.callTool(
+      { name: 'gsc_inspect_urls', arguments: { site_url, urls } },
+      { onprogress: ({ progress, total }) => void steps.push(progress / total!) },
+    )
+    const found = JSON.parse((content as { text: string }[])[0].text)
+    expect(found.meta.source).toBe('mixed')
+    expect(found.inspections.map((one: { url: string }) => one.url)).toEqual(urls.slice(0, 6))
+    expect(found.inspections[3].rich_results.items).toEqual([
+      { type: 'Product', count: 2, issues: ['ERROR: Missing field "name"'] },
+    ])
+    expect(found.inspections[4].error).toMatch(/didn't answer/)
+    expect(found.inspections[5].error).toBe("This URL isn't part of the property.")
+    expect(found.summary).toEqual({
+      inspected: 4,
+      indexed: 3,
+      failed: 2,
+      problems: [
+        { problem: 'Excluded by noindex', urls: [url('hidden')] },
+        { problem: 'Blocked by noindex', urls: [url('hidden')] },
+        { problem: 'Google chose another canonical', urls: [url('copy')] },
+        { problem: 'Rich results have errors', urls: [url('rich')] },
+      ],
+    })
+    expect(steps).toHaveLength(6)
+    expect(steps.at(-1)).toBe(1)
+    expect(asked).toHaveLength(1 + 3 + 3) // the one that is down is tried three times
+  })
+
+  it("doesn't spend an inspection on a URL of another site", async () => {
+    for (const other of ['https://notcedar.example/', 'https://cedar.example.evil.example/']) {
+      await expect(answer('gsc_inspect_url', { url: other })).rejects.toThrow("isn't part of")
+    }
+    const many = Array.from({ length: 21 }, (_, i) => url(String(i)))
+    await expect(answer('gsc_inspect_urls', { urls: many })).rejects.toThrow('urls')
+    expect(asked).toHaveLength(0)
+  })
+
+  it('stops at 2,000 a day', async () => {
+    await answer('gsc_inspect_url', { url: url('good') })
+    await payload.db.drizzle.execute('update quota_usage set units = 2000')
+    await expect(answer('gsc_inspect_url', { url: url('copy') })).rejects.toThrow(
+      "Google's daily URL inspection quota for this property is used up, try again after midnight Pacific Time.",
+    )
+    expect(asked).toHaveLength(1)
+  })
+})
+
 it('refuses a property that is switched off, like one that does not exist', async () => {
   const data = { enabled: false }
   await payload.update({ collection: 'gsc-properties', id: property, data })

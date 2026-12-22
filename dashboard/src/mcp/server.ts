@@ -9,9 +9,12 @@ import { resolveScope } from '@/lib/oauth/resolveScope'
 import type { AuditLog } from '@/payload-types'
 
 import { comparePeriods } from './gsc/comparePeriods'
+import { inspectUrl, inspectUrls } from './gsc/inspectUrls'
 import { pageQueries } from './gsc/pageQueries'
 import { performanceOverview } from './gsc/performanceOverview'
+import { gscPropertyDetails } from './gsc/propertyDetails'
 import { searchAnalytics } from './gsc/searchAnalytics'
+import { listSitemaps, sitemapDetails } from './gsc/sitemaps'
 import { trafficDrop } from './gsc/trafficDrop'
 import { listMyProperties } from './listMyProperties'
 import { ToolError, type Log, type Tool } from './tool'
@@ -23,6 +26,11 @@ export const tools: Tool[] = [
   comparePeriods,
   pageQueries,
   trafficDrop,
+  gscPropertyDetails,
+  listSitemaps,
+  sitemapDetails,
+  inspectUrl,
+  inspectUrls,
 ]
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
@@ -41,7 +49,12 @@ function known(tool: Tool, args: unknown) {
  * The only way a tool runs: who is asking comes first, errors come out as plain words, and every
  * call leaves one entry in the audit log. An answer that can't be logged is not given.
  */
-async function call(tool: Tool, args: unknown, token: string | undefined) {
+async function call(
+  tool: Tool,
+  args: unknown,
+  token: string | undefined,
+  progress?: (done: number, total: number) => Promise<void>,
+) {
   const started = performance.now()
   const payload = await getPayload({ config })
   try {
@@ -54,7 +67,7 @@ async function call(tool: Tool, args: unknown, token: string | undefined) {
     try {
       const input = tool.input.safeParse(args ?? {})
       if (!input.success) throw new ToolError(z.prettifyError(input.error))
-      answer = JSON.stringify(await tool.run(input.data, { payload, scope, log }))
+      answer = JSON.stringify(await tool.run(input.data, { payload, scope, log, progress }))
     } catch (error) {
       // By name: the production build can hold two copies of a class.
       const plain = error instanceof Error && error.name === 'ToolError'
@@ -98,8 +111,25 @@ const handler = createMcpHandler(
       const { name, title, description, input } = tool
       const inputSchema = unchecked(input)
       const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
-      server.registerTool(name, { title, description, inputSchema, annotations }, (args, context) =>
-        call(tool, args, context.http?.authInfo?.token),
+      server.registerTool(
+        name,
+        { title, description, inputSchema, annotations },
+        (args, context) => {
+          const progressToken = context.mcpReq._meta?.progressToken
+          const progress = (done: number, total: number) =>
+            context.mcpReq
+              .notify({
+                method: 'notifications/progress',
+                params: { progressToken, progress: done, total },
+              })
+              .catch(() => {}) // the app is gone or doesn't listen, the answer matters more
+          return call(
+            tool,
+            args,
+            context.http?.authInfo?.token,
+            progressToken === undefined ? undefined : progress,
+          )
+        },
       )
     }
   },

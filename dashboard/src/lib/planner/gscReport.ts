@@ -1,14 +1,12 @@
-import { searchconsole } from 'googleapis/build/src/apis/searchconsole'
 import type { Payload } from 'payload'
 
 import { ToolError } from '@/mcp/tool'
 
 import { dateIn, GSC_TIME_ZONE, isFinal } from '../dates'
-import { callGoogle } from '../google/limiter'
+import { askGsc } from './askGsc'
 import { oldestGscDate, reasonOf, type Need, type Origin } from './gsc'
 import type { Filter } from './readGsc'
 import { report } from './reportCache'
-import { withLogin } from './withLogin'
 
 const MOST = 25_000 // rows Google sends at once
 
@@ -34,22 +32,19 @@ export async function gscReport(
     rowLimit: MOST, // ponytail: one page. Fetch more if someone needs row 25,001 of such a report.
   }
   let calls = 0
-  const ask = () =>
-    withLogin(payload, { collection: 'gsc-properties', id: property }, async (auth) => {
-      const api = searchconsole({ version: 'v1', auth })
-      const { data } = await callGoogle(
-        payload,
-        { source: 'gsc', propertyRef: property },
-        () => {
-          calls++
-          need.onCall?.()
-          const what = { siteUrl: need.siteUrl, requestBody }
-          return api.searchanalytics.query(what, { signal, retry: false })
-        },
-        signal,
-      )
-      return { rows: data.rows ?? [] }
-    })
+  const counted = {
+    ...need,
+    onCall: () => {
+      calls++
+      need.onCall?.()
+    },
+  }
+  const ask = async () => {
+    const data = await askGsc(payload, counted, 'gsc', (api, options) =>
+      api.searchanalytics.query({ siteUrl: need.siteUrl, requestBody }, options),
+    )
+    return { rows: data.rows ?? [] }
+  }
   const saved = await report(
     payload,
     {

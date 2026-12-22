@@ -156,6 +156,11 @@ const about: Record<string, object> = {
   gsc_compare_periods: { site_url, period_a: period, period_b: period },
   gsc_page_queries: { site_url, query: 'cedar' },
   gsc_traffic_drop: { site_url },
+  gsc_property_details: { site_url },
+  gsc_list_sitemaps: { site_url },
+  gsc_sitemap_details: { site_url, sitemap_url: 'https://cedar.example/sitemap.xml' },
+  gsc_inspect_url: { site_url, url: 'https://cedar.example/' },
+  gsc_inspect_urls: { site_url, urls: ['https://cedar.example/'] },
 }
 
 it('gives an unassigned user nothing from any tool, without a call to Google', async () => {
