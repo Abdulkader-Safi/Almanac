@@ -5,7 +5,7 @@ priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T12:21:36.000Z"
+modified: "2026-12-22T12:37:26.000Z"
 labels: ["m4", "data"]
 order: 26
 ---
@@ -19,6 +19,7 @@ order: 26
 - [ ] Test: a 3 KB page URL saves, and saving it again updates the same row
 - [ ] Hidden from admin navigation
 - [ ] Migration
+- [ ] `history: { from, to }` in the `list_my_properties` tool
 - [ ] `historyFrom` and `historyTo` on both property collections, as plain dates
 - [ ] Users pages show the real history instead of "None yet" (`history` in `users/data.ts`)
 

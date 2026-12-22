@@ -1,3 +1,10 @@
+import {
+  Client,
+  StreamableHTTPClientTransport,
+  type OAuthClientInformationMixed,
+  type OAuthClientProvider,
+  type OAuthTokens,
+} from '@modelcontextprotocol/client'
 import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -421,6 +428,75 @@ test('AI app sign-in: every state, on desktop and phone', async ({ page, browser
   await expect(page.getByText('Too many attempts, try again in 15 minutes')).toBeVisible()
   await expect(page.getByLabel('Password')).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+})
+
+test('an MCP client connects by itself: register, sign in, ask, refresh, lose access', async ({
+  page,
+  browser,
+}) => {
+  const admin = await (await browser.newContext()).newPage()
+  await signIn(admin, owner.email)
+  await expect(overview(admin)).toBeVisible()
+  const found = await (await admin.request.get('/api/gsc-properties?limit=100&sort=siteUrl')).json()
+  const { id: property, siteUrl } = found.docs.find((p: { enabled: boolean }) => p.enabled)
+  const data = { name: 'Noor', email: 'noor@example.com', password, gscProperties: [property] }
+  const made = await admin.request.post('/api/users', { data: { ...data, role: 'user' } })
+  expect(made.status()).toBe(201)
+  const user = `/api/users/${(await made.json()).doc.id}`
+
+  const redirectUrl = 'http://localhost:45679/callback'
+  let info: OAuthClientInformationMixed | undefined
+  let tokens: OAuthTokens | undefined
+  let verifier = ''
+  let signInAt = ''
+  const authProvider: OAuthClientProvider = {
+    redirectUrl,
+    clientMetadata: {
+      client_name: 'Test app',
+      redirect_uris: [redirectUrl],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'none',
+    },
+    clientInformation: () => info,
+    saveClientInformation: (next) => void (info = next),
+    tokens: () => tokens,
+    saveTokens: (next) => void (tokens = next),
+    redirectToAuthorization: (url) => void (signInAt = url.href),
+    saveCodeVerifier: (next) => void (verifier = next),
+    codeVerifier: () => verifier,
+  }
+  const transport = () =>
+    new StreamableHTTPClientTransport(new URL('http://localhost:3100/mcp'), { authProvider })
+  const ask = async () => {
+    const client = new Client({ name: 'test', version: '1' })
+    await client.connect(transport())
+    const { content } = await client.callTool({ name: 'list_my_properties', arguments: {} })
+    await client.close()
+    return JSON.parse((content as { text: string }[])[0].text)
+  }
+
+  const first = transport()
+  await expect(new Client({ name: 'test', version: '1' }).connect(first)).rejects.toThrow()
+  await page.route(`${redirectUrl}?*`, (route) => route.fulfill({ body: 'back in the app' }))
+  await page.goto(signInAt)
+  await page.getByLabel('Email').fill(data.email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByText('back in the app')).toBeVisible()
+  await first.finishAuth(new URL(page.url()).searchParams)
+  expect(await ask()).toMatchObject({ gsc: [{ site_url: siteUrl }], ga4: [] })
+
+  // An access token that stopped working makes the client refresh without asking anyone.
+  const before = tokens!
+  tokens = { ...before, access_token: 'expired' }
+  expect(await ask()).toMatchObject({ gsc: [{ site_url: siteUrl }] })
+  expect(tokens.refresh_token).not.toBe(before.refresh_token)
+
+  await admin.request.patch(user, { data: { gscProperties: [] } })
+  expect(await ask()).toMatchObject({ gsc: [], ga4: [] })
+  await admin.request.patch(user, { data: { disabled: true } })
+  await expect(ask()).rejects.toThrow()
 })
 
 test('ten wrong passwords lock the account', async ({ page }) => {
