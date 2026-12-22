@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Sidebar } from '@/components/shell/sidebar'
 import { ToastProvider } from '@/components/ui/toast'
 import { requireAdmin } from '@/lib/admin'
+import { publicUrl } from '@/lib/publicUrl'
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdmin()
@@ -17,14 +18,13 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     count('ga4-properties'),
     count('users'),
   ])
-  const publicUrl = process.env.ALMANAC_PUBLIC_URL || 'http://localhost:3000'
 
   return (
     <ToastProvider>
       <div className="flex min-h-dvh">
         <Sidebar
           name={admin.name}
-          mcpAddress={new URL('/mcp', publicUrl).href}
+          mcpAddress={publicUrl('/mcp')}
           counts={{
             '/admin/connections': connections,
             '/admin/gsc': gsc,
