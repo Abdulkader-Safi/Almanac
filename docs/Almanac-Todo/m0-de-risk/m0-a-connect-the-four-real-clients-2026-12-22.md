@@ -1,11 +1,11 @@
 ---
 id: "m0-a-connect-the-four-real-clients-2026-12-22"
-status: "todo"
+status: "review"
 priority: "critical"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:45:00.000Z"
+modified: "2026-12-22T08:46:57.000Z"
 labels: ["m0", "spike", "oauth", "mcp"]
 order: 3
 ---

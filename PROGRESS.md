@@ -40,6 +40,17 @@ Findings for M4 and M6:
 - The `total` dataset returns a row for every day, zeros included. Other datasets leave empty days out, which is what `coverage` is for.
 - Page rows add up to slightly more impressions than the total, and query rows to far fewer. Totals must come from `total`, as principle 4 says.
 
+### M0-A MCP OAuth: scripted checks pass, real clients pending (2026-12-22)
+
+A production build of the spike (Next 16.4.6, Node 26.13.1, `mcp-handler` 2.6.0) passes with the MCP SDK client: discovery from the `401`, DCR, PKCE sign-in, `whoami`, and a refresh after the access token expires. A reused code, a reused refresh token, a wrong redirect URI, plain PKCE and a wrong `resource` are all refused. CIMD works with Claude's published client document.
+
+Still to do: connect Claude web, Claude iOS, Claude Code and ChatGPT.
+
+Findings for M3:
+
+- Next can't serve a page and a `POST` route handler from the same path, and the spec puts both on `/oauth/authorize`. The sign-in form will post through a server action, which keeps the one URL.
+- Claude Code redirects to a loopback address on a changing port, so loopback redirect URIs match on everything except the port. All others match exactly.
+
 ## Decisions
 
 - The dashboard follows Safi's Figma design (2026-12-22): our own pages at `/admin` built with shadcn/ui and Tailwind, in place of Payload's stock admin screens. Payload still provides auth, data, jobs and REST. This adds Tailwind and shadcn to the stack in section 2, and an Overview page to section 7.
