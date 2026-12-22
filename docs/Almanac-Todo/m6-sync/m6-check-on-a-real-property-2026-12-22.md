@@ -32,4 +32,4 @@ Measured on a copy of the dev database, with one real GSC and one real GA4 prope
 - Live questions during the backfill took up to 3.1 seconds with Google and under 0.1 second from history.
 - An open property page moved by itself after 5 seconds.
 - With the schedule set a few minutes ahead, the nightly run fetched the last 10 days of both properties in 9 seconds.
-- GA4 numbers from the report with all seven metrics equal those asked one by one: 4,095 values on three properties, none different.
+- GA4 numbers from the report with all seven metrics equal those asked one by one: 4,081 values on three properties, none different.
