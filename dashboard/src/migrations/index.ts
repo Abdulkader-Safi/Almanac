@@ -4,6 +4,7 @@ import * as migration_20261222_113229_jobs from './20261222_113229_jobs';
 import * as migration_20261222_113755_connection_dates from './20261222_113755_connection_dates';
 import * as migration_20261222_121830_user_properties from './20261222_121830_user_properties';
 import * as migration_20261222_122512_oauth from './20261222_122512_oauth';
+import * as migration_20261222_124004_audit_log from './20261222_124004_audit_log';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261222_122512_oauth.up,
     down: migration_20261222_122512_oauth.down,
-    name: '20261222_122512_oauth'
+    name: '20261222_122512_oauth',
+  },
+  {
+    up: migration_20261222_124004_audit_log.up,
+    down: migration_20261222_124004_audit_log.down,
+    name: '20261222_124004_audit_log'
   },
 ];

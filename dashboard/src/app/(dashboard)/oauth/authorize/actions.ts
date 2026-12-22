@@ -18,7 +18,7 @@ export async function signIn(_: State, form: FormData): Promise<State> {
   const request = await checkRequest(payload, query, ipOf(await headers()))
   if (!request) return { problem: 'broken' }
 
-  const result = await passwordLogin(payload, form)
+  const result = await passwordLogin(payload, form, request.client.clientName)
   if ('problem' in result) return result
   redirect(await grant(payload, request, result.user.id))
 }

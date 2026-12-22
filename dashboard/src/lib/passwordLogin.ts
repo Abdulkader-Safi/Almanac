@@ -9,13 +9,14 @@ const text = (form: FormData, name: string) => {
 }
 
 /** Checks the `email` and `password` of a sign-in form. The rules are hooks on the users collection. */
-export async function passwordLogin(payload: Payload, form: FormData) {
+export async function passwordLogin(payload: Payload, form: FormData, app?: string) {
   const email = text(form, 'email')
   const failed = (problem: Problem) => ({ problem, email })
   try {
     const { token, user } = await payload.login({
       collection: 'users',
       data: { email, password: text(form, 'password') },
+      context: { app }, // for the audit log
       req: { headers: await headers() }, // for the limit per address
     })
     if (!user) return failed('wrong') // never happens, but the type allows it

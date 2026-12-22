@@ -74,6 +74,7 @@ export interface Config {
     'oauth-clients': OauthClient;
     'oauth-codes': OauthCode;
     'oauth-tokens': OauthToken;
+    'audit-log': AuditLog;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -89,6 +90,7 @@ export interface Config {
     'oauth-clients': OauthClientsSelect<false> | OauthClientsSelect<true>;
     'oauth-codes': OauthCodesSelect<false> | OauthCodesSelect<true>;
     'oauth-tokens': OauthTokensSelect<false> | OauthTokensSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -312,6 +314,43 @@ export interface OauthToken {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  at: string;
+  kind: 'mcp_call' | 'admin_action' | 'sign_in';
+  user?: (number | null) | User;
+  userEmail: string;
+  clientName: string;
+  tool: string;
+  properties?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  args?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  source: 'history' | 'google' | 'mixed' | 'none';
+  googleCalls: number;
+  resultChars?: number | null;
+  durationMs?: number | null;
+  outcome: 'ok' | 'denied' | 'error';
+  error?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -462,6 +501,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'oauth-tokens';
         value: number | OauthToken;
+      } | null)
+    | ({
+        relationTo: 'audit-log';
+        value: number | AuditLog;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -649,6 +692,26 @@ export interface OauthTokensSelect<T extends boolean = true> {
   lastUsedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log_select".
+ */
+export interface AuditLogSelect<T extends boolean = true> {
+  at?: T;
+  kind?: T;
+  user?: T;
+  userEmail?: T;
+  clientName?: T;
+  tool?: T;
+  properties?: T;
+  args?: T;
+  source?: T;
+  googleCalls?: T;
+  resultChars?: T;
+  durationMs?: T;
+  outcome?: T;
+  error?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -9,6 +9,7 @@ import {
 
 import type { GoogleConnection } from '@/payload-types'
 
+import { audit, type Actor } from '../audit'
 import { lock } from '../lock'
 import { encrypt } from '../secrets'
 import { authFor } from './auth'
@@ -63,7 +64,7 @@ export async function assignConnections(req: PayloadRequest) {
 export async function saveConnection(
   payload: Payload,
   login: { kind: GoogleConnection['kind']; email: string; secret: string; scopes: string },
-  addedBy: number,
+  by: Actor,
 ) {
   return exclusively(payload, async (req) => {
     const now = new Date().toISOString()
@@ -81,7 +82,9 @@ export async function saveConnection(
     const { docs } = await payload.find({ collection, where, limit: 1, req })
     const { id } = docs[0]
       ? await payload.update({ collection, id: docs[0].id, data, req })
-      : await payload.create({ collection, data: { ...data, addedBy }, req })
+      : await payload.create({ collection, data: { ...data, addedBy: by.id }, req })
+    const args = { account: login.email, kind: login.kind }
+    await audit(req, by, { kind: 'admin_action', tool: 'connect_account', args })
     return id
   })
 }
@@ -90,17 +93,19 @@ export async function saveConnection(
  * Deletes the saved login. Properties, their history and the record that this account read them stay:
  * only a connected account is ever used, see assignConnections.
  */
-export async function disconnect(payload: Payload, id: number, userId: number) {
+export async function disconnect(payload: Payload, id: number, by: Actor) {
   await exclusively(payload, async (req) => {
     const data = {
       secret: null,
       status: 'disconnected' as const,
       lastError: null,
       disconnectedAt: new Date().toISOString(),
-      disconnectedBy: userId,
+      disconnectedBy: by.id,
     }
-    await payload.update({ collection, id, data, req })
+    const { email, kind } = await payload.update({ collection, id, data, req })
     await assignConnections(req)
+    const args = { account: email, kind }
+    await audit(req, by, { kind: 'admin_action', tool: 'disconnect_account', args })
   })
 }
 

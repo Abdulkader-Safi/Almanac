@@ -11,7 +11,6 @@ import { requireAdmin } from '@/lib/admin'
 const titles: Record<string, string> = {
   gsc: 'GSC properties',
   ga4: 'GA4 properties',
-  'audit-log': 'Audit log',
 }
 
 type Props = { params: Promise<{ section: string }> }

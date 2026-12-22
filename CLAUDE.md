@@ -33,7 +33,7 @@ pnpm dev                    # http://localhost:3000, admin at /admin
 pnpm build
 pnpm lint
 pnpm exec tsc --noEmit      # typecheck
-pnpm test                   # Vitest on real Postgres; wipes the database in DATABASE_URL with "_test" added to its name
+pnpm test                   # Vitest on real Postgres; wipes the databases named like the one in DATABASE_URL plus "_test" and "_test_1" to "_test_4"
 pnpm test:e2e               # Playwright on a fresh production build, port 3100, own database ("_e2e_test"), safe next to pnpm dev
 pnpm exec vitest run tests/int/users.int.spec.ts -t "keeps users out"   # one test
 pnpm generate:types         # after changing a collection

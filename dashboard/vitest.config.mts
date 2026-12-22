@@ -16,6 +16,7 @@ export default defineConfig({
     env: { DATABASE_URL: url.href, PAYLOAD_SECRET: process.env.PAYLOAD_SECRET },
     globalSetup: './tests/globalSetup.ts',
     include: ['tests/{unit,int}/**/*.spec.ts'],
-    fileParallelism: false, // the integration files share one database
+    setupFiles: './tests/workerDatabase.ts',
+    maxWorkers: 4, // each has its own database
   },
 })

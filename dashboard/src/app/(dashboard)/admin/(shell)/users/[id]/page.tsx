@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { requireAdmin } from '@/lib/admin'
+import { lastQuestions } from '@/lib/audit'
 import { appsOf } from '@/lib/oauth/tokens'
 
 import { idsOf, loadProperties } from '../data'
@@ -21,7 +22,10 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   ])
   const user = users.find((u) => String(u.id) === id)
   if (!user) notFound()
-  const apps = await appsOf(payload, user.id)
+  const [apps, asked] = await Promise.all([
+    appsOf(payload, user.id),
+    lastQuestions(payload, user.id),
+  ])
 
   return (
     <EditUser
@@ -37,6 +41,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         createdBy: users.find((u) => u.id === user.createdBy)?.name ?? null,
         first: user === users[0],
         apps,
+        lastQuestion: asked.get(user.id) ?? null,
         gscProperties: idsOf(user, 'gscProperties'),
         ga4Properties: idsOf(user, 'ga4Properties'),
       }}

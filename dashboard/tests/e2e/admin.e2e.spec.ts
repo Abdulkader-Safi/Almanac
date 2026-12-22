@@ -497,6 +497,22 @@ test('an MCP client connects by itself: register, sign in, ask, refresh, lose ac
   expect(await ask()).toMatchObject({ gsc: [], ga4: [] })
   await admin.request.patch(user, { data: { disabled: true } })
   await expect(ask()).rejects.toThrow()
+
+  // Every step above is in the audit log, and "See their calls" opens it for this user.
+  await admin.goto('/admin/users')
+  await expect(admin.getByRole('row', { name: /noor@example.com/ })).toContainText(/\d\d:\d\d/)
+  await admin.getByRole('link', { name: 'Noor' }).click()
+  await admin.getByRole('link', { name: 'See their calls' }).click()
+  await expect(admin.getByRole('button', { name: /User noor@example.com/ })).toBeVisible()
+  const rows = admin.getByRole('row')
+  await expect(rows).toHaveCount(5) // the head, three questions, one sign-in
+  await expect(rows.nth(1)).toContainText('list_my_properties')
+  await expect(rows.nth(2)).toContainText(siteUrl)
+  await expect(rows.nth(4)).toContainText('sign_in')
+  await admin.getByRole('button', { name: /User noor@example.com/ }).click()
+  await admin.getByRole('menuitemradio', { name: 'All' }).click()
+  await expect(rows.nth(1)).toContainText('disable_user')
+  await expect(rows.nth(1)).toContainText('noor@example.com')
 })
 
 test('ten wrong passwords lock the account', async ({ page }) => {

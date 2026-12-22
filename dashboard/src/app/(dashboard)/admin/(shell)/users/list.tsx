@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Filter } from '@/components/ui/menu'
 import { RowLink, Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
+import { Time } from '@/components/ui/time'
 import { accessPhase } from '@/lib/moon'
 
 import { AccountBadge } from './shared'
@@ -23,6 +24,7 @@ type Row = {
   email: string
   role: 'admin' | 'user'
   disabled: boolean
+  lastQuestion: string | null
   gsc: number
   ga4: number
 }
@@ -77,11 +79,12 @@ export function UserList({ users, total }: { users: Row[]; total: number }) {
       )}
       <Card>
         {shown.length > 0 && (
-          <Table className="min-w-200">
+          <Table className="min-w-240">
             <TableHead>
               <Th>User</Th>
               <Th className="w-24">Role</Th>
               <Th className="w-56">Can ask about</Th>
+              <Th className="w-41">Last question</Th>
               <Th className="w-33">Status</Th>
               <Th className="w-13">
                 <span className="sr-only">Open</span>
@@ -108,6 +111,9 @@ export function UserList({ users, total }: { users: Row[]; total: number }) {
                         ? 'Every property that is on'
                         : `${user.gsc} GSC, ${user.ga4} GA4`}
                     </span>
+                  </Td>
+                  <Td className="font-mono text-small text-muted-foreground">
+                    {user.lastQuestion ? <Time value={user.lastQuestion} /> : 'None yet'}
                   </Td>
                   <Td>
                     <AccountBadge disabled={user.disabled} />

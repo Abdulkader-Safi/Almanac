@@ -5,7 +5,7 @@ priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:43:58.000Z"
+modified: "2026-12-22T12:43:10.000Z"
 labels: ["m7", "audit", "FR-AUDIT-02", "FR-AUDIT-04"]
 order: 40
 ---
@@ -14,7 +14,9 @@ order: 40
 
 Find entries and export them.
 
-- [ ] Filters: user, property, tool, date range, errors only
+- [x] The list, its pages and the user filter (built in M3)
+- [ ] Filters: property, tool, date range, errors only
+- [ ] A drawer for each entry. An admin action says who did what to whom, such as "Safi assigned sc-domain:rifai.example to hessa@rifai.example"
 - [ ] `GET /api/audit-log/export.csv` with the current filters
 - [ ] Guard cells against spreadsheet formulas
 

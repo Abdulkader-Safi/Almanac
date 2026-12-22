@@ -1,6 +1,7 @@
 'use client'
 
 import { Search } from 'lucide-react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { startTransition, useState, useTransition } from 'react'
 
@@ -34,6 +35,7 @@ type UserView = Account &
     first: boolean
     /** Names of the AI apps they are signed in with. */
     apps: string[]
+    lastQuestion: string | null
   }
 
 const nothing: Record<Kind, number[]> = { gscProperties: [], ga4Properties: [] }
@@ -179,8 +181,20 @@ export function EditUser({
             />
           </Card>
           <Card>
-            <CardHeader title="Activity" />
+            <CardHeader
+              title="Activity"
+              action={
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/admin/audit-log?user=${user.id}`}>
+                    See {self ? 'your' : 'their'} calls
+                  </Link>
+                </Button>
+              }
+            />
             <dl>
+              <DetailRow label="Last question">
+                {user.lastQuestion ? <Time value={user.lastQuestion} /> : 'None yet'}
+              </DetailRow>
               <DetailRow label="Signed in with">{user.apps.join(', ') || 'No AI app'}</DetailRow>
               <DetailRow label="Created">
                 <Time value={user.createdAt} dateOnly />

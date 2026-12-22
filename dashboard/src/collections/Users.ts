@@ -11,9 +11,11 @@ import {
 } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { audit } from '../lib/audit'
 import { allow, forgive, ipOf, PER_IP } from '../lib/attempts'
 import { lock } from '../lib/lock'
 import { signOutApps } from '../lib/oauth/tokens'
+import { propertyKey } from '../lib/propertyKey'
 
 type PropertyCollection = 'gsc-properties' | 'ga4-properties'
 const never = () => false
@@ -68,6 +70,66 @@ const limits = (req: PayloadRequest, email: unknown): [key: string, max: number]
   ]
 }
 
+type Doc = Record<string, unknown> & { id: number; email: string }
+
+/** What an admin did to a user, one entry for each kind of change. */
+async function auditChange(req: PayloadRequest, doc: Doc, before: Doc | null) {
+  // The first admin makes their own account. Any other change without a user is Almanac's own work.
+  const by = req.user ?? (before ? null : doc)
+  if (!by) return
+  const log = (tool: string, more: { properties?: string[]; args?: object } = {}) =>
+    audit(req, by, {
+      kind: 'admin_action',
+      tool,
+      ...more,
+      args: { user: doc.email, userId: doc.id, ...more.args },
+    })
+  const changed = (name: string) => (before?.[name] ?? null) !== (doc[name] ?? null)
+
+  if (!before) await log('create_user', { args: { role: doc.role } })
+  else {
+    if (changed('name') || changed('email')) {
+      await log('edit_user', {
+        args: { name: doc.name, ...(changed('email') && { was: before.email }) },
+      })
+    }
+    if (changed('role')) await log('change_role', { args: { role: doc.role } })
+    if (Boolean(before.disabled) !== Boolean(doc.disabled)) {
+      await log(doc.disabled ? 'disable_user' : 'enable_user')
+    }
+    if (req.context.newPasswordFor === doc.id) await log('set_password')
+  }
+
+  const lists = async (from: Doc | null, to: Doc | null) => {
+    const ids = (user: Doc | null, name: string) =>
+      ((user?.[name] ?? []) as (number | { id: number })[]).map((p) =>
+        typeof p === 'object' ? p.id : p,
+      )
+    const extra = (name: string) => ids(to, name).filter((id) => !ids(from, name).includes(id))
+    const find = async (collection: PropertyCollection, list: number[]) =>
+      list.length
+        ? (
+            await req.payload.find({
+              collection,
+              where: { id: { in: list } },
+              pagination: false,
+              depth: 0,
+              req,
+            })
+          ).docs
+        : []
+    const [gsc, ga4] = [
+      await find('gsc-properties', extra('gscProperties')),
+      await find('ga4-properties', extra('ga4Properties')),
+    ]
+    return [...gsc, ...ga4].map(propertyKey)
+  }
+  const added = await lists(before, doc)
+  if (added.length) await log('assign_property', { properties: added })
+  const removed = await lists(doc, before)
+  if (before && removed.length) await log('unassign_property', { properties: removed })
+}
+
 const onlyAdmin = 'This is the only admin who can sign in.'
 
 /** False when nobody else could open the dashboard. The lock stops two admins removing each other. */
@@ -118,6 +180,8 @@ export const Users: CollectionConfig = {
     beforeChange: [
       async ({ data, operation, originalDoc, req }) => {
         if (operation !== 'create') {
+          // Payload takes the password out before afterChange runs.
+          req.context.newPasswordFor = data.password ? originalDoc.id : null
           const after = { ...originalDoc, ...data }
           const wasAdmin = isAdmin({ req: { user: originalDoc } })
           if (req.user && wasAdmin && !isAdmin({ req: { user: after } })) {
@@ -141,9 +205,14 @@ export const Users: CollectionConfig = {
     ],
     afterChange: [
       // The tick box beside a new password. In the same transaction, so both happen or neither.
-      async ({ doc, operation, req }) => {
+      async ({ doc, operation, previousDoc, req }) => {
+        await auditChange(req, doc, operation === 'create' ? null : (previousDoc as Doc))
         if (operation === 'update' && req.query?.signOutApps === 'true') {
           await signOutApps(req, doc.id)
+          if (req.user) {
+            const args = { user: doc.email, userId: doc.id }
+            await audit(req, req.user, { kind: 'admin_action', tool: 'sign_out_apps', args })
+          }
         }
       },
     ],
@@ -158,6 +227,24 @@ export const Users: CollectionConfig = {
           await req.payload.delete({ collection, where: { user: { equals: id } }, req })
         }
       },
+    ],
+    afterDelete: [
+      async ({ doc, id, req }) => {
+        if (!req.user) return
+        const args = { user: doc.email, userId: id }
+        // An admin who deletes their own account leaves only the email.
+        const gone = req.user.id === id
+        await audit(req, req.user, { kind: 'admin_action', tool: 'delete_user', args }, gone)
+      },
+    ],
+    // `context.app` is the AI app they are signing in to.
+    afterLogin: [
+      ({ req, user }) =>
+        audit(req, user, {
+          kind: 'sign_in',
+          tool: 'sign_in',
+          ...(typeof req.context.app === 'string' && { clientName: req.context.app }),
+        }),
     ],
     // Runs after the password check, so it never tells a stranger that an account exists.
     beforeLogin: [

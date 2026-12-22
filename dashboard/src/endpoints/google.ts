@@ -73,7 +73,7 @@ const callback: Endpoint = {
       const id = await saveConnection(
         req.payload,
         { kind: 'oauth', email, secret: tokens.refresh_token, scopes },
-        req.user!.id,
+        req.user!,
       )
       const { found } = await discoverProperties(req.payload, id)
       return done(`/${id}?connected=${found}`)

@@ -4,6 +4,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { isAdmin } from './access/isAdmin'
+import { AuditLog } from './collections/auditLog'
 import { GoogleConnections } from './collections/GoogleConnections'
 import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
@@ -29,6 +30,7 @@ export default buildConfig({
     OAuthClients,
     OAuthCodes,
     OAuthTokens,
+    AuditLog,
   ],
   endpoints: googleEndpoints,
   graphQL: { disable: true },

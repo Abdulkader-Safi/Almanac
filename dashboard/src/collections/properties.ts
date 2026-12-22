@@ -1,9 +1,21 @@
-import type { CollectionConfig, Field } from 'payload'
+import type { CollectionAfterChangeHook, CollectionConfig, Field } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { audit } from '../lib/audit'
+import { propertyKey } from '../lib/propertyKey'
 
 const never = () => false
 const access = { read: isAdmin, create: never, update: isAdmin, delete: never }
+
+const auditSwitch: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req }) => {
+  if (!req.user || operation !== 'update' || doc.enabled === previousDoc.enabled) return
+  await audit(req, req.user, {
+    kind: 'admin_action',
+    tool: doc.enabled ? 'enable_property' : 'disable_property',
+    properties: [propertyKey(doc)],
+  })
+}
+const hooks = { afterChange: [auditSwitch] }
 
 /** Over REST an admin can only switch a property on or off. Discovery and sync write the rest. */
 const readOnly = (fields: Field[]) =>
@@ -44,6 +56,7 @@ const shared: Field[] = [
 export const GscProperties: CollectionConfig = {
   slug: 'gsc-properties',
   access,
+  hooks,
   fields: readOnly([
     { name: 'siteUrl', type: 'text', required: true, unique: true },
     {
@@ -59,6 +72,7 @@ export const GscProperties: CollectionConfig = {
 export const Ga4Properties: CollectionConfig = {
   slug: 'ga4-properties',
   access,
+  hooks,
   fields: readOnly([
     { name: 'propertyId', type: 'text', required: true, unique: true }, // properties/123456789
     { name: 'displayName', type: 'text', required: true },

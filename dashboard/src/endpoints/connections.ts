@@ -42,7 +42,7 @@ export const connectionEndpoints: Endpoint[] = [
           secret: JSON.stringify(key),
           scopes: dataScopes.join(' '),
         },
-        req.user!.id,
+        req.user!,
       )
       return Response.json({ id, ...(await discoverProperties(req.payload, id)) })
     }),
@@ -58,7 +58,7 @@ export const connectionEndpoints: Endpoint[] = [
     path: '/:id/disconnect',
     method: 'post',
     handler: forAdmins(async (req) => {
-      await disconnect(req.payload, Number(req.routeParams?.id), req.user!.id)
+      await disconnect(req.payload, Number(req.routeParams?.id), req.user!)
       return Response.json({ ok: true })
     }),
   },

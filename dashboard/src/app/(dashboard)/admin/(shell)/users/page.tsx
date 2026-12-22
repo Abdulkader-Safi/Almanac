@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { Page } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
 import { requireAdmin } from '@/lib/admin'
+import { lastQuestions } from '@/lib/audit'
 
 import { idsOf, loadProperties, type Kind } from './data'
 import { UserList } from './list'
@@ -15,9 +16,10 @@ export const metadata: Metadata = { title: 'Users' }
 export default async function UsersPage() {
   const admin = await requireAdmin()
   const payload = await getPayload({ config })
-  const [users, options] = await Promise.all([
+  const [users, options, asked] = await Promise.all([
     payload.find({ collection: 'users', pagination: false, depth: 0, sort: 'name' }),
     loadProperties(payload),
+    lastQuestions(payload),
   ])
   const on = (kind: Kind) => new Set(options[kind].filter((p) => p.on).map((p) => p.id))
   const [gsc, ga4] = [on('gscProperties'), on('ga4Properties')]
@@ -40,6 +42,7 @@ export default async function UsersPage() {
             email: user.email,
             role: user.role,
             disabled: Boolean(user.disabled),
+            lastQuestion: asked.get(user.id) ?? null,
             gsc: idsOf(user, 'gscProperties').filter((id) => gsc.has(id)).length,
             ga4: idsOf(user, 'ga4Properties').filter((id) => ga4.has(id)).length,
           }))

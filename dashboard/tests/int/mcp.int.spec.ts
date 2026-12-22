@@ -1,5 +1,6 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import config from '@payload-config'
+import { sql } from '@payloadcms/db-postgres'
 import https from 'node:https'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -40,6 +41,9 @@ const list = async (app: Client) => {
   const { gsc, ga4 } = JSON.parse((await ask(app, 'list_my_properties')).text)
   return [...gsc.map((p: any) => p.site_url), ...ga4.map((p: any) => p.name)] // eslint-disable-line @typescript-eslint/no-explicit-any
 }
+/** The audit entries, oldest first. */
+const auditEntries = async () =>
+  (await payload.find({ collection: 'audit-log', sort: 'id', depth: 0, pagination: false })).docs
 const give = (data: object) => payload.update({ collection: 'users', id: lina, data })
 const addToken = (tokenHash: string, user: number, extra = {}) =>
   payload.create({
@@ -89,6 +93,7 @@ beforeEach(async () => {
   const row = { ...app, redirectUris: ['https://app.example/cb'] }
   client = (await payload.create({ collection: 'oauth-clients', data: row })).id
   await addToken(token, lina)
+  await payload.db.drizzle.execute(sql`delete from audit_log`)
 })
 afterEach(async () => {
   vi.restoreAllMocks()
@@ -165,6 +170,32 @@ it('gives an unassigned user nothing from any tool, without a call to Google', a
   for (const spy of calls) expect(spy).not.toHaveBeenCalled()
 })
 
+it('leaves one audit entry per call, with every field', async () => {
+  await give({ gscProperties: [gsc['sc-domain:cedar.example']], ga4Properties: [ga4.Pine] })
+  await payload.db.drizzle.execute(sql`delete from audit_log`)
+  const app = await connect()
+  const { text } = await ask(app, 'list_my_properties', { stray: token })
+  const [entry, ...more] = await auditEntries()
+  expect(more).toEqual([])
+  expect(entry).toMatchObject({
+    kind: 'mcp_call',
+    user: lina,
+    userEmail: 'lina@example.com',
+    clientName: 'App',
+    tool: 'list_my_properties',
+    properties: ['sc-domain:cedar.example', 'properties/1'],
+    args: {},
+    source: 'history',
+    googleCalls: 0,
+    resultChars: text.length,
+    outcome: 'ok',
+    error: null,
+  })
+  expect(entry.durationMs).toBeGreaterThanOrEqual(0)
+  expect(Date.now() - Date.parse(entry.at)).toBeLessThan(10_000)
+  expect(JSON.stringify(entry)).not.toContain(token)
+})
+
 it('answers in plain words when something breaks', async () => {
   let error: Error = new ToolError('Ask for fewer days.')
   const broken = defineTool({
@@ -193,6 +224,21 @@ it('answers in plain words when something breaks', async () => {
     expect(wrong.isError).toBe(true)
     expect(wrong.text).toContain('days')
     expect(wrong.text).not.toMatch(/\n\s+at |node_modules/)
+
+    error = new ToolError("This property isn't available to you", 'denied')
+    expect((await ask(app, 'broken', { days: 2 })).isError).toBe(true)
+    // The wrong arguments never reached the tool, and still count as a call.
+    const seen = (await auditEntries()).map(({ outcome, args, error }) => [outcome, args, error])
+    expect(seen).toEqual([
+      ['error', { days: 1 }, 'Ask for fewer days.'],
+      ['error', { days: 1 }, text],
+      ['error', { days: 'x' }, wrong.text],
+      ['denied', { days: 2 }, "This property isn't available to you"],
+    ])
+
+    // An answer that can't be logged is not given.
+    vi.spyOn(payload, 'create').mockRejectedValueOnce(new Error('disk full'))
+    expect(await ask(app, 'list_my_properties')).toMatchObject({ isError: true })
   } finally {
     tools.pop()
   }

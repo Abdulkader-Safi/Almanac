@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { propertyKey } from '@/lib/propertyKey'
+
 import { defineTool } from './tool'
 
 export const listMyProperties = defineTool({
@@ -8,13 +10,15 @@ export const listMyProperties = defineTool({
   description:
     'Lists the Google Search Console (GSC) and Google Analytics 4 (GA4) properties this user can ask about, with the first and last date of saved history for each. Call it first: the other tools take site_url for GSC and property_id for GA4 exactly as they appear here. History is null when nothing is saved yet.',
   input: z.object({}),
-  run: async (_, { payload, scope }) => {
+  run: async (_, { payload, scope, log }) => {
     const only = (ids: number[]) =>
       ({ where: { id: { in: ids } }, pagination: false, depth: 0 }) as const
     const [gsc, ga4] = await Promise.all([
       payload.find({ collection: 'gsc-properties', sort: 'siteUrl', ...only(scope.gscIds) }),
       payload.find({ collection: 'ga4-properties', sort: 'displayName', ...only(scope.ga4Ids) }),
     ])
+    log.properties = [...gsc.docs, ...ga4.docs].map(propertyKey)
+    log.source = 'history'
     return {
       // ponytail: nothing is saved before M4, which fills `history` with { from, to }.
       gsc: gsc.docs.map((p) => ({ site_url: p.siteUrl, type: p.propertyType, history: null })),
