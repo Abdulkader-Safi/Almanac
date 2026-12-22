@@ -215,7 +215,12 @@ describe('user admin', () => {
       change(second, { disabled: true }),
       change(owner, { disabled: true }, secondToken),
     ])
-    expect(both.map((res) => res.status).sort()).toEqual([200, 400])
+    // The slower one is refused: as the last admin (400), or as already disabled (403).
+    const [done, refused] = both.map((res) => res.status).sort()
+    expect(done).toBe(200)
+    expect([400, 403]).toContain(refused)
+    const left = { role: { equals: 'admin' }, disabled: { not_equals: true } } as const
+    expect((await payload.count({ collection: 'users', where: left })).totalDocs).toBe(1)
   })
 
   it('deletes a user', async () => {

@@ -18,5 +18,6 @@ export default defineConfig({
     include: ['tests/{unit,int}/**/*.spec.ts'],
     setupFiles: './tests/workerDatabase.ts',
     maxWorkers: 4, // each has its own database
+    testTimeout: 20_000, // GitHub's machines are about three times slower than a laptop
   },
 })
