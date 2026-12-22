@@ -5,7 +5,7 @@ import type { Payload } from 'payload'
 import { ToolError } from '@/mcp/tool'
 import type { Ga4Row as Saved } from '@/payload-types'
 
-import { dateIn, isFinal } from '../dates'
+import { dateIn, isFinal, lastMonth } from '../dates'
 import { askGa4, askGa4With, type Ga4Asking } from './askGa4'
 import { ensureDates, reasonOf, type Origin } from './ensure'
 import { report } from './reportCache'
@@ -175,12 +175,60 @@ export async function readGa4(
 
 const MOST = 25_000 // rows of one saved report
 
-/** Asks Google for exactly this report, and saves the answer. For what the daily rows can't answer. */
+type Range = { from: string; to: string }
+
+/** One report with every saved metric. It answers any question about this breakdown and these dates. */
+const wide = (dataset: Ga4Dataset): Ga4Question => {
+  const dimension = ga4Datasets[dataset]
+  const dimensions = dimension ? [dimension] : []
+  return { dimensions, metrics: metricNames, orders: [{ field: 'sessions', desc: true }] }
+}
+
+/**
+ * Google's own numbers for exactly these dates, saved. For what the daily rows can't answer. A
+ * standard breakdown is answered from its wide report, which sync has ready for last month.
+ */
 export async function ga4Report(
   payload: Payload,
   need: Ga4Asking & { timeZone: string },
+  question: Ga4Question,
+  ranges: Range[],
+) {
+  const { dimensions, metrics, orders, dimensionFilter, metricFilter } = question
+  const datasets = Object.entries(ga4Datasets) as [Ga4Dataset, string | null][]
+  const dataset = datasets.find(([, name]) => name === (dimensions[0] ?? null))?.[0]
+  const standard =
+    dataset &&
+    ranges.length === 1 &&
+    dimensions.length < 2 &&
+    !dimensionFilter &&
+    !metricFilter &&
+    metrics.every((name) => name in columns)
+  if (!standard) return askReport(payload, need, question, ranges)
+  const all = await askReport(payload, need, wide(dataset), ranges)
+  // Cut off, so the rows this question is about may be missing.
+  if (all.more) return askReport(payload, need, question, ranges)
+  const rows = all.rows
+    .filter((row) => metrics.some((name) => row[name])) // Google leaves out rows with only zeros
+    .sort((a, b) => {
+      for (const { field, desc } of orders) {
+        if (a[field] !== b[field]) return a[field] < b[field] === desc ? 1 : -1
+      }
+      return 0
+    })
+    .map((row) => Object.fromEntries([...dimensions, ...metrics].map((name) => [name, row[name]])))
+  return { ...all, rows }
+}
+
+/** Has last month's report ready, so "sessions by channel last month" needs no call to Google. */
+export const saveLastMonth = (payload: Payload, need: Ga4Need & { dataset: Ga4Dataset }) =>
+  askReport(payload, need, wide(need.dataset), [lastMonth(need.to)]).then(({ origin }) => origin)
+
+async function askReport(
+  payload: Payload,
+  need: Ga4Asking & { timeZone: string },
   { dimensions, metrics, orders, dimensionFilter, metricFilter }: Ga4Question,
-  ranges: { from: string; to: string }[],
+  ranges: Range[],
 ) {
   const today = dateIn(need.timeZone)
   const dates = ranges.map(({ from, to }) => ({ from, to: to < today ? to : today }))
@@ -225,9 +273,11 @@ export async function ga4Report(
         data.properties.runReport({ property: need.propertyId, requestBody }, options),
       ),
   ).catch((error) => {
+    if (need.sync) throw error
     throw new ToolError(reasonOf(error, need.signal, 'ga4'))
   })
 
+  if (need.sync && saved.problem) throw saved.problem
   const answer = saved.result
   const heads = (answer.dimensionHeaders ?? []).map((head) => head.name!)
   const rows = (answer.rows ?? []).map(({ dimensionValues, metricValues }): Answer => {
@@ -265,5 +315,5 @@ export async function ga4Report(
     truncated: more || incomplete(answer),
     notes,
   }
-  return { rows, origin }
+  return { rows, origin, more }
 }

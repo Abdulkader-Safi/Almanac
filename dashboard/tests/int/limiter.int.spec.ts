@@ -148,3 +148,39 @@ it('allows 2,000 inspections per property and Pacific day', async () => {
   vi.setSystemTime(new Date('2026-12-22T08:00:00Z'))
   expect(await callGoogle(payload, inspect, ok)).toBe('ok')
 })
+
+const ga4 = { source: 'ga4', propertyRef: 1 } as const
+const costs = (consumed: number) => async () => ({
+  data: { propertyQuota: { tokensPerDay: { consumed } } },
+})
+
+it('stops GA4 sync at half of the daily tokens, and leaves the rest to people', async () => {
+  await callGoogle(payload, ga4, costs(150_000)) // what people use doesn't count
+  await callGoogle(payload, { ...ga4, sync: true }, costs(99_999))
+  await callGoogle(payload, { ...ga4, sync: true }, costs(1))
+  const call = vi.fn(costs(1))
+  await expect(callGoogle(payload, { ...ga4, sync: true }, call)).rejects.toMatchObject({
+    quota: true,
+    message: expect.stringContaining('100,000 Google tokens'),
+  })
+  expect(call).not.toHaveBeenCalled()
+  await callGoogle(payload, ga4, call)
+  vi.setSystemTime(new Date('2026-12-22T08:00:00Z')) // the next day in Los Angeles
+  await callGoogle(payload, { ...ga4, sync: true }, call)
+  expect(call).toHaveBeenCalledTimes(2)
+})
+
+it('stops asking GA4 well before 10 server errors in an hour', async () => {
+  const call = vi.fn(async () => {
+    throw refusal(500)
+  })
+  const ask = (quota: Quota) => callGoogle(payload, quota, call).catch((error) => error)
+  for (let n = 0; n < 5; n++) await ask({ ...ga4, sync: true })
+  expect(call).toHaveBeenCalledTimes(3)
+  for (let n = 0; n < 5; n++) await ask(ga4)
+  expect(call).toHaveBeenCalledTimes(6)
+  expect(await ask(ga4)).toMatchObject({ quota: true })
+  vi.setSystemTime(new Date('2026-12-22T08:30:10Z'))
+  await ask(ga4)
+  expect(call).toHaveBeenCalledTimes(7)
+})

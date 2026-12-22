@@ -58,6 +58,22 @@ export function queueBackfill(req: Req, property: Property) {
   })
 }
 
+/**
+ * The week in which Google still counts, plus the days it takes to finish.
+ * ponytail: only these days. After a longer stop of the worker, the days between are fetched when
+ * someone asks for them, or by switching the property off and on.
+ */
+export async function queueNightly(payload: Payload) {
+  const where = { enabled: { equals: true } }
+  for (const collection of ['gsc-properties', 'ga4-properties'] as const) {
+    const { docs } = await payload.find({ collection, where, depth: 0, pagination: false })
+    for (const property of docs) {
+      const to = dateIn(zoneOf(property))
+      await queueRun({ payload }, property, 'nightly', { from: addDays(to, -9), to })
+    }
+  }
+}
+
 /** Ends the runs of a property that was switched off. The worker notices before its next request. */
 export const stopRuns = (req: Req, property: Property) =>
   req.payload.update({

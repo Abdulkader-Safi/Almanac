@@ -130,6 +130,7 @@ export interface Config {
     tasks: {
       cleanup: TaskCleanup;
       'check-connections': TaskCheckConnections;
+      nightly: TaskNightly;
       sync: TaskSync;
       inline: {
         input: unknown;
@@ -486,6 +487,7 @@ export interface QuotaUsage {
   hour: number;
   units: number;
   syncUnits: number;
+  errors: number;
   minute: number;
   minuteUnits: number;
 }
@@ -580,7 +582,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'cleanup' | 'check-connections' | 'sync';
+        taskSlug: 'inline' | 'cleanup' | 'check-connections' | 'nightly' | 'sync';
         taskID: string;
         input?:
           | {
@@ -613,7 +615,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'cleanup' | 'check-connections' | 'sync') | null;
+  taskSlug?: ('inline' | 'cleanup' | 'check-connections' | 'nightly' | 'sync') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -967,6 +969,7 @@ export interface QuotaUsageSelect<T extends boolean = true> {
   hour?: T;
   units?: T;
   syncUnits?: T;
+  errors?: T;
   minute?: T;
   minuteUnits?: T;
 }
@@ -1114,6 +1117,14 @@ export interface TaskCleanup {
  * via the `definition` "TaskCheck-connections".
  */
 export interface TaskCheckConnections {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskNightly".
+ */
+export interface TaskNightly {
   input?: unknown;
   output?: unknown;
 }

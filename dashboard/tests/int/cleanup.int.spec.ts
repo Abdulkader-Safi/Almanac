@@ -80,3 +80,14 @@ it('cleanup deletes dead codes and tokens, and apps nobody signed in through', a
   expect((await payload.count({ collection: 'oauth-tokens' })).totalDocs).toBe(0)
   expect((await payload.count({ collection: 'oauth-codes' })).totalDocs).toBe(0)
 })
+
+it('cleanup deletes sync runs after 90 days', async () => {
+  await drizzle.execute(sql`truncate sync_runs`)
+  await drizzle.execute(sql`
+    insert into sync_runs (source, property_ref, kind, date_start, date_end, status, created_at)
+    values ('gsc', 1, 'nightly', '2026-01-01', '2026-01-10', 'done', now() - interval '91 days'),
+      ('gsc', 2, 'nightly', '2026-01-01', '2026-01-10', 'done', now() - interval '89 days')`)
+  await run()
+  const { rows } = await drizzle.execute(sql`select property_ref from sync_runs`)
+  expect(rows).toEqual([{ property_ref: 2 }])
+})

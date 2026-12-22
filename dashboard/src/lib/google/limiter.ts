@@ -5,7 +5,7 @@ import type { Payload } from 'payload'
 import { ToolError } from '@/mcp/tool'
 import type { QuotaUsage } from '@/payload-types'
 
-import { dateIn, GSC_TIME_ZONE } from '../dates'
+import { dateIn, GSC_TIME_ZONE, setting } from '../dates'
 import { apiDenied } from './errors'
 
 /** Google's limits for one property. */
@@ -40,6 +40,47 @@ const quotaHour = (now: Date) => ({
     now.toLocaleString('en-US', { timeZone: GSC_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }),
   ),
 })
+
+/** Google's daily tokens for a standard property. Analytics 360 has ten times as many. */
+export const GA4_TOKENS = 200_000
+/** What sync may use of them. */
+export const ga4SyncBudget = () =>
+  (GA4_TOKENS * setting('ALMANAC_GA4_SYNC_BUDGET_PERCENT', 50)) / 100
+
+/**
+ * Stops before Google does. Google blocks a project for an hour after 10 server errors on one
+ * property. Up to four requests are under way at once, so this stops earlier, and sync earliest.
+ */
+async function checkGa4(payload: Payload, { source, propertyRef, sync }: Quota) {
+  const t = payload.db.tables.quota_usage
+  const { day, hour } = quotaHour(new Date())
+  const rows = await payload.db.drizzle
+    .select({ hour: t.hour, syncUnits: t.syncUnits, errors: t.errors })
+    .from(t)
+    .where(and(eq(t.source, source), eq(t.propertyRef, propertyRef), eq(t.day, day)))
+  if (Number(rows.find((row) => row.hour === hour)?.errors ?? 0) >= (sync ? 3 : 6)) {
+    throw new QuotaError(
+      'Google Analytics keeps failing for this property, so Almanac stopped asking. Try again in an hour.',
+    )
+  }
+  const used = rows.reduce((sum, row) => sum + Number(row.syncUnits), 0)
+  if (sync && used >= ga4SyncBudget()) {
+    throw new QuotaError(
+      `Sync used its ${ga4SyncBudget().toLocaleString('en-US')} Google tokens for today. It goes on after midnight Pacific Time.`,
+    )
+  }
+}
+
+async function countError(payload: Payload, { source, propertyRef }: Quota) {
+  const t = payload.db.tables.quota_usage
+  await payload.db.drizzle
+    .insert(t)
+    .values({ source, propertyRef, ...quotaHour(new Date()), errors: 1 })
+    .onConflictDoUpdate({
+      target: [t.source, t.propertyRef, t.day, t.hour],
+      set: { errors: sql`${t.errors} + 1` },
+    })
+}
 
 /** Counts the tokens a GA4 answer says it cost. A realtime report has its own quota and says nothing. */
 async function countTokens(
@@ -138,7 +179,8 @@ export async function callGoogle<T>(
 ): Promise<T> {
   const tries = quota.sync ? 5 : 3
   for (let n = 1; ; n++) {
-    if (quota.source !== 'ga4') {
+    if (quota.source === 'ga4') await checkGa4(payload, quota)
+    else {
       for (let wait; (wait = await reserve(payload, quota));) {
         await sleep(wait, undefined, { signal })
       }
@@ -151,8 +193,10 @@ export async function callGoogle<T>(
     } catch (error) {
       const problem = (error ?? {}) as GoogleError
       const overQuota = isQuota(problem)
+      const broken = (problem.status ?? 0) >= 500
+      if (broken && quota.source === 'ga4') await countError(payload, quota)
       // GA4 blocks the whole project for an hour after 10 server errors, so those aren't repeated.
-      const again = overQuota || (quota.source !== 'ga4' && (problem.status ?? 0) >= 500)
+      const again = overQuota || (broken && quota.source !== 'ga4')
       if (n < tries && !signal?.aborted && again) {
         // 1, 2, 4 and 8 seconds, each up to half longer so that calls don't come back together.
         await sleep(1_000 * 2 ** (n - 1) * (1 + Math.random() / 2), undefined, { signal })

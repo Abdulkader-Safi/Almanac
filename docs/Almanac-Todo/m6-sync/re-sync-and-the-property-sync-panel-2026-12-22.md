@@ -1,11 +1,11 @@
 ---
 id: "re-sync-and-the-property-sync-panel-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T08:43:58.000Z"
+modified: "2026-12-22T14:52:13.000Z"
 labels: ["m6", "admin-ui", "FR-PROP-03", "FR-HIST-06"]
 order: 38
 ---

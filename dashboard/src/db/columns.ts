@@ -100,6 +100,7 @@ export const historyColumns: Hook = ({ schema, extendTable }) => {
       hour: integer('hour').notNull(),
       units: whole('units'),
       syncUnits: whole('sync_units'),
+      errors: whole('errors'),
       minute: whole('minute'),
       minuteUnits: whole('minute_units'),
     },

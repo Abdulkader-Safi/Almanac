@@ -8,7 +8,7 @@ import type { SyncRun } from '@/payload-types'
 import { addDays, monthsBefore } from '../dates'
 import { apiDenied, loginEnded } from '../google/errors'
 import { reasonOf, type Asking } from '../planner/ensure'
-import { ensureGa4, ga4Datasets, type Ga4Dataset } from '../planner/ga4'
+import { ensureGa4, ga4Datasets, saveLastMonth, type Ga4Dataset } from '../planner/ga4'
 import { datasets, ensureGsc, unsupported } from '../planner/gsc'
 import { zoneOf, type Property } from './runs'
 
@@ -33,7 +33,7 @@ export function months(from: string, to: string) {
   return found
 }
 
-function stepsOf(payload: Payload, property: Property, { dateStart, dateEnd }: Run): Step[] {
+function stepsOf(payload: Payload, property: Property, { kind, dateStart, dateEnd }: Run): Step[] {
   const spans = months(dateStart, dateEnd)
   if ('siteUrl' in property) {
     const pairs = searchTypes.flatMap((searchType) =>
@@ -53,11 +53,15 @@ function stepsOf(payload: Payload, property: Property, { dateStart, dateEnd }: R
     propertyId: property.propertyId,
     timeZone: zoneOf(property),
   }
-  return spans.flatMap((span) =>
-    (Object.keys(ga4Datasets) as Ga4Dataset[]).map(
-      (dataset) => (asking: Asking) => ensureGa4(payload, { ...base, dataset, ...span, ...asking }),
-    ),
-  )
+  const names = Object.keys(ga4Datasets) as Ga4Dataset[]
+  const ensure = (work: typeof ensureGa4 | typeof saveLastMonth, span: (typeof spans)[number]) =>
+    names.map(
+      (dataset) => (asking: Asking) => work(payload, { ...base, dataset, ...span, ...asking }),
+    )
+  return [
+    ...spans.flatMap((span) => ensure(ensureGa4, span)),
+    ...(kind === 'resync' ? [] : ensure(saveLastMonth, { from: dateStart, to: dateEnd })),
+  ]
 }
 
 /** Takes the next run in line. What an admin waits for goes first, a backfill last. */
@@ -107,6 +111,13 @@ async function work(payload: Payload, run: Run, until: number) {
   if (!property?.enabled) return fail('The property was switched off.')
   if (backfill) await onProperty({ backfillStatus: 'running' })
 
+  if (run.kind === 'resync') {
+    // Saved reports with these dates in them are asked again too, the next time someone wants them.
+    await drizzle.execute(sql`
+      update report_cache set final = false
+      where source = ${run.source} and property_ref = ${run.propertyRef} and kind = 'report'
+        and date_start <= ${run.dateEnd} and date_end >= ${run.dateStart}`)
+  }
   const steps = stepsOf(payload, property, run)
   let next = 0
   let done = 0

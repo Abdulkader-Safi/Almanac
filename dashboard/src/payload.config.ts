@@ -22,6 +22,7 @@ import { historyColumns } from './db/columns'
 import { googleEndpoints } from './endpoints/google'
 import { checkConnectionsTask } from './jobs/checkConnections'
 import { cleanup } from './jobs/cleanup'
+import { nightly } from './jobs/nightly'
 import { sync } from './jobs/sync'
 import { encryptionKey } from './lib/secrets'
 import { seedAdmin } from './lib/seedAdmin'
@@ -62,7 +63,7 @@ export default buildConfig({
     await seedAdmin(payload)
   },
   jobs: {
-    tasks: [cleanup, checkConnectionsTask, sync],
+    tasks: [cleanup, checkConnectionsTask, nightly, sync],
     access: { run: isAdmin, queue: isAdmin, cancel: isAdmin },
   },
   secret: process.env.PAYLOAD_SECRET || '',

@@ -2,9 +2,11 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { addDays, dateIn, datesFrom, GSC_TIME_ZONE } from '@/lib/dates'
+import { nextNightly } from '@/jobs/nightly'
+import { addDays, dateIn, datesFrom, GSC_TIME_ZONE, lastMonth } from '@/lib/dates'
 import { QuotaError } from '@/lib/google/limiter'
-import { queueBackfill } from '@/lib/sync/runs'
+import { ga4Report } from '@/lib/planner/ga4'
+import { queueBackfill, queueNightly, queueRun } from '@/lib/sync/runs'
 import { prepareWorker } from '@/lib/sync/start'
 import { months, runDue } from '@/lib/sync/work'
 
@@ -217,7 +219,7 @@ it('backfills GA4 in the time zone of the property', async () => {
   expect(run!.dateEnd).toBe(dateIn('Asia/Kuwait'))
   const asked = stubGoogle(() => ({ rows: [] }))
   await runDue(payload, DAY)
-  expect(asked).toHaveLength(6 * 2)
+  expect(asked).toHaveLength(6 * 2 + 6) // and last month's reports
   expect((await runs())[0].status).toBe('done')
 })
 
@@ -241,4 +243,99 @@ it('the worker frees orphaned jobs and starts backfills that never ran', async (
   expect(rows).toEqual([{ processing: false }])
   expect((await runs()).map((run) => run.propertyRef)).toEqual([id])
   expect((await gsc(off.id)).backfillStatus).toBe('none')
+})
+
+it('reads the schedule in its own time zone', async () => {
+  const at = new Date('2026-12-22T12:00:00Z')
+  expect(nextNightly(at).toISOString()).toBe('2026-12-23T00:00:00.000Z') // 03:00 in Kuwait
+  vi.stubEnv('ALMANAC_SYNC_TZ', 'Australia/Adelaide')
+  expect(nextNightly(at).toISOString()).toBe('2026-12-22T16:30:00.000Z')
+  vi.stubEnv('ALMANAC_SYNC_TZ', 'Nowhere/Atall')
+  expect(() => nextNightly(at)).toThrow()
+})
+
+it("the worker's scheduler queues the nightly sync once, for the right time", async () => {
+  vi.stubEnv('ALMANAC_SYNC_TZ', 'Australia/Adelaide')
+  await drizzle.execute('delete from payload_jobs_stats')
+  await payload.jobs.handleSchedules({ allQueues: true })
+  await payload.jobs.handleSchedules({ allQueues: true })
+  const where = { taskSlug: { equals: 'nightly' as const } }
+  const { docs } = await payload.find({ collection: 'payload-jobs', where })
+  expect(docs).toHaveLength(1)
+  expect(docs[0].waitUntil).toBe(nextNightly().toISOString())
+})
+
+it('the nightly run refetches the last 10 days of every property that is on', async () => {
+  const { id } = await gscProperty(payload)
+  const today = dateIn(GSC_TIME_ZONE)
+  stubGoogle(everyDay)
+  await start(id)
+  await runDue(payload, DAY)
+  const asked = stubGoogle(everyDay)
+  await queueNightly(payload)
+  await queueNightly(payload) // one that is still waiting is enough
+  await runDue(payload, DAY)
+  expect(asked).toHaveLength(31)
+  expect(asked[0]).toMatchObject({ startDate: addDays(today, -9), endDate: today })
+  expect((await runs()).map(({ kind, status }) => [kind, status])).toEqual([
+    ['backfill', 'done'],
+    ['nightly', 'done'],
+  ])
+})
+
+it('a re-sync fetches final dates again', async () => {
+  const { id } = await gscProperty(payload)
+  const day = addDays(dateIn(GSC_TIME_ZONE), -30)
+  stubGoogle(everyDay)
+  await start(id)
+  await runDue(payload, DAY)
+  const asked = stubGoogle((ask) => ({
+    rows: everyDay(ask).rows.map((row) => ({ ...row, clicks: 7 })),
+  }))
+  await queueRun({ payload }, await gsc(id), 'resync', { from: day, to: day })
+  await runDue(payload, DAY)
+  expect(asked).toHaveLength(31)
+  const { rows } = await drizzle.execute(
+    `select clicks, count(*)::int from gsc_rows where date = '${day}' group by 1`,
+  )
+  expect(rows).toEqual([{ clicks: 7, count: 31 }])
+})
+
+it('after a sync, sessions by channel last month needs no call to Google', async () => {
+  const { id } = await ga4Property(payload)
+  const property = await payload.findByID({ collection: 'ga4-properties', id, depth: 0 })
+  stubGoogle(({ dimensions, ...ask }) => {
+    const { metrics } = ask as unknown as { metrics: { name: string }[] }
+    const names = (dimensions as unknown as { name: string }[]).map(({ name }) => name)
+    if (names.join() !== 'sessionDefaultChannelGroup') return { rows: [] }
+    const row = (channel: string, value: string) => ({
+      dimensionValues: [{ value: channel }],
+      metricValues: metrics.map(() => ({ value })),
+    })
+    return {
+      dimensionHeaders: names.map((name) => ({ name })),
+      rows: [row('Direct', '4'), row('Email', '0'), row('Organic Search', '9')],
+      rowCount: 3,
+    }
+  })
+  await queueRun({ payload }, property, 'nightly', { from: '2026-12-13', to: '2026-12-22' })
+  await runDue(payload, DAY)
+  expect((await runs())[0].status).toBe('done')
+
+  const asked = stubGoogle(() => {
+    throw new Error('no call expected')
+  })
+  const need = { property: id, propertyId: property.propertyId, timeZone: 'Asia/Kuwait' }
+  const question = {
+    dimensions: ['sessionDefaultChannelGroup'],
+    metrics: ['sessions'],
+    orders: [{ field: 'sessions', desc: true }],
+  }
+  const { rows, origin } = await ga4Report(payload, need, question, [lastMonth('2026-12-22')])
+  expect(asked).toHaveLength(0)
+  expect(origin.source).toBe('history')
+  expect(rows).toEqual([
+    { sessionDefaultChannelGroup: 'Organic Search', sessions: 9 },
+    { sessionDefaultChannelGroup: 'Direct', sessions: 4 },
+  ])
 })

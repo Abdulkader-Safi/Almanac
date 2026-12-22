@@ -30,6 +30,12 @@ export function monthsBefore(date: string, months: number) {
   return new Date(Date.UTC(y, m - 1 - months, Math.min(d, lastOfMonth))).toISOString().slice(0, 10)
 }
 
+/** The whole calendar month before the one `date` is in. */
+export function lastMonth(date: string) {
+  const to = addDays(`${date.slice(0, 7)}-01`, -1)
+  return { from: `${to.slice(0, 7)}-01`, to }
+}
+
 /** Every date from `from` to `to`, both included. Empty when `from` is later. */
 export const datesFrom = (from: string, to: string) =>
   Array.from({ length: Math.max(0, daysBetween(from, to) + 1) }, (_, i) => addDays(from, i))

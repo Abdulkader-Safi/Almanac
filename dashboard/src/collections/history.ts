@@ -147,6 +147,7 @@ export const QuotaUsage: CollectionConfig = {
     { name: 'hour', type: 'number', required: true },
     count('units'), // calls, inspections, or GA4 tokens
     count('syncUnits'), // the part used by sync
+    count('errors'), // GA4 server errors, because Google blocks a project after 10 in an hour
     count('minute'), // the last minute of the hour with a call, and how many it had
     count('minuteUnits'),
   ],

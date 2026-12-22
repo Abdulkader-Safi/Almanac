@@ -1,7 +1,7 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { TaskConfig } from 'payload'
 
-/** Daily. M6 adds sync-runs older than 90 days. */
+/** Daily. */
 export const cleanup: TaskConfig<'cleanup'> = {
   slug: 'cleanup',
   schedule: [{ cron: '30 1 * * *', queue: 'default' }],
@@ -13,6 +13,10 @@ export const cleanup: TaskConfig<'cleanup'> = {
     await drizzle.execute(
       sql`delete from oauth_tokens
           where least(expires_at, revoked_at) < now() - interval '7 days'`,
+    )
+    await drizzle.execute(
+      sql`delete from sync_runs
+          where created_at < now() - interval '90 days' and status in ('done', 'failed')`,
     )
     // Anyone can register an app. One that nobody signed in through is noise after a day.
     await drizzle.execute(
