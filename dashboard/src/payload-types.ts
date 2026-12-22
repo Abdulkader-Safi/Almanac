@@ -68,6 +68,9 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    'google-connections': GoogleConnection;
+    'gsc-properties': GscProperty;
+    'ga4-properties': Ga4Property;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -77,6 +80,9 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    'google-connections': GoogleConnectionsSelect<false> | GoogleConnectionsSelect<true>;
+    'gsc-properties': GscPropertiesSelect<false> | GscPropertiesSelect<true>;
+    'ga4-properties': Ga4PropertiesSelect<false> | Ga4PropertiesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -155,6 +161,74 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "google-connections".
+ */
+export interface GoogleConnection {
+  id: number;
+  kind: 'oauth' | 'service_account';
+  email: string;
+  secret?: string | null;
+  scopes?: string | null;
+  status: 'connected' | 'needs_attention' | 'disconnected';
+  lastError?: string | null;
+  lastCheckedAt?: string | null;
+  addedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gsc-properties".
+ */
+export interface GscProperty {
+  id: number;
+  siteUrl: string;
+  propertyType: 'domain' | 'url_prefix' | 'platform';
+  enabled: boolean;
+  access?:
+    | {
+        connection: number | GoogleConnection;
+        permissionLevel?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  activeConnection?: (number | null) | GoogleConnection;
+  backfillStatus: 'none' | 'queued' | 'running' | 'done' | 'failed';
+  backfillProgress?: number | null;
+  lastSyncAt?: string | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ga4-properties".
+ */
+export interface Ga4Property {
+  id: number;
+  propertyId: string;
+  displayName: string;
+  accountName?: string | null;
+  timeZone?: string | null;
+  currencyCode?: string | null;
+  enabled: boolean;
+  access?:
+    | {
+        connection: number | GoogleConnection;
+        permissionLevel?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  activeConnection?: (number | null) | GoogleConnection;
+  backfillStatus: 'none' | 'queued' | 'running' | 'done' | 'failed';
+  backfillProgress?: number | null;
+  lastSyncAt?: string | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -280,10 +354,23 @@ export interface PayloadJob {
  */
 export interface PayloadLockedDocument {
   id: number;
-  document?: {
-    relationTo: 'users';
-    value: number | User;
-  } | null;
+  document?:
+    | ({
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'google-connections';
+        value: number | GoogleConnection;
+      } | null)
+    | ({
+        relationTo: 'gsc-properties';
+        value: number | GscProperty;
+      } | null)
+    | ({
+        relationTo: 'ga4-properties';
+        value: number | Ga4Property;
+      } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
@@ -351,6 +438,71 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "google-connections_select".
+ */
+export interface GoogleConnectionsSelect<T extends boolean = true> {
+  kind?: T;
+  email?: T;
+  secret?: T;
+  scopes?: T;
+  status?: T;
+  lastError?: T;
+  lastCheckedAt?: T;
+  addedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gsc-properties_select".
+ */
+export interface GscPropertiesSelect<T extends boolean = true> {
+  siteUrl?: T;
+  propertyType?: T;
+  enabled?: T;
+  access?:
+    | T
+    | {
+        connection?: T;
+        permissionLevel?: T;
+        id?: T;
+      };
+  activeConnection?: T;
+  backfillStatus?: T;
+  backfillProgress?: T;
+  lastSyncAt?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ga4-properties_select".
+ */
+export interface Ga4PropertiesSelect<T extends boolean = true> {
+  propertyId?: T;
+  displayName?: T;
+  accountName?: T;
+  timeZone?: T;
+  currencyCode?: T;
+  enabled?: T;
+  access?:
+    | T
+    | {
+        connection?: T;
+        permissionLevel?: T;
+        id?: T;
+      };
+  activeConnection?: T;
+  backfillStatus?: T;
+  backfillProgress?: T;
+  lastSyncAt?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

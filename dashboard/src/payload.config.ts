@@ -4,8 +4,11 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
 import { isAdmin } from './access/isAdmin'
+import { GoogleConnections } from './collections/GoogleConnections'
+import { Ga4Properties, GscProperties } from './collections/properties'
 import { Users } from './collections/Users'
 import { cleanup } from './jobs/cleanup'
+import { encryptionKey } from './lib/secrets'
 import { seedAdmin } from './lib/seedAdmin'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -15,9 +18,12 @@ export default buildConfig({
     user: Users.slug,
     importMap: { autoGenerate: false }, // the dashboard is our own pages, not Payload's admin
   },
-  collections: [Users],
+  collections: [Users, GoogleConnections, GscProperties, Ga4Properties],
   graphQL: { disable: true },
-  onInit: seedAdmin,
+  onInit: async (payload) => {
+    encryptionKey()
+    await seedAdmin(payload)
+  },
   jobs: {
     tasks: [cleanup],
     access: { run: isAdmin, queue: isAdmin, cancel: isAdmin },

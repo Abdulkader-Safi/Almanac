@@ -21,6 +21,7 @@ export default defineConfig({
       ALMANAC_ADMIN_PASSWORD: '',
       DATABASE_URL: url.href,
       PAYLOAD_SECRET: process.env.PAYLOAD_SECRET ?? 'test-secret',
+      ALMANAC_ENCRYPTION_KEY: Buffer.alloc(32).toString('base64'),
       ALMANAC_PUBLIC_URL: `http://localhost:${port}`,
     },
     url: `http://localhost:${port}/api/users/init`,

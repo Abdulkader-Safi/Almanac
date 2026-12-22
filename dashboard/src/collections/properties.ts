@@ -1,0 +1,62 @@
+import type { CollectionConfig, Field } from 'payload'
+
+import { isAdmin } from '../access/isAdmin'
+
+const never = () => false
+const access = { read: isAdmin, create: never, update: never, delete: never }
+
+const shared: Field[] = [
+  { name: 'enabled', type: 'checkbox', required: true, defaultValue: false, index: true },
+  {
+    name: 'access', // every connection that can read the property
+    type: 'array',
+    fields: [
+      {
+        name: 'connection',
+        type: 'relationship',
+        relationTo: 'google-connections',
+        required: true,
+      },
+      { name: 'permissionLevel', type: 'text' },
+    ],
+  },
+  { name: 'activeConnection', type: 'relationship', relationTo: 'google-connections' },
+  {
+    name: 'backfillStatus',
+    type: 'select',
+    required: true,
+    defaultValue: 'none',
+    options: ['none', 'queued', 'running', 'done', 'failed'],
+  },
+  { name: 'backfillProgress', type: 'number', min: 0, max: 100, defaultValue: 0 },
+  { name: 'lastSyncAt', type: 'date' },
+  { name: 'lastError', type: 'text' },
+]
+
+export const GscProperties: CollectionConfig = {
+  slug: 'gsc-properties',
+  access,
+  fields: [
+    { name: 'siteUrl', type: 'text', required: true, unique: true },
+    {
+      name: 'propertyType',
+      type: 'select',
+      required: true,
+      options: ['domain', 'url_prefix', 'platform'],
+    },
+    ...shared,
+  ],
+}
+
+export const Ga4Properties: CollectionConfig = {
+  slug: 'ga4-properties',
+  access,
+  fields: [
+    { name: 'propertyId', type: 'text', required: true, unique: true }, // properties/123456789
+    { name: 'displayName', type: 'text', required: true },
+    { name: 'accountName', type: 'text' },
+    { name: 'timeZone', type: 'text' },
+    { name: 'currencyCode', type: 'text' },
+    ...shared,
+  ],
+}

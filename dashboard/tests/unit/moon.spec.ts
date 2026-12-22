@@ -24,7 +24,13 @@ describe('moon', () => {
   })
 
   it('picks a phase from how much of the list a user can see', () => {
-    expect([0, 1, 5, 9, 10].map((n) => accessPhase(n, 10))).toEqual(['none', 'some', 'half', 'most', 'all'])
+    expect([0, 1, 5, 9, 10].map((n) => accessPhase(n, 10))).toEqual([
+      'none',
+      'some',
+      'half',
+      'most',
+      'all',
+    ])
     expect(accessPhase(0, 0)).toBe('none')
   })
 })

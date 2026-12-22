@@ -19,6 +19,7 @@ order: 26
 - [ ] Test: a 3 KB page URL saves, and saving it again updates the same row
 - [ ] Hidden from admin navigation
 - [ ] Migration
+- [ ] `historyFrom` and `historyTo` on both property collections, as plain dates
 
 > [!check] Done when
 > Upserting the same rows twice changes no counts.

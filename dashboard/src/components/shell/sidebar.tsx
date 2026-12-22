@@ -37,7 +37,7 @@ export function Sidebar({
 }: {
   name: string
   mcpAddress: string
-  /** By href. A list with no count shows none. */
+  /** By href. An empty list shows no number. */
   counts: Record<string, number>
 }) {
   const pathname = usePathname()
@@ -64,7 +64,7 @@ export function Sidebar({
             >
               <Icon aria-hidden className="size-4 shrink-0" />
               <span className="flex-1 truncate">{label}</span>
-              {counts[href] !== undefined && <span className="text-small">{counts[href]}</span>}
+              {counts[href] > 0 && <span className="text-small">{counts[href]}</span>}
             </Link>
           )
         })}
