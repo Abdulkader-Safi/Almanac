@@ -33,7 +33,7 @@ pnpm lint
 pnpm exec tsc --noEmit      # typecheck
 pnpm test:int               # Vitest, needs DATABASE_URL to point at a running database
 pnpm test:e2e               # Playwright, starts the dev server itself
-pnpm exec vitest run --config ./vitest.config.mts tests/int/api.int.spec.ts -t "fetches users"   # one test
+pnpm exec vitest run tests/int/users.int.spec.ts -t "keeps users out"   # one test
 pnpm generate:types         # after changing a collection
 pnpm generate:importmap     # after adding a custom admin component
 pnpm payload migrate:create # after any schema change; commit the result

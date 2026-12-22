@@ -1,12 +1,19 @@
-import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
+import 'dotenv/config'
 import tsconfigPaths from 'vite-tsconfig-paths'
+import { defineConfig } from 'vitest/config'
+
+// Tests wipe their database, so they never use the one in .env: same server, name plus "_test".
+const url = new URL(process.env.DATABASE_URL ?? 'postgres://almanac:almanac@127.0.0.1:5440/almanac')
+if (!url.pathname.endsWith('_test')) url.pathname += '_test'
+process.env.DATABASE_URL = url.href
+process.env.PAYLOAD_SECRET ??= 'test-secret'
 
 export default defineConfig({
-  plugins: [tsconfigPaths(), react()],
+  plugins: [tsconfigPaths()],
   test: {
-    environment: 'jsdom',
-    setupFiles: ['./vitest.setup.ts'],
-    include: ['tests/int/**/*.int.spec.ts'],
+    env: { DATABASE_URL: url.href, PAYLOAD_SECRET: process.env.PAYLOAD_SECRET },
+    globalSetup: './tests/globalSetup.ts',
+    include: ['tests/{unit,int}/**/*.spec.ts'],
+    fileParallelism: false, // the integration files share one database
   },
 })
