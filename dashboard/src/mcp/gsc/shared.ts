@@ -4,13 +4,14 @@ import { z } from 'zod'
 import { searchTypes } from '@/collections/history'
 import { addDays, dateIn, GSC_TIME_ZONE, resolveDate } from '@/lib/dates'
 import type { Scope } from '@/lib/oauth/resolveScope'
-import { reasonOf, type Need, type Origin, type SearchType } from '@/lib/planner/gsc'
+import { reasonOf, type Origin } from '@/lib/planner/ensure'
+import type { Need, SearchType } from '@/lib/planner/gsc'
 import type { GscProperty } from '@/payload-types'
 
 import { ToolError, type Log } from '../tool'
 
 /** Google answers within this, or the tool answers from what is saved. Leaves a second to do it in. */
-const TIME_LIMIT = 14_000
+export const TIME_LIMIT = 14_000
 
 export const siteUrl = z
   .string()
@@ -33,7 +34,7 @@ export const period = z.object({
 export const webUrl = z.url({ protocol: /^https?$/ }).max(2_048)
 export const dimensionValue = z.string().min(1).max(4_096)
 
-type Context = { payload: Payload; scope: Scope; log: Log }
+export type Context = { payload: Payload; scope: Scope; log: Log }
 
 /**
  * The property someone asks about, if they may. One that doesn't exist gets the same words as one that
@@ -52,16 +53,19 @@ export async function gscProperty({ payload, scope, log }: Context, site_url: st
   return property
 }
 
-export function resolveRange({ start_date, end_date }: { start_date: string; end_date: string }) {
+export function resolveRange(
+  { start_date, end_date }: { start_date: string; end_date: string },
+  timeZone = GSC_TIME_ZONE,
+) {
   const [from, to] = Object.entries({ start_date, end_date }).map(([name, text]) => {
-    const found = resolveDate(text, GSC_TIME_ZONE)
+    const found = resolveDate(text, timeZone)
     if (found) return found
     throw new ToolError(
       `${name} "${text}" isn't a date. Use YYYY-MM-DD, today, yesterday or NdaysAgo.`,
     )
   })
   if (from > to) throw new ToolError(`start_date (${from}) is after end_date (${to}).`)
-  if (from > dateIn(GSC_TIME_ZONE)) throw new ToolError(`${from} is in the future.`)
+  if (from > dateIn(timeZone)) throw new ToolError(`${from} is in the future.`)
   return { from, to }
 }
 
@@ -79,13 +83,16 @@ export const needFor = ({ log }: Context, property: GscProperty, timeLimit = TIM
 export const saved = (
   one: { fetchedAt: Date; fromGoogle?: boolean; problem?: unknown; dataThrough?: string | null },
   signal?: AbortSignal,
+  source?: 'gsc' | 'ga4',
 ): Origin => ({
   source: one.fromGoogle ? 'google' : 'history',
   googleCalls: 0,
   fetchedAt: one.fetchedAt,
   dataThrough: one.dataThrough ?? null,
   truncated: false,
-  notes: one.problem ? [`${reasonOf(one.problem, signal)} This is an older saved copy.`] : [],
+  notes: one.problem
+    ? [`${reasonOf(one.problem, signal, source)} This is an older saved copy.`]
+    : [],
 })
 
 /** What the planner needs to know, apart from the dataset. */

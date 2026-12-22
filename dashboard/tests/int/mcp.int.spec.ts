@@ -148,6 +148,7 @@ it('stops a disabled user on the next call', async () => {
 
 /** What each tool is asked for. A new tool has to be added here. */
 const site_url = 'sc-domain:cedar.example' // exists, and isn't Lina's
+const property_id = '0' // Cedar in GA4, the same
 const period = { start_date: '28daysAgo', end_date: 'yesterday' }
 const about: Record<string, object> = {
   list_my_properties: {},
@@ -161,6 +162,11 @@ const about: Record<string, object> = {
   gsc_sitemap_details: { site_url, sitemap_url: 'https://cedar.example/sitemap.xml' },
   gsc_inspect_url: { site_url, url: 'https://cedar.example/' },
   gsc_inspect_urls: { site_url, urls: ['https://cedar.example/'] },
+  ga4_run_report: { property_id, metrics: ['sessions'] },
+  ga4_realtime: { property_id },
+  ga4_property_details: { property_id },
+  ga4_metadata: { property_id },
+  ga4_annotations: { property_id },
 }
 
 it('gives an unassigned user nothing from any tool, without a call to Google', async () => {

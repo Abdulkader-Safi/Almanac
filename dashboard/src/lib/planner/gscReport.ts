@@ -4,7 +4,8 @@ import { ToolError } from '@/mcp/tool'
 
 import { dateIn, GSC_TIME_ZONE, isFinal } from '../dates'
 import { askGsc } from './askGsc'
-import { oldestGscDate, reasonOf, type Need, type Origin } from './gsc'
+import { reasonOf, type Origin } from './ensure'
+import { oldestGscDate, type Need } from './gsc'
 import type { Filter } from './readGsc'
 import { report } from './reportCache'
 

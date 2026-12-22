@@ -40,6 +40,26 @@ export const historyColumns: Hook = ({ schema, extendTable }) => {
     }),
   })
   extendTable({
+    table: t.ga4_rows,
+    columns: {
+      date: plain('date').notNull(),
+      activeUsers: whole('active_users'),
+      newUsers: whole('new_users'),
+      sessions: whole('sessions'),
+      engagedSessions: whole('engaged_sessions'),
+      screenPageViews: whole('screen_page_views'),
+      // Google may share one key event between channels, so this can be a fraction.
+      keyEvents: doublePrecision('key_events').notNull().default(0),
+      userEngagementDuration: doublePrecision('user_engagement_duration').notNull().default(0),
+      rowKey: text('row_key')
+        .notNull()
+        .generatedAlwaysAs(sql`md5(value)`), // long URLs, as above
+    },
+    extraConfig: (c) => ({
+      key: uniqueIndex('ga4_rows_key').on(c.property, c.dataset, c.date, c.rowKey),
+    }),
+  })
+  extendTable({
     table: t.coverage,
     columns: {
       propertyRef: integer('property_ref').notNull(),

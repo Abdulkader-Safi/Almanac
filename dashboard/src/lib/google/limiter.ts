@@ -6,12 +6,13 @@ import { ToolError } from '@/mcp/tool'
 import type { QuotaUsage } from '@/payload-types'
 
 import { dateIn, GSC_TIME_ZONE } from '../dates'
+import { apiDenied } from './errors'
 
 /** Google's limits for one property. */
 const limits = {
   gsc: { minute: 1_200, day: Infinity },
   gsc_inspect: { minute: 600, day: 2_000 },
-  ga4: { minute: Infinity, day: Infinity }, // ponytail: M5 counts tokens from Google's answers
+  ga4: { minute: Infinity, day: Infinity }, // Google counts the tokens, and answers 429 at the end
 } satisfies Record<QuotaUsage['source'], object>
 
 const names = {
@@ -32,6 +33,34 @@ export type Quota = {
   sync?: boolean
 }
 
+/** Google's quota day starts at midnight Pacific Time. */
+const quotaHour = (now: Date) => ({
+  day: dateIn(GSC_TIME_ZONE, now),
+  hour: Number(
+    now.toLocaleString('en-US', { timeZone: GSC_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }),
+  ),
+})
+
+/** Counts the tokens a GA4 answer says it cost. A realtime report has its own quota and says nothing. */
+async function countTokens(
+  payload: Payload,
+  { source, propertyRef, sync }: Quota,
+  answer: unknown,
+) {
+  type Answer = { data?: { propertyQuota?: { tokensPerDay?: { consumed?: number } } } }
+  const units = (answer as Answer | undefined)?.data?.propertyQuota?.tokensPerDay?.consumed
+  if (!units) return
+  const t = payload.db.tables.quota_usage
+  const syncUnits = sync ? units : 0
+  await payload.db.drizzle
+    .insert(t)
+    .values({ source, propertyRef, ...quotaHour(new Date()), units, syncUnits })
+    .onConflictDoUpdate({
+      target: [t.source, t.propertyRef, t.day, t.hour],
+      set: { units: sql`${t.units} + ${units}`, syncUnits: sql`${t.syncUnits} + ${syncUnits}` },
+    })
+}
+
 /**
  * Counts one call, for the app and the worker together. Returns 0 when it may go ahead, else how many
  * milliseconds to wait before asking again.
@@ -40,10 +69,7 @@ async function reserve(payload: Payload, { source, propertyRef, sync }: Quota) {
   const { drizzle, tables } = payload.db
   const t = tables.quota_usage
   const now = new Date()
-  const day = dateIn(GSC_TIME_ZONE, now) // Google's quota day
-  const hour = Number(
-    now.toLocaleString('en-US', { timeZone: GSC_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }),
-  )
+  const { day, hour } = quotaHour(now)
   const minute = now.getUTCMinutes()
 
   return drizzle.transaction(async (tx) => {
@@ -88,7 +114,7 @@ type GoogleError = {
   response?: { data?: { error?: { errors?: { reason?: string }[] } } }
 }
 const isQuota = ({ status, message = '', response }: GoogleError) =>
-  status === 429 ||
+  (status === 429 && !apiDenied({ message })) ||
   (status === 403 &&
     /quota|rateLimit|rate limit/i.test(
       `${message} ${response?.data?.error?.errors?.map((e) => e.reason).join(' ')}`,
@@ -112,16 +138,22 @@ export async function callGoogle<T>(
 ): Promise<T> {
   const tries = quota.sync ? 5 : 3
   for (let n = 1; ; n++) {
-    for (let wait; (wait = await reserve(payload, quota));) {
-      await sleep(wait, undefined, { signal })
+    if (quota.source !== 'ga4') {
+      for (let wait; (wait = await reserve(payload, quota));) {
+        await sleep(wait, undefined, { signal })
+      }
     }
     try {
       signal?.throwIfAborted()
-      return await (signal ? Promise.race([call(), aborted(signal)]) : call())
+      const answer = await (signal ? Promise.race([call(), aborted(signal)]) : call())
+      if (quota.source === 'ga4') await countTokens(payload, quota, answer)
+      return answer
     } catch (error) {
       const problem = (error ?? {}) as GoogleError
       const overQuota = isQuota(problem)
-      if (n < tries && !signal?.aborted && (overQuota || (problem.status ?? 0) >= 500)) {
+      // GA4 blocks the whole project for an hour after 10 server errors, so those aren't repeated.
+      const again = overQuota || (quota.source !== 'ga4' && (problem.status ?? 0) >= 500)
+      if (n < tries && !signal?.aborted && again) {
         // 1, 2, 4 and 8 seconds, each up to half longer so that calls don't come back together.
         await sleep(1_000 * 2 ** (n - 1) * (1 + Math.random() / 2), undefined, { signal })
         continue

@@ -2,7 +2,7 @@ import type { searchconsole_v1 } from 'googleapis/build/src/apis/searchconsole'
 import { z } from 'zod'
 
 import { askGsc } from '@/lib/planner/askGsc'
-import { reasonOf } from '@/lib/planner/gsc'
+import { reasonOf } from '@/lib/planner/ensure'
 import { report } from '@/lib/planner/reportCache'
 
 import { result } from '../result'

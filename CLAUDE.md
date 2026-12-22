@@ -57,7 +57,7 @@ Rules that hold everywhere:
 - Only the Data Planner fetches GSC and GA4 metrics.
 - A date more than 7 days old, in the source's reporting time zone (Pacific for GSC, the property's own for GA4), is final and is fetched once ever unless an admin re-syncs. Realtime is never saved.
 - Totals come from the `total` dataset, never from summing breakdown rows: GSC hides anonymised queries, so the sum is too low. CTR is clicks over impressions, position is impression-weighted.
-- GA4 active users and total users over a range are never summed from daily rows. They come from a saved report for that exact range.
+- GA4 active users, total users, sessions and engaged sessions over a range are never summed from daily rows: a visit past midnight counts on both days. They come from a saved report for that exact range.
 - An absent text dimension is `''`, never NULL, so the unique upsert keys work.
 - `coverage` gets a row for every fetched date, even an empty one. That is how "no data" differs from "not fetched".
 - Google secrets are encrypted and never returned by any API. MCP tokens are stored hashed. Neither goes into logs or `audit-log`.

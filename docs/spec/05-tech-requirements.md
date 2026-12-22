@@ -56,7 +56,7 @@ The keystone is the **Data Planner**. Every tool turns its arguments into a data
 
 Two rules keep the numbers right:
 
-- **Additive metrics come from daily rows. Non-additive ones don't.** GSC clicks and impressions add up across days; CTR is recomputed as clicks over impressions, and position as the impression-weighted average. GA4 sessions, views, engaged sessions, key events and new users add up. GA4 active users and total users don't: the users of a month aren't the sum of daily users. A range question about those metrics goes to the report cache (a saved GA4 report for that exact range), following the same final and recent rules.
+- **Additive metrics come from daily rows. Non-additive ones don't.** GSC clicks and impressions add up across days; CTR is recomputed as clicks over impressions, and position as the impression-weighted average. GA4 views, key events, new users and engagement time add up. GA4 active users, total users, sessions and engaged sessions don't: the users of a month aren't the sum of daily users, and a visit past midnight counts on both days. A range question about those metrics goes to the report cache (a saved GA4 report for that exact range), following the same final and recent rules.
 - **Totals come from the totals dataset, never from summing breakdown rows.** GSC hides anonymised queries, so the sum of query rows is lower than the real total.
 
 ## Data models

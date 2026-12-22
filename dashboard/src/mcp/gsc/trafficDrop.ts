@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 import { addDays, daysBetween } from '@/lib/dates'
-import { ensureGsc, unsupported, type Origin } from '@/lib/planner/gsc'
+import type { Origin } from '@/lib/planner/ensure'
+import { ensureGsc, unsupported } from '@/lib/planner/gsc'
 import { compareGsc, type Change } from '@/lib/planner/readGsc'
 
 import { MAX_CHARS, result } from '../result'

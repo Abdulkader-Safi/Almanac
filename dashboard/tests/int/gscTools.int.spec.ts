@@ -5,10 +5,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { datesFrom } from '@/lib/dates'
 import { disconnect } from '@/lib/google/connections'
-import { hash } from '@/lib/oauth/authorize'
 
 import { googleSays, gscProperty, stubGoogle, wipeGoogle, type Ask } from '../googleStub'
-import { ask, closeAll, connect } from '../mcpClient'
+import { ask, closeAll, connect, signIn } from '../mcpClient'
 
 vi.mock('node:timers/promises', () => ({ setTimeout: async () => {} }))
 
@@ -72,29 +71,8 @@ beforeAll(async () => {
 })
 beforeEach(async () => {
   await wipeGoogle(payload)
-  for (const collection of ['users', 'oauth-clients'] as const) {
-    await payload.delete({ collection, where: { id: { exists: true } } })
-  }
   ;({ id: property, connection } = await gscProperty(payload, site_url))
-  user = await payload.create({
-    collection: 'users',
-    data: { name: 'A', email: 'a@example.com', password: 'correct horse', role: 'admin' },
-  })
-  const { id: client } = await payload.create({
-    collection: 'oauth-clients',
-    data: { clientId: 'app', registration: 'dcr', clientName: 'App', redirectUris: [] },
-  })
-  await payload.create({
-    collection: 'oauth-tokens',
-    data: {
-      tokenHash: hash('token'),
-      type: 'access',
-      client,
-      user: user.id,
-      familyId: 'f',
-      expiresAt: '2030-01-01T00:00:00Z',
-    },
-  })
+  user = await signIn(payload, 'token')
   down = null
   hits = () => [hit('cedar', '/a', 4), hit('cedar', '/b', 1, 50, 8), hit('pine', '/a', 2)]
   asked = stubGoogle(google)

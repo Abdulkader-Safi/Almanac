@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
 import { normalised } from '@/lib/planner/reportCache'
-import type { Origin } from '@/lib/planner/gsc'
+import type { Origin } from '@/lib/planner/ensure'
 
 import { ToolError } from './tool'
 

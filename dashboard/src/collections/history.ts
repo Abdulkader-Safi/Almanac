@@ -54,6 +54,34 @@ export const GscRows: CollectionConfig = {
   ],
 }
 
+export const ga4Datasets = [
+  'total',
+  'channel',
+  'source_medium',
+  'landing_page',
+  'country',
+  'device',
+] as const
+
+/** GA4 numbers, one row per day and dimension value. */
+export const Ga4Rows: CollectionConfig = {
+  ...internal,
+  slug: 'ga4-rows',
+  fields: [
+    { ...property, relationTo: 'ga4-properties' } as Field,
+    { name: 'dataset', type: 'select', required: true, options: [...ga4Datasets] },
+    plainDate('date', true),
+    { name: 'value', type: 'text', required: true, defaultValue: '' }, // '' for total
+    count('activeUsers'),
+    count('newUsers'),
+    count('sessions'),
+    count('engagedSessions'),
+    count('screenPageViews'),
+    count('keyEvents'),
+    count('userEngagementDuration'), // seconds
+  ],
+}
+
 /** One row per fetched date, even an empty one. That is how "no data" differs from "not fetched". */
 export const Coverage: CollectionConfig = {
   ...internal,

@@ -76,6 +76,7 @@ export interface Config {
     'oauth-tokens': OauthToken;
     'audit-log': AuditLog;
     'gsc-rows': GscRow;
+    'ga4-rows': Ga4Row;
     coverage: Coverage;
     'report-cache': ReportCache;
     'url-inspections': UrlInspection;
@@ -97,6 +98,7 @@ export interface Config {
     'oauth-tokens': OauthTokensSelect<false> | OauthTokensSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'gsc-rows': GscRowsSelect<false> | GscRowsSelect<true>;
+    'ga4-rows': Ga4RowsSelect<false> | Ga4RowsSelect<true>;
     coverage: CoverageSelect<false> | CoverageSelect<true>;
     'report-cache': ReportCacheSelect<false> | ReportCacheSelect<true>;
     'url-inspections': UrlInspectionsSelect<false> | UrlInspectionsSelect<true>;
@@ -381,6 +383,24 @@ export interface GscRow {
   impressions: number;
   ctr: number;
   position: number;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ga4-rows".
+ */
+export interface Ga4Row {
+  id: number;
+  property: number | Ga4Property;
+  dataset: 'total' | 'channel' | 'source_medium' | 'landing_page' | 'country' | 'device';
+  date: string;
+  value: string;
+  activeUsers: number;
+  newUsers: number;
+  sessions: number;
+  engagedSessions: number;
+  screenPageViews: number;
+  keyEvents: number;
+  userEngagementDuration: number;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -851,6 +871,23 @@ export interface GscRowsSelect<T extends boolean = true> {
   impressions?: T;
   ctr?: T;
   position?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ga4-rows_select".
+ */
+export interface Ga4RowsSelect<T extends boolean = true> {
+  property?: T;
+  dataset?: T;
+  date?: T;
+  value?: T;
+  activeUsers?: T;
+  newUsers?: T;
+  sessions?: T;
+  engagedSessions?: T;
+  screenPageViews?: T;
+  keyEvents?: T;
+  userEngagementDuration?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

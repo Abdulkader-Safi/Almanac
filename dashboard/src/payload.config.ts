@@ -6,7 +6,14 @@ import { fileURLToPath } from 'url'
 import { isAdmin } from './access/isAdmin'
 import { AuditLog } from './collections/auditLog'
 import { GoogleConnections } from './collections/GoogleConnections'
-import { Coverage, GscRows, QuotaUsage, ReportCache, UrlInspections } from './collections/history'
+import {
+  Coverage,
+  Ga4Rows,
+  GscRows,
+  QuotaUsage,
+  ReportCache,
+  UrlInspections,
+} from './collections/history'
 import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
 import { Users } from './collections/Users'
@@ -34,6 +41,7 @@ export default buildConfig({
     OAuthTokens,
     AuditLog,
     GscRows,
+    Ga4Rows,
     Coverage,
     ReportCache,
     UrlInspections,

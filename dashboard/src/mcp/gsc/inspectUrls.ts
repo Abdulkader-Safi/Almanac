@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { reasonOf } from '@/lib/planner/gsc'
+import { reasonOf } from '@/lib/planner/ensure'
 import { inspect, type Inspection } from '@/lib/planner/inspections'
 import type { GscProperty } from '@/payload-types'
 

@@ -8,6 +8,11 @@ import { issuer } from '@/lib/oauth/metadata'
 import { resolveScope } from '@/lib/oauth/resolveScope'
 import type { AuditLog } from '@/payload-types'
 
+import { annotations } from './ga4/annotations'
+import { metadata } from './ga4/metadata'
+import { ga4PropertyDetails } from './ga4/propertyDetails'
+import { realtime } from './ga4/realtime'
+import { runReport } from './ga4/runReport'
 import { comparePeriods } from './gsc/comparePeriods'
 import { inspectUrl, inspectUrls } from './gsc/inspectUrls'
 import { pageQueries } from './gsc/pageQueries'
@@ -31,6 +36,11 @@ export const tools: Tool[] = [
   sitemapDetails,
   inspectUrl,
   inspectUrls,
+  runReport,
+  realtime,
+  ga4PropertyDetails,
+  metadata,
+  annotations,
 ]
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })

@@ -56,6 +56,23 @@ export async function gscProperty(payload: Payload, siteUrl = 'sc-domain:cedar.e
   })
   return { id, siteUrl, connection }
 }
+export async function ga4Property(payload: Payload, propertyId = 'properties/123') {
+  const connection = await addConnection(payload, 'two@example.com')
+  const { id } = await payload.create({
+    collection: 'ga4-properties',
+    data: {
+      propertyId,
+      displayName: 'Cedar',
+      timeZone: 'Asia/Kuwait',
+      currencyCode: 'KWD',
+      enabled: true,
+      backfillStatus: 'none',
+      access: [{ connection }],
+      activeConnection: connection,
+    },
+  })
+  return { id, connection }
+}
 export const addConnection = async (payload: Payload, email: string) =>
   (
     await payload.create({
@@ -65,7 +82,14 @@ export const addConnection = async (payload: Payload, email: string) =>
   ).id
 
 export async function wipeGoogle(payload: Payload) {
-  for (const table of ['gsc_rows', 'coverage', 'report_cache', 'url_inspections', 'quota_usage']) {
+  for (const table of [
+    'gsc_rows',
+    'ga4_rows',
+    'coverage',
+    'report_cache',
+    'url_inspections',
+    'quota_usage',
+  ]) {
     await payload.db.drizzle.execute(`truncate ${table}`)
   }
   for (const collection of ['gsc-properties', 'ga4-properties', 'google-connections'] as const) {
