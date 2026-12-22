@@ -10,7 +10,7 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | M3 user accounts and MCP access | done (2026-12-22), real AI apps to be tried after the deploy |
 | M4 history core and Search Console tools | built, waiting for the check against the Search Console screens |
 | M5 Google Analytics tools | built, waiting for the check against the GA4 screens |
-| M6 sync | in progress |
+| M6 sync | built, waiting for the first real night at 03:00 |
 | M7 audit and deploy | not started |
 
 ## M0 results
@@ -115,3 +115,5 @@ Findings for M3:
 - "Try again" on a failed property repeats what failed: the backfill, the re-sync, or the days since the last good sync (2026-12-22). Each one gets a `resync` entry in the audit log.
 - When a property's Google quota for the whole day is gone, its sync waits until midnight Pacific Time (2026-12-22). Before, it woke up every hour to find the same answer.
 - GA4 property pages show the kind of Google account under "Read through", where the design shows a role such as Viewer (2026-12-22). Google's list of properties doesn't include the role.
+- M6 checked on real properties (2026-12-22): backfill, kill and restart, live questions, and a nightly run with its time set a few minutes ahead. FR-SYNC-02 stays unticked until a real night at 03:00. The numbers are in the card.
+- A sync that can't reach Google gives up after three tries (2026-12-22). The Mac went to sleep during the check and both backfills failed that way. "Try again" on the property restarted them.

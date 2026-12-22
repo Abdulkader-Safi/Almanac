@@ -297,7 +297,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [ ] **FR-GOOG-05** A connection made today still works 8 days later with no admin action.
 - [ ] **FR-GOOG-06** Revoking Almanac in Google marks the connection "needs attention" and stops syncing through it.
 - [x] **FR-GOOG-07** Disconnecting stops Google calls through it; its history still answers.
-- [ ] **FR-PROP-01** Disabled properties aren't synced and can't be assigned.
+- [x] **FR-PROP-01** Disabled properties aren't synced and can't be assigned.
 - [x] **FR-PROP-02** A property reachable through two connections keeps working when one is disconnected.
 - [x] **FR-USER-01** An admin creates a user with a password; that user signs in on the MCP sign-in page.
 - [x] **FR-USER-02** GSC and GA4 properties are assigned separately; a GSC-only user sees no GA4 data.
@@ -329,7 +329,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 
 - [ ] **FR-GOOG-03** A service account JSON key can be uploaded and its granted properties appear.
 - [ ] **FR-GOOG-08** "Refresh properties" picks up properties shared after connecting.
-- [ ] **FR-PROP-03** Each property shows backfill progress, last sync and last error.
+- [x] **FR-PROP-03** Each property shows backfill progress, last sync and last error.
 - [x] **FR-GSC-07** Batch inspection of 20 URLs returns 20 results and a problem summary, using saved results within 24 hours.
 - [x] **FR-GSC-08** Traffic drop lists the biggest losing pages and queries against the previous period.
 - [ ] **FR-GA4-01** Property details match GA4 Admin.
@@ -337,16 +337,16 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [ ] **FR-GA4-03** `ga4_run_report` matches the same report in GA4.
 - [ ] **FR-GA4-04** Realtime shows a visit within a minute and is never served from history.
 - [x] **FR-GA4-05** Annotations added in GA4 are listed.
-- [ ] **FR-HIST-06** An admin re-syncs a date range and the property shows the new sync time.
-- [ ] **FR-SYNC-01** Enabling a property backfills 16 months with visible progress.
+- [x] **FR-HIST-06** An admin re-syncs a date range and the property shows the new sync time.
+- [x] **FR-SYNC-01** Enabling a property backfills 16 months with visible progress.
 - [ ] **FR-SYNC-02** The nightly sync runs at 03:00 Kuwait time and shows on every enabled property.
-- [ ] **FR-SYNC-03** After sync, GSC page-by-query questions for synced dates make no Google call; unsupported type and dimension pairs are skipped.
-- [ ] **FR-SYNC-04** After sync, "sessions by channel last month" makes no Google call.
-- [ ] **FR-SYNC-05** Sync backs off on quota errors and never blocks a live question.
-- [ ] **FR-SYNC-06** A restarted backfill resumes from the last saved month.
+- [x] **FR-SYNC-03** After sync, GSC page-by-query questions for synced dates make no Google call; unsupported type and dimension pairs are skipped.
+- [x] **FR-SYNC-04** After sync, "sessions by channel last month" makes no Google call.
+- [x] **FR-SYNC-05** Sync backs off on quota errors and never blocks a live question.
+- [x] **FR-SYNC-06** A restarted backfill resumes from the last saved month.
 - [x] **FR-AUDIT-01** Every MCP call creates one audit entry with all fields, kept forever.
 - [ ] **FR-AUDIT-02** The audit log filters by user, property, tool, date range and errors.
-- [ ] **FR-AUDIT-03** Admin actions (connections, users, assignments, re-syncs) are logged.
+- [x] **FR-AUDIT-03** Admin actions (connections, users, assignments, re-syncs) are logged.
 - [ ] **FR-AUDIT-04** The filtered audit log exports as CSV.
 - [ ] **NFR-01** From history: under 1 second at the server. With Google: under 15 seconds for 28 days.
 - [ ] **NFR-02** Secrets encrypted at rest and never returned; MCP tokens hashed; HTTPS only; the every-tool access test passes.
@@ -355,7 +355,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [ ] **NFR-05** Claude web, desktop, iOS, Android, Claude Code and ChatGPT work; the dashboard works in current desktop browsers (Chrome, Safari, Firefox).
 - [ ] **NFR-06** The sign-in page meets WCAG 2.2 AA and works at phone width.
 - [ ] **NFR-07** Every list has an empty state; disconnect, delete and re-sync ask for confirmation.
-- [ ] **NFR-08** Sync stops at 50% of a property's daily GA4 tokens and never triggers Google's server-error lockout.
+- [x] **NFR-08** Sync stops at 50% of a property's daily GA4 tokens and never triggers Google's server-error lockout.
 - [ ] **NFR-09** A fresh install works from the README alone, with no dsrpt-specific values in code.
 - [ ] **NFR-10** MIT licence; a licence scan shows every dependency compatible.
 

@@ -9,6 +9,7 @@ import { ga4Report } from '@/lib/planner/ga4'
 import { queueBackfill, queueNightly, queueRun } from '@/lib/sync/runs'
 import { prepareWorker } from '@/lib/sync/start'
 import { months, runDue } from '@/lib/sync/work'
+import { tools } from '@/mcp/server'
 
 import {
   addConnection,
@@ -311,6 +312,22 @@ it('a re-sync fetches final dates again', async () => {
     `select clicks, count(*)::int from gsc_rows where date = '${day}' group by 1`,
   )
   expect(rows).toEqual([{ clicks: 7, count: 31 }])
+})
+
+it('after a sync, queries by page need no call to Google', async () => {
+  const { id, siteUrl } = await gscProperty(payload)
+  const day = addDays(dateIn(GSC_TIME_ZONE), -30)
+  stubGoogle(everyDay)
+  await start(id)
+  await runDue(payload, DAY)
+  const asked = stubGoogle(everyDay)
+  const tool = tools.find(({ name }) => name === 'gsc_search_analytics')!
+  const input = { site_url: siteUrl, start_date: day, end_date: day, dimensions: ['query', 'page'] }
+  const scope = { gscIds: [id], ga4Ids: [] }
+  const log = { properties: [], source: 'none', googleCalls: 0 }
+  const answer = await tool.run(tool.input.parse(input) as never, { payload, scope, log } as never)
+  expect(answer).toMatchObject({ rows: [{ query: 'some query', page: 'some page', clicks: 1 }] })
+  expect(asked).toHaveLength(0)
 })
 
 it('after a sync, sessions by channel last month needs no call to Google', async () => {
