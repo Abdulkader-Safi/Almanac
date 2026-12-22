@@ -3,6 +3,7 @@ import type { CollectionAfterChangeHook, CollectionConfig, Field } from 'payload
 import { isAdmin } from '../access/isAdmin'
 import { audit } from '../lib/audit'
 import { propertyKey } from '../lib/propertyKey'
+import { plainDate } from './history'
 
 const never = () => false
 const access = { read: isAdmin, create: never, update: isAdmin, delete: never }
@@ -50,6 +51,9 @@ const shared: Field[] = [
     ],
   },
   { name: 'activeConnection', type: 'relationship', relationTo: 'google-connections' },
+  // The first and last saved date. Empty until something is fetched.
+  plainDate('historyFrom'),
+  plainDate('historyTo'),
   {
     name: 'backfillStatus',
     type: 'select',

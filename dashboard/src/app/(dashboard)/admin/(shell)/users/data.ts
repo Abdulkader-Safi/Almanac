@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import type { User } from '@/payload-types'
+import type { Ga4Property, GscProperty, User } from '@/payload-types'
 
 /** The two lists on a user, under the names the API uses. */
 export type Kind = 'gscProperties' | 'ga4Properties'
@@ -15,10 +15,14 @@ export type PropertyOption = {
   detail: string
   /** Off means nobody can ask about it, whoever it is assigned to. */
   on: boolean
+  history: string
 }
 export type Options = Record<Kind, PropertyOption[]>
 
 const kinds = { domain: 'Domain', url_prefix: 'URL prefix', platform: 'Platform' }
+
+const history = (p: GscProperty | Ga4Property) =>
+  p.historyFrom && p.historyTo ? `${p.historyFrom} to ${p.historyTo}` : 'None yet'
 
 export async function loadProperties(payload: Payload): Promise<Options> {
   const all = { pagination: false, depth: 0 } as const
@@ -32,12 +36,14 @@ export async function loadProperties(payload: Payload): Promise<Options> {
       name: p.siteUrl,
       detail: kinds[p.propertyType],
       on: p.enabled,
+      history: history(p),
     })),
     ga4Properties: ga4.docs.map((p) => ({
       id: p.id,
       name: p.displayName,
       detail: p.propertyId.replace('properties/', ''),
       on: p.enabled,
+      history: history(p),
     })),
   }
 }
@@ -46,6 +52,3 @@ export async function loadProperties(payload: Payload): Promise<Options> {
 export const idsOf = (user: User, kind: Kind) => (user[kind] ?? []) as number[]
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0]
-
-// ponytail: nothing is fetched before M4, so no property has history. M4 passes the real dates.
-export const history = 'None yet'

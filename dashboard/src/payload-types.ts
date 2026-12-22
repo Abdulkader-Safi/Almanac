@@ -75,6 +75,11 @@ export interface Config {
     'oauth-codes': OauthCode;
     'oauth-tokens': OauthToken;
     'audit-log': AuditLog;
+    'gsc-rows': GscRow;
+    coverage: Coverage;
+    'report-cache': ReportCache;
+    'url-inspections': UrlInspection;
+    'quota-usage': QuotaUsage;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -91,6 +96,11 @@ export interface Config {
     'oauth-codes': OauthCodesSelect<false> | OauthCodesSelect<true>;
     'oauth-tokens': OauthTokensSelect<false> | OauthTokensSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
+    'gsc-rows': GscRowsSelect<false> | GscRowsSelect<true>;
+    coverage: CoverageSelect<false> | CoverageSelect<true>;
+    'report-cache': ReportCacheSelect<false> | ReportCacheSelect<true>;
+    'url-inspections': UrlInspectionsSelect<false> | UrlInspectionsSelect<true>;
+    'quota-usage': QuotaUsageSelect<false> | QuotaUsageSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -192,6 +202,8 @@ export interface GscProperty {
       }[]
     | null;
   activeConnection?: (number | null) | GoogleConnection;
+  historyFrom?: string | null;
+  historyTo?: string | null;
   backfillStatus: 'none' | 'queued' | 'running' | 'done' | 'failed';
   backfillProgress?: number | null;
   lastSyncAt?: string | null;
@@ -239,6 +251,8 @@ export interface Ga4Property {
       }[]
     | null;
   activeConnection?: (number | null) | GoogleConnection;
+  historyFrom?: string | null;
+  historyTo?: string | null;
   backfillStatus: 'none' | 'queued' | 'running' | 'done' | 'failed';
   backfillProgress?: number | null;
   lastSyncAt?: string | null;
@@ -348,6 +362,107 @@ export interface AuditLog {
   durationMs?: number | null;
   outcome: 'ok' | 'denied' | 'error';
   error?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gsc-rows".
+ */
+export interface GscRow {
+  id: number;
+  property: number | GscProperty;
+  searchType: 'web' | 'image' | 'video' | 'news' | 'discover' | 'googleNews';
+  dataset: 'total' | 'query' | 'page' | 'country' | 'device' | 'query_page';
+  date: string;
+  query: string;
+  page: string;
+  country: string;
+  device: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coverage".
+ */
+export interface Coverage {
+  id: number;
+  source: 'gsc' | 'ga4';
+  propertyRef: number;
+  dataset: string;
+  date: string;
+  fetchedAt: string;
+  rowCount: number;
+  truncated: boolean;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "report-cache".
+ */
+export interface ReportCache {
+  id: number;
+  source: 'gsc' | 'ga4';
+  propertyRef: number;
+  kind: 'report' | 'metadata' | 'sitemaps' | 'sitemap' | 'property_details' | 'annotations';
+  requestHash: string;
+  request:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  dateStart?: string | null;
+  dateEnd?: string | null;
+  result:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fetchedAt: string;
+  final: boolean;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "url-inspections".
+ */
+export interface UrlInspection {
+  id: number;
+  property: number | GscProperty;
+  url: string;
+  verdict?: string | null;
+  coverageState?: string | null;
+  lastCrawlTime?: string | null;
+  result:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fetchedAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quota-usage".
+ */
+export interface QuotaUsage {
+  id: number;
+  source: 'gsc' | 'ga4' | 'gsc_inspect';
+  propertyRef: number;
+  day: string;
+  hour: number;
+  units: number;
+  syncUnits: number;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -613,6 +728,8 @@ export interface GscPropertiesSelect<T extends boolean = true> {
         id?: T;
       };
   activeConnection?: T;
+  historyFrom?: T;
+  historyTo?: T;
   backfillStatus?: T;
   backfillProgress?: T;
   lastSyncAt?: T;
@@ -639,6 +756,8 @@ export interface Ga4PropertiesSelect<T extends boolean = true> {
         id?: T;
       };
   activeConnection?: T;
+  historyFrom?: T;
+  historyTo?: T;
   backfillStatus?: T;
   backfillProgress?: T;
   lastSyncAt?: T;
@@ -712,6 +831,78 @@ export interface AuditLogSelect<T extends boolean = true> {
   durationMs?: T;
   outcome?: T;
   error?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gsc-rows_select".
+ */
+export interface GscRowsSelect<T extends boolean = true> {
+  property?: T;
+  searchType?: T;
+  dataset?: T;
+  date?: T;
+  query?: T;
+  page?: T;
+  country?: T;
+  device?: T;
+  clicks?: T;
+  impressions?: T;
+  ctr?: T;
+  position?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coverage_select".
+ */
+export interface CoverageSelect<T extends boolean = true> {
+  source?: T;
+  propertyRef?: T;
+  dataset?: T;
+  date?: T;
+  fetchedAt?: T;
+  rowCount?: T;
+  truncated?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "report-cache_select".
+ */
+export interface ReportCacheSelect<T extends boolean = true> {
+  source?: T;
+  propertyRef?: T;
+  kind?: T;
+  requestHash?: T;
+  request?: T;
+  dateStart?: T;
+  dateEnd?: T;
+  result?: T;
+  fetchedAt?: T;
+  final?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "url-inspections_select".
+ */
+export interface UrlInspectionsSelect<T extends boolean = true> {
+  property?: T;
+  url?: T;
+  verdict?: T;
+  coverageState?: T;
+  lastCrawlTime?: T;
+  result?: T;
+  fetchedAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quota-usage_select".
+ */
+export interface QuotaUsageSelect<T extends boolean = true> {
+  source?: T;
+  propertyRef?: T;
+  day?: T;
+  hour?: T;
+  units?: T;
+  syncUnits?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

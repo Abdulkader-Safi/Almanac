@@ -6,9 +6,11 @@ import { fileURLToPath } from 'url'
 import { isAdmin } from './access/isAdmin'
 import { AuditLog } from './collections/auditLog'
 import { GoogleConnections } from './collections/GoogleConnections'
+import { Coverage, GscRows, QuotaUsage, ReportCache, UrlInspections } from './collections/history'
 import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
 import { Users } from './collections/Users'
+import { historyColumns } from './db/columns'
 import { googleEndpoints } from './endpoints/google'
 import { checkConnectionsTask } from './jobs/checkConnections'
 import { cleanup } from './jobs/cleanup'
@@ -31,6 +33,11 @@ export default buildConfig({
     OAuthCodes,
     OAuthTokens,
     AuditLog,
+    GscRows,
+    Coverage,
+    ReportCache,
+    UrlInspections,
+    QuotaUsage,
   ],
   endpoints: googleEndpoints,
   graphQL: { disable: true },
@@ -52,6 +59,7 @@ export default buildConfig({
   db: postgresAdapter({
     // Migrations only: dev-mode push rewrites the custom indexes on the metric tables.
     push: false,
+    afterSchemaInit: [historyColumns],
     migrationDir: path.resolve(dirname, 'migrations'),
     pool: { connectionString: process.env.DATABASE_URL },
   }),

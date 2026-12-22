@@ -1,8 +1,12 @@
 import { z } from 'zod'
 
 import { propertyKey } from '@/lib/propertyKey'
+import type { Ga4Property, GscProperty } from '@/payload-types'
 
 import { defineTool } from './tool'
+
+const history = (p: GscProperty | Ga4Property) =>
+  p.historyFrom && p.historyTo ? { from: p.historyFrom, to: p.historyTo } : null
 
 export const listMyProperties = defineTool({
   name: 'list_my_properties',
@@ -20,15 +24,18 @@ export const listMyProperties = defineTool({
     log.properties = [...gsc.docs, ...ga4.docs].map(propertyKey)
     log.source = 'history'
     return {
-      // ponytail: nothing is saved before M4, which fills `history` with { from, to }.
-      gsc: gsc.docs.map((p) => ({ site_url: p.siteUrl, type: p.propertyType, history: null })),
+      gsc: gsc.docs.map((p) => ({
+        site_url: p.siteUrl,
+        type: p.propertyType,
+        history: history(p),
+      })),
       ga4: ga4.docs.map((p) => ({
         property_id: p.propertyId.replace('properties/', ''),
         name: p.displayName,
         account: p.accountName ?? null,
         time_zone: p.timeZone ?? null,
         currency: p.currencyCode ?? null,
-        history: null,
+        history: history(p),
       })),
       ...(!gsc.docs.length &&
         !ga4.docs.length && {

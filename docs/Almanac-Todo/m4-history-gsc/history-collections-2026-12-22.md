@@ -1,11 +1,11 @@
 ---
 id: "history-collections-2026-12-22"
-status: "in-progress"
+status: "done"
 priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T13:18:37.000Z"
+modified: "2026-12-22T13:21:22.000Z"
 labels: ["m4", "data"]
 order: 26
 ---
@@ -14,14 +14,14 @@ order: 26
 
 `gsc-rows`, `coverage`, `report-cache`, `url-inspections`, `quota-usage`. Shape follows the result of [[M0-C bulk writes spike]].
 
-- [ ] Collections with their unique and read indexes
-- [ ] `gsc-rows` has a generated `row_key` column, `md5(query, page, country, device)` joined with `chr(31)`, and its unique index is (property, searchType, dataset, date, row_key)
-- [ ] Test: a 3 KB page URL saves, and saving it again updates the same row
-- [ ] Hidden from admin navigation
-- [ ] Migration
-- [ ] `history: { from, to }` in the `list_my_properties` tool
-- [ ] `historyFrom` and `historyTo` on both property collections, as plain dates
-- [ ] Users pages show the real history instead of "None yet" (`history` in `users/data.ts`)
+- [x] Collections with their unique and read indexes
+- [x] `gsc-rows` has a generated `row_key` column, `md5(query, page, country, device)` joined with `chr(31)`, and its unique index is (property, searchType, dataset, date, row_key)
+- [x] Test: a 3 KB page URL saves, and saving it again updates the same row
+- [x] Hidden from admin navigation
+- [x] Migration
+- [x] `history: { from, to }` in the `list_my_properties` tool
+- [x] `historyFrom` and `historyTo` on both property collections, as plain dates
+- [x] Users pages show the real history instead of "None yet" (`history` in `users/data.ts`)
 
 > [!check] Done when
 > Upserting the same rows twice changes no counts.

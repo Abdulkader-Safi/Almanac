@@ -16,7 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { api, type Problem } from '@/lib/api'
 
-import { firstName, history, titles, type Kind, type Options } from '../data'
+import { firstName, titles, type Kind, type Options } from '../data'
 import { AccountFields, icons, toggled } from '../fields'
 import { EveryProperty } from '../shared'
 
@@ -112,7 +112,7 @@ export function CreateUser({
                       key={p.id}
                       property={p.name}
                       type={p.detail}
-                      history={history}
+                      history={p.history}
                       checked={picked[kind].includes(p.id)}
                       onCheckedChange={() =>
                         setPicked({ ...picked, [kind]: toggled(picked[kind], p.id) })

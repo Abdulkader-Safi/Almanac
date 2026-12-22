@@ -21,7 +21,7 @@ import { useToast } from '@/components/ui/toast'
 import { api, type Problem } from '@/lib/api'
 import { suggestPassword } from '@/lib/suggestPassword'
 
-import { firstName, history, titles, type Kind, type Options, type PropertyOption } from '../data'
+import { firstName, titles, type Kind, type Options, type PropertyOption } from '../data'
 import { AccountFields, icons, toggled, type Account } from '../fields'
 import { AccountBadge, EveryProperty } from '../shared'
 
@@ -258,7 +258,7 @@ function Assigned({
           key={p.id}
           property={p.name}
           type={p.detail}
-          history={p.on ? history : 'Turned off for everyone'}
+          history={p.on ? p.history : 'Turned off for everyone'}
           removed={removed.includes(p.id)}
           onToggle={() => onToggle(p.id)}
         />
@@ -342,7 +342,7 @@ function Picker({
           key={p.id}
           property={p.name}
           type={p.detail}
-          history={history}
+          history={p.history}
           checked={picked.includes(p.id)}
           onCheckedChange={() => setPicked(toggled(picked, p.id))}
         />

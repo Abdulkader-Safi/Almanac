@@ -139,6 +139,19 @@ it('lists exactly the properties a user was given, and every one that is on for 
   ])
 })
 
+it('says which dates are saved for each property', async () => {
+  const saved = { historyFrom: '2025-08-22', historyTo: '2026-12-21' }
+  const cedar = gsc['sc-domain:cedar.example']
+  await payload.update({ collection: 'gsc-properties', id: cedar, data: saved })
+  await payload.update({ collection: 'ga4-properties', id: ga4.Pine, data: saved })
+  const on = [cedar, gsc['https://pine.example/']]
+  await give({ gscProperties: on, ga4Properties: Object.values(ga4) })
+  const answer = JSON.parse((await ask(await connect(), 'list_my_properties')).text)
+  const dates = { from: '2025-08-22', to: '2026-12-21' }
+  expect(answer.gsc.map((p: any) => p.history)).toEqual([null, dates]) // eslint-disable-line @typescript-eslint/no-explicit-any
+  expect(answer.ga4.map((p: any) => p.history)).toEqual([null, dates]) // eslint-disable-line @typescript-eslint/no-explicit-any
+})
+
 it('stops a disabled user on the next call', async () => {
   const app = await connect()
   await list(app)

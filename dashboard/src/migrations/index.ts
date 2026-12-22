@@ -5,6 +5,7 @@ import * as migration_20261222_113755_connection_dates from './20261222_113755_c
 import * as migration_20261222_121830_user_properties from './20261222_121830_user_properties';
 import * as migration_20261222_122512_oauth from './20261222_122512_oauth';
 import * as migration_20261222_124004_audit_log from './20261222_124004_audit_log';
+import * as migration_20261222_131924_history from './20261222_131924_history';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261222_124004_audit_log.up,
     down: migration_20261222_124004_audit_log.down,
-    name: '20261222_124004_audit_log'
+    name: '20261222_124004_audit_log',
+  },
+  {
+    up: migration_20261222_131924_history.up,
+    down: migration_20261222_131924_history.down,
+    name: '20261222_131924_history'
   },
 ];
