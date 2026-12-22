@@ -88,6 +88,8 @@ export type Need = {
   sync?: boolean
   /** Ends the waiting. What was saved until then still counts. */
   signal?: AbortSignal
+  /** Told about every request to Google, also when the answer fails. */
+  onCall?: () => void
 }
 /** Where an answer comes from, for the result's `meta`. */
 export type Origin = {
@@ -245,6 +247,8 @@ async function saveDates(
 export function reasonOf(error: unknown, signal?: AbortSignal) {
   if (signal?.aborted) return 'Google took too long to answer.'
   if (error instanceof ToolError) return error.message
+  const { status, message } = (error ?? {}) as { status?: number; message?: string }
+  if (status === 400) return `Google refused the request: ${message}`
   return googleError(error, 'Search Console API')
 }
 
@@ -276,7 +280,10 @@ export async function ensureGsc(payload: Payload, need: Need): Promise<Origin> {
           for (let piece; !stop && (piece = queue.shift());) {
             try {
               const fetchedAt = new Date()
-              const rows = await fetchRows(payload, auth, need, piece, () => googleCalls++)
+              const rows = await fetchRows(payload, auth, need, piece, () => {
+                googleCalls++
+                need.onCall?.()
+              })
               await saveDates(payload, need, datesFrom(piece.from, piece.to), rows, fetchedAt)
               left.delete(piece)
             } catch (error) {

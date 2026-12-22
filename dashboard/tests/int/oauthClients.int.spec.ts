@@ -18,6 +18,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.stubEnv('ALMANAC_PUBLIC_URL', 'https://almanac.example')
   fetched.mockReset()
+  // Users first: their tokens, left by another test file, hold on to the clients.
+  await payload.delete({ collection: 'users', where: { id: { exists: true } } })
   await payload.delete({ collection: 'oauth-clients', where: { id: { exists: true } } })
 })
 afterAll(() => payload.destroy())

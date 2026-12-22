@@ -20,8 +20,9 @@ const names = {
   ga4: 'Analytics quota',
 }
 
+/** Keeps the name `ToolError`, so its message reaches the user. `quota` tells it apart for sync. */
 export class QuotaError extends ToolError {
-  name = 'QuotaError'
+  readonly quota = true
 }
 
 export type Quota = {

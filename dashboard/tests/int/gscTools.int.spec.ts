@@ -1,0 +1,390 @@
+import config from '@payload-config'
+import type { Client } from '@modelcontextprotocol/client'
+import { getPayload, type Payload } from 'payload'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { datesFrom } from '@/lib/dates'
+import { hash } from '@/lib/oauth/authorize'
+
+import { googleSays, gscProperty, stubGoogle, wipeGoogle, type Ask } from '../googleStub'
+import { ask, closeAll, connect } from '../mcpClient'
+
+vi.mock('node:timers/promises', () => ({ setTimeout: async () => {} }))
+
+type Hit = { query: string; page: string; country: string; clicks: number; impressions: number; position: number } // prettier-ignore
+const site_url = 'sc-domain:cedar.example'
+let payload: Payload
+let app: Client
+let asked: Ask[]
+let property: number
+/** What people searched on a date. */
+let hits: (date: string) => Hit[]
+let down: Error | null
+const hit = (
+  query: string,
+  page: string,
+  clicks: number,
+  impressions = 100,
+  position = 5,
+): Hit => ({
+  query,
+  page,
+  country: 'kwt',
+  clicks,
+  impressions,
+  position,
+})
+
+/** Groups the hits the way Google does, on its own, so the tools' sums have something to match. */
+function google({ startDate, endDate, dimensions = [], startRow = 0, rowLimit }: Ask) {
+  if (down) throw down
+  const groups = new Map<string, Hit[]>()
+  for (const date of datesFrom(startDate, endDate)) {
+    for (const one of hits(date)) {
+      const key = JSON.stringify(
+        dimensions.map((d) => (d === 'date' ? date : (one[d as 'query'] ?? 'WEB_LIGHT'))),
+      )
+      groups.set(key, [...(groups.get(key) ?? []), one])
+    }
+  }
+  const rows = [...groups].map(([key, list]) => {
+    const add = (of: (h: Hit) => number) => list.reduce((sum, h) => sum + of(h), 0)
+    const impressions = add((h) => h.impressions)
+    const clicks = add((h) => h.clicks)
+    const position = add((h) => h.position * h.impressions) / impressions
+    return { keys: JSON.parse(key), clicks, impressions, ctr: clicks / impressions, position }
+  })
+  return { rows: rows.sort((a, b) => b.clicks - a.clicks).slice(startRow, startRow + rowLimit) }
+}
+async function answer(name: string, args = {}) {
+  const { isError, text } = await ask(app, name, { site_url, ...args })
+  if (isError) throw new Error(text)
+  return JSON.parse(text)
+}
+const lastEntry = async () =>
+  (await payload.find({ collection: 'audit-log', sort: '-id', limit: 1, depth: 0 })).docs[0]
+
+beforeAll(async () => {
+  payload = await getPayload({ config })
+})
+beforeEach(async () => {
+  await wipeGoogle(payload)
+  for (const collection of ['users', 'oauth-clients'] as const) {
+    await payload.delete({ collection, where: { id: { exists: true } } })
+  }
+  property = (await gscProperty(payload, site_url)).id
+  const user = await payload.create({
+    collection: 'users',
+    data: { name: 'A', email: 'a@example.com', password: 'correct horse', role: 'admin' },
+  })
+  const { id: client } = await payload.create({
+    collection: 'oauth-clients',
+    data: { clientId: 'app', registration: 'dcr', clientName: 'App', redirectUris: [] },
+  })
+  await payload.create({
+    collection: 'oauth-tokens',
+    data: {
+      tokenHash: hash('token'),
+      type: 'access',
+      client,
+      user: user.id,
+      familyId: 'f',
+      expiresAt: '2030-01-01T00:00:00Z',
+    },
+  })
+  down = null
+  hits = () => [hit('cedar', '/a', 4), hit('cedar', '/b', 1, 50, 8), hit('pine', '/a', 2)]
+  asked = stubGoogle(google)
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T20:00:00Z') })
+  app = await connect('token')
+})
+afterEach(async () => {
+  await closeAll()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+afterAll(async () => {
+  await wipeGoogle(payload)
+  await payload.destroy()
+})
+
+describe('gsc_search_analytics', () => {
+  it('answers from Google first and from history after, and says which', async () => {
+    const args = { start_date: '2026-12-01', end_date: '2026-12-10' }
+    const first = await answer('gsc_search_analytics', args)
+    expect(first).toEqual({
+      meta: {
+        source: 'google',
+        fetchedAt: '2026-12-22T20:00:00.000Z',
+        dataThrough: '2026-12-10',
+        truncated: false,
+        nextCursor: null,
+      },
+      start_date: '2026-12-01',
+      end_date: '2026-12-10',
+      search_type: 'web',
+      rows: [
+        { query: 'cedar', clicks: 50, impressions: 1_500, ctr: 50 / 1_500, position: 6 },
+        { query: 'pine', clicks: 20, impressions: 1_000, ctr: 0.02, position: 5 },
+      ],
+    })
+    expect(await lastEntry()).toMatchObject({
+      source: 'google',
+      googleCalls: 1,
+      properties: [site_url],
+      outcome: 'ok',
+    })
+    const again = await answer('gsc_search_analytics', args)
+    expect(again).toEqual({ ...first, meta: { ...first.meta, source: 'history' } })
+    expect(await lastEntry()).toMatchObject({ source: 'history', googleCalls: 0 })
+    expect(asked).toHaveLength(1)
+  })
+
+  it('reads dates in Pacific Time and defaults to 28 days', async () => {
+    vi.setSystemTime(new Date('2026-12-22T07:00:00Z')) // still the 21st in Los Angeles
+    const { start_date, end_date } = await answer('gsc_search_analytics')
+    expect({ start_date, end_date }).toEqual({ start_date: '2026-11-23', end_date: '2026-12-20' })
+  })
+
+  it('uses the saved rows whenever they can answer', async () => {
+    const pages = { dimensions: ['page'], filters: [{ dimension: 'query', expression: 'cedar' }] }
+    const { rows } = await answer('gsc_search_analytics', pages)
+    expect(rows.map((r: { page: string; clicks: number }) => [r.page, r.clicks])).toEqual([
+      ['/a', 112],
+      ['/b', 28],
+    ])
+    expect(asked[0].dimensions).toEqual(['date', 'query', 'page'])
+    await answer('gsc_search_analytics', { dimensions: ['date', 'page', 'query'] })
+    await answer('gsc_search_analytics', { dimensions: ['query', 'page'] })
+    expect(asked).toHaveLength(1)
+  })
+
+  it.each([
+    [{ dimensions: ['searchAppearance'] }],
+    [{ dimensions: ['page', 'country'] }],
+    [{ filters: [{ dimension: 'query', operator: 'includingRegex', expression: '^ced' }] }],
+  ])('saves the exact report for %j', async (what) => {
+    const args = { ...what, start_date: '2026-11-01', end_date: '2026-11-30' }
+    const first = await answer('gsc_search_analytics', args)
+    expect(first.meta).toMatchObject({ source: 'google', dataThrough: '2026-11-30' })
+    expect(first.rows[0].clicks).toBeGreaterThan(0)
+    const again = await answer('gsc_search_analytics', args)
+    expect(again).toEqual({ ...first, meta: { ...first.meta, source: 'history' } })
+    expect(asked).toHaveLength(1)
+    expect(asked[0].dimensions).not.toContain('date')
+    if ('filters' in what)
+      expect(asked[0].dimensionFilterGroups).toEqual([{ filters: what.filters }])
+  })
+
+  it('gives every row once over pages, also when an answer is cut to size', async () => {
+    const long = 'x'.repeat(1_500)
+    hits = () => Array.from({ length: 230 }, (_, i) => hit('q', `/${i}/${long}`, i % 7, 100))
+    const args = { dimensions: ['page'], start_date: '2026-12-01', end_date: '2026-12-01' }
+    const seen: string[] = []
+    let cursor: string | undefined
+    let pages = 0
+    do {
+      const { text } = await ask(app, 'gsc_search_analytics', {
+        ...args,
+        site_url,
+        row_limit: 120,
+        cursor,
+      })
+      expect(text.length).toBeLessThanOrEqual(150_000)
+      const { rows, meta } = JSON.parse(text)
+      seen.push(...rows.map((r: { page: string }) => r.page))
+      cursor = meta.nextCursor ?? undefined
+      pages++
+    } while (cursor)
+    expect(pages).toBe(3)
+    expect(seen).toHaveLength(230)
+    expect(new Set(seen).size).toBe(230)
+  })
+
+  it('refuses a cursor from another question', async () => {
+    const { meta } = await answer('gsc_search_analytics', { row_limit: 1 })
+    const other = { cursor: meta.nextCursor, dimensions: ['page'] }
+    await expect(answer('gsc_search_analytics', other)).rejects.toThrow(/another question/)
+    await expect(answer('gsc_search_analytics', { cursor: 'made-up' })).rejects.toThrow(/another/)
+  })
+
+  it.each([
+    [{ start_date: '2026-02-30' }, 'start_date "2026-02-30" isn\'t a date'],
+    [{ start_date: 'today', end_date: 'yesterday' }, 'is after end_date'],
+    [{ start_date: '2027-01-01', end_date: '2027-01-02' }, 'is in the future'],
+    [{ search_type: 'discover' }, "Google doesn't break Discover down by query."],
+    [{ row_limit: 5_000 }, 'row_limit'],
+    [{ dimensions: ['clicks'] }, 'dimensions'],
+  ])('explains what is wrong with %j', async (args, words) => {
+    await expect(answer('gsc_search_analytics', args)).rejects.toThrow(words)
+    expect(asked).toHaveLength(0)
+  })
+
+  it.each([
+    [429, 'quota for this property is used up, try again in 15 minutes'],
+    [400, 'Google refused the request: no'],
+    [503, "The Search Console API didn't answer"],
+  ])('says it in plain words when Google answers %i', async (status, words) => {
+    down = googleSays(status)
+    for (const dimensions of [['query'], ['page', 'country']]) {
+      await expect(answer('gsc_search_analytics', { dimensions })).rejects.toThrow(words)
+    }
+    expect(await lastEntry()).toMatchObject({
+      outcome: 'error',
+      googleCalls: status === 400 ? 1 : 3,
+    })
+  })
+
+  it('answers from history while Google is down', async () => {
+    const args = { start_date: '2026-12-10', end_date: '2026-12-22' }
+    await answer('gsc_search_analytics', args)
+    vi.setSystemTime(new Date('2026-12-22T22:00:00Z'))
+    down = googleSays(503)
+    const { meta, rows } = await answer('gsc_search_analytics', args)
+    expect(meta.source).toBe('history')
+    expect(meta.notes).toEqual([expect.stringContaining('may be out of date: 2026-12-15 to')])
+    expect(rows).toHaveLength(2)
+  })
+})
+
+describe('gsc_performance_overview', () => {
+  it('gives true totals and each day', async () => {
+    const args = { start_date: '2026-12-01', end_date: '2026-12-03' }
+    const { totals, daily } = await answer('gsc_performance_overview', args)
+    expect(totals).toEqual({ clicks: 21, impressions: 750, ctr: 21 / 750, position: 5.6 })
+    expect(daily.map((d: { date: string }) => d.date)).toEqual([
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+    ])
+    expect(daily[0]).toMatchObject({ clicks: 7, impressions: 250 })
+    expect(asked[0].dimensions).toEqual(['date'])
+  })
+
+  it('gives zeros, not nothing, for a property without searches', async () => {
+    hits = () => []
+    const { meta, totals, daily } = await answer('gsc_performance_overview')
+    expect(meta.dataThrough).toBeNull()
+    expect(totals).toEqual({ clicks: 0, impressions: 0, ctr: 0, position: 0 })
+    expect(daily).toEqual([])
+  })
+})
+
+describe('gsc_compare_periods', () => {
+  const periods = {
+    period_a: { start_date: '2026-11-08', end_date: '2026-11-14' },
+    period_b: { start_date: '2026-11-01', end_date: '2026-11-07' },
+  }
+  beforeEach(() => {
+    hits = (date) =>
+      date >= '2026-11-08'
+        ? [hit('cedar', '/a', 1, 100, 6), hit('new', '/n', 5, 50, 2)]
+        : [hit('cedar', '/a', 4, 100, 4), hit('gone', '/g', 1, 10, 9)]
+  })
+
+  it('puts both values and the change in every row, biggest first', async () => {
+    const { rows } = await answer('gsc_compare_periods', { ...periods, dimension: 'query' })
+    expect(rows.map((r: { query: string }) => r.query)).toEqual(['new', 'cedar', 'gone'])
+    expect(rows[1]).toEqual({
+      query: 'cedar',
+      a: { clicks: 7, impressions: 700, ctr: 0.01, position: 6 },
+      b: { clicks: 28, impressions: 700, ctr: 0.04, position: 4 },
+      change: {
+        clicks: -21,
+        clicks_percent: -75,
+        impressions: 0,
+        impressions_percent: 0,
+        ctr: -0.03,
+        position: 2,
+      },
+    })
+    expect(rows[0].change).toMatchObject({ clicks: 35, clicks_percent: null, position: null })
+    expect(rows[2].change).toMatchObject({ clicks: -7, clicks_percent: -100, position: null })
+  })
+
+  it('compares totals when no dimension is given', async () => {
+    const { rows, meta } = await answer('gsc_compare_periods', periods)
+    expect(rows).toEqual([
+      expect.objectContaining({
+        a: expect.objectContaining({ clicks: 42 }),
+        b: expect.objectContaining({ clicks: 35 }),
+      }),
+    ])
+    expect(rows[0]).not.toHaveProperty('query')
+    expect(meta).not.toHaveProperty('notes')
+  })
+
+  it('pages, and warns about days Google is still counting', async () => {
+    const args = {
+      period_a: { start_date: '7daysAgo', end_date: 'today' },
+      period_b: { start_date: '2026-11-01', end_date: '2026-11-07' },
+      dimension: 'query',
+      row_limit: 2,
+    }
+    const { meta, rows } = await answer('gsc_compare_periods', args)
+    expect(meta.notes).toEqual([expect.stringContaining('still counting')])
+    const next = await answer('gsc_compare_periods', { ...args, cursor: meta.nextCursor })
+    expect([...rows, ...next.rows]).toHaveLength(3)
+    expect(next.meta.nextCursor).toBeNull()
+  })
+})
+
+describe('gsc_page_queries', () => {
+  it('gives the queries of a page, and the pages of a query', async () => {
+    const args = { start_date: '2026-12-01', end_date: '2026-12-02' }
+    const { rows } = await answer('gsc_page_queries', { ...args, page: '/a' })
+    expect(rows).toMatchObject([
+      { query: 'cedar', clicks: 8 },
+      { query: 'pine', clicks: 4 },
+    ])
+    const other = await answer('gsc_page_queries', { ...args, query: 'cedar' })
+    expect(other.rows).toMatchObject([
+      { page: '/a', clicks: 8, position: 5 },
+      { page: '/b', clicks: 2, position: 8 },
+    ])
+    expect(other.meta.source).toBe('history')
+    expect(asked).toHaveLength(1)
+  })
+
+  it('wants one of the two', async () => {
+    await expect(answer('gsc_page_queries')).rejects.toThrow('Give either page or query.')
+    await expect(answer('gsc_page_queries', { page: '/a', query: 'q' })).rejects.toThrow('either')
+  })
+})
+
+describe('gsc_traffic_drop', () => {
+  it('finds the pages and queries that lost the most against the period before', async () => {
+    hits = (date) =>
+      date >= '2026-11-08'
+        ? [hit('cedar', '/a', 1), hit('pine', '/p', 9), hit('oak', '/o', 2)]
+        : [hit('cedar', '/a', 9), hit('pine', '/p', 3), hit('oak', '/o', 3)]
+    const args = { start_date: '2026-11-08', end_date: '2026-11-14' }
+    const found = await answer('gsc_traffic_drop', args)
+    expect(found.period_b).toEqual({ start_date: '2026-11-01', end_date: '2026-11-07' })
+    expect(found.totals.change).toMatchObject({ clicks: -21 })
+    const lost = (rows: { change: { clicks: number } }[]) => rows.map((r) => r.change.clicks)
+    expect(found.pages.map((p: { page: string }) => p.page)).toEqual(['/a', '/o'])
+    expect(found.queries.map((q: { query: string }) => q.query)).toEqual(['cedar', 'oak'])
+    expect(lost(found.pages)).toEqual([-56, -7])
+    expect(asked).toHaveLength(3)
+    await answer('gsc_traffic_drop', args)
+    expect(asked).toHaveLength(3)
+  })
+
+  it('leaves queries out for Discover, which has none', async () => {
+    const { queries, pages } = await answer('gsc_traffic_drop', { search_type: 'discover' })
+    expect(queries).toBeNull()
+    expect(pages).toEqual([])
+  })
+})
+
+it('refuses a property that is switched off, like one that does not exist', async () => {
+  const data = { enabled: false }
+  await payload.update({ collection: 'gsc-properties', id: property, data })
+  const words = "This property isn't available to you"
+  await expect(answer('gsc_performance_overview')).rejects.toThrow(words)
+  const made = { site_url: 'sc-domain:nothing.example' }
+  await expect(answer('gsc_performance_overview', made)).rejects.toThrow(words)
+  expect(await lastEntry()).toMatchObject({ outcome: 'denied', source: 'none', googleCalls: 0 })
+  expect(asked).toHaveLength(0)
+})

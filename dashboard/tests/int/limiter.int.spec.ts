@@ -109,11 +109,15 @@ it.each([
 it('says in plain words that the quota is used up', async () => {
   const call = vi.fn(() => Promise.reject(refusal(429)))
   await expect(callGoogle(payload, live, call)).rejects.toMatchObject({
-    name: 'QuotaError',
+    name: 'ToolError',
+    quota: true,
     message: "Google's Search Console quota for this property is used up, try again in 15 minutes.",
   })
   expect(call).toHaveBeenCalledTimes(3)
-  await expect(callGoogle(payload, sync, call)).rejects.toMatchObject({ name: 'QuotaError' })
+  await expect(callGoogle(payload, sync, call)).rejects.toMatchObject({
+    name: 'ToolError',
+    quota: true,
+  })
   expect(call).toHaveBeenCalledTimes(8)
 })
 

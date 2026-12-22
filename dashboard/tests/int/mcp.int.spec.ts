@@ -1,4 +1,4 @@
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
+import type { Client } from '@modelcontextprotocol/client'
 import config from '@payload-config'
 import { sql } from '@payloadcms/db-postgres'
 import https from 'node:https'
@@ -10,6 +10,8 @@ import { hash } from '@/lib/oauth/authorize'
 import { mcp, tools } from '@/mcp/server'
 import { defineTool, ToolError } from '@/mcp/tool'
 
+import { ask, closeAll, connect as connectAs } from '../mcpClient'
+
 const everything = { where: { id: { exists: true } } }
 const token = 'lina-token'
 let payload: Payload
@@ -18,25 +20,8 @@ let lina: number
 let client: number
 const gsc: Record<string, number> = {}
 const ga4: Record<string, number> = {}
-const open: Client[] = []
 
-/** A real MCP client whose requests go straight to the route. */
-async function connect(bearer = token) {
-  const app = new Client({ name: 'test', version: '1' })
-  await app.connect(
-    new StreamableHTTPClientTransport(new URL('http://localhost:3000/mcp'), {
-      fetch: (url, init) => mcp(new Request(url, init)),
-      requestInit: { headers: { authorization: `Bearer ${bearer}` } },
-    }),
-  )
-  open.push(app)
-  return app
-}
-async function ask(app: Client, name: string, args = {}) {
-  const answer = await app.callTool({ name, arguments: args })
-  const [content] = answer.content as { type: string; text: string }[]
-  return { isError: Boolean(answer.isError), text: content.text }
-}
+const connect = (bearer = token) => connectAs(bearer)
 const list = async (app: Client) => {
   const { gsc, ga4 } = JSON.parse((await ask(app, 'list_my_properties')).text)
   return [...gsc.map((p: any) => p.site_url), ...ga4.map((p: any) => p.name)] // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -97,7 +82,7 @@ beforeEach(async () => {
 })
 afterEach(async () => {
   vi.restoreAllMocks()
-  await Promise.all(open.splice(0).map((app) => app.close()))
+  await closeAll()
 })
 afterAll(() => payload.destroy())
 
@@ -162,7 +147,16 @@ it('stops a disabled user on the next call', async () => {
 })
 
 /** What each tool is asked for. A new tool has to be added here. */
-const about: Record<string, object> = { list_my_properties: {} }
+const site_url = 'sc-domain:cedar.example' // exists, and isn't Lina's
+const period = { start_date: '28daysAgo', end_date: 'yesterday' }
+const about: Record<string, object> = {
+  list_my_properties: {},
+  gsc_search_analytics: { site_url },
+  gsc_performance_overview: { site_url },
+  gsc_compare_periods: { site_url, period_a: period, period_b: period },
+  gsc_page_queries: { site_url, query: 'cedar' },
+  gsc_traffic_drop: { site_url },
+}
 
 it('gives an unassigned user nothing from any tool, without a call to Google', async () => {
   const app = await connect()

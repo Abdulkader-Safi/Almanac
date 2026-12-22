@@ -70,3 +70,62 @@ export async function readGsc(
     ${limit === undefined ? sql`` : sql`limit ${limit} offset ${offset}`}`)
   return rows as Row[]
 }
+
+export type Change = Partial<Record<Dimension, string>> & {
+  a: Metrics
+  b: Metrics
+  change: {
+    clicks: number
+    clicks_percent: number | null
+    impressions: number
+    impressions_percent: number | null
+    ctr: number
+    position: number | null
+  }
+}
+
+/** Two ranges side by side: `need` and `other`. `losers` are the rows with fewer clicks in `need`. */
+export async function compareGsc(
+  payload: Payload,
+  need: Need,
+  other: { from: string; to: string },
+  {
+    by,
+    losers,
+    limit,
+    offset = 0,
+  }: { by?: Dimension; losers?: boolean; limit: number; offset?: number },
+): Promise<Change[]> {
+  const name = by ? sql`${column(by)}` : sql`''`
+  const grouped = (range: { from: string; to: string }) => sql`
+    select ${name} as name, ${metrics} from gsc_rows where ${inRange({ ...need, ...range })} group by 1`
+  const { rows } = await payload.db.drizzle.execute(sql`
+    with a as (${grouped(need)}), b as (${grouped(other)}), both_periods as (
+      select coalesce(a.name, b.name) as name,
+        coalesce(a.clicks, 0) as a_clicks, coalesce(b.clicks, 0) as b_clicks,
+        coalesce(a.impressions, 0) as a_impressions, coalesce(b.impressions, 0) as b_impressions,
+        coalesce(a.ctr, 0) as a_ctr, coalesce(b.ctr, 0) as b_ctr,
+        coalesce(a.position, 0) as a_position, coalesce(b.position, 0) as b_position
+      from a full join b on a.name = b.name
+    )
+    select * from both_periods
+    ${losers ? sql`where a_clicks < b_clicks` : sql``}
+    order by ${losers ? sql`a_clicks - b_clicks` : sql`abs(a_clicks - b_clicks) desc`},
+      abs(a_impressions - b_impressions) desc, name
+    limit ${limit} offset ${offset}`)
+  const percent = (now: number, then: number) => (then ? ((now - then) / then) * 100 : null)
+  return (rows as Record<string, number>[]).map((r) => ({
+    ...(by && { [by]: String(r.name) }),
+    a: { clicks: r.a_clicks, impressions: r.a_impressions, ctr: r.a_ctr, position: r.a_position },
+    b: { clicks: r.b_clicks, impressions: r.b_impressions, ctr: r.b_ctr, position: r.b_position },
+    change: {
+      clicks: r.a_clicks - r.b_clicks,
+      clicks_percent: percent(r.a_clicks, r.b_clicks),
+      impressions: r.a_impressions - r.b_impressions,
+      impressions_percent: percent(r.a_impressions, r.b_impressions),
+      ctr: r.a_ctr - r.b_ctr,
+      // Without impressions there is no position to compare with.
+      position: r.a_impressions && r.b_impressions ? r.a_position - r.b_position : null,
+    },
+  }))
+}

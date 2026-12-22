@@ -8,10 +8,22 @@ import { issuer } from '@/lib/oauth/metadata'
 import { resolveScope } from '@/lib/oauth/resolveScope'
 import type { AuditLog } from '@/payload-types'
 
+import { comparePeriods } from './gsc/comparePeriods'
+import { pageQueries } from './gsc/pageQueries'
+import { performanceOverview } from './gsc/performanceOverview'
+import { searchAnalytics } from './gsc/searchAnalytics'
+import { trafficDrop } from './gsc/trafficDrop'
 import { listMyProperties } from './listMyProperties'
 import { ToolError, type Log, type Tool } from './tool'
 
-export const tools: Tool[] = [listMyProperties]
+export const tools: Tool[] = [
+  listMyProperties,
+  searchAnalytics,
+  performanceOverview,
+  comparePeriods,
+  pageQueries,
+  trafficDrop,
+]
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
 const failed = (message: string) => ({ ...text(message), isError: true })
