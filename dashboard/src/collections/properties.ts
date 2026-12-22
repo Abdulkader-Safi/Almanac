@@ -7,8 +7,17 @@ import { propertyKey } from '../lib/propertyKey'
 const never = () => false
 const access = { read: isAdmin, create: never, update: isAdmin, delete: never }
 
-const auditSwitch: CollectionAfterChangeHook = async ({ doc, previousDoc, operation, req }) => {
-  if (!req.user || operation !== 'update' || doc.enabled === previousDoc.enabled) return
+const auditSwitch: CollectionAfterChangeHook = async (change) => {
+  const { collection, previousDoc, operation, req } = change
+  if (!req.user || operation !== 'update') return
+  // The whole row: the `doc` a hook gets holds only what the request's `select` asked back.
+  const doc = await req.payload.findByID({
+    collection: collection.slug as 'gsc-properties' | 'ga4-properties',
+    id: change.doc.id,
+    depth: 0,
+    req,
+  })
+  if (doc.enabled === previousDoc.enabled) return
   await audit(req, req.user, {
     kind: 'admin_action',
     tool: doc.enabled ? 'enable_property' : 'disable_property',

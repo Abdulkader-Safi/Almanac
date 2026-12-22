@@ -139,6 +139,48 @@ it('logs a sign-in with the app it was for, and nothing when it fails', async ()
   ])
 })
 
+it('logs the truth whatever part of the record the request asks back', async () => {
+  const by = 'admin@example.com'
+  const user = lina.email
+  for (const select of [{ name: true }, { disabled: false, email: false, enabled: false }]) {
+    const { id } = await make({ gscProperties: [cedar] })
+    await wipe()
+    const users = { collection: 'users', id, user: admin, select } as never
+    await payload.update({ ...(users as object), data: { name: 'Lina' } } as never)
+    expect(await short()).toEqual([])
+    await payload.update({ ...(users as object), data: { disabled: true } } as never)
+    await payload.delete(users)
+    const property = { collection: 'gsc-properties', id: cedar, user: admin, select } as object
+    await payload.update({ ...property, data: { enabled: false } } as never)
+    await payload.update({ ...property, data: { enabled: true } } as never)
+    expect(await short()).toEqual([
+      ['disable_user', by, [], { user }],
+      ['delete_user', by, [], { user }],
+      ['disable_property', by, ['sc-domain:cedar.example'], {}],
+      ['enable_property', by, ['sc-domain:cedar.example'], {}],
+    ])
+  }
+})
+
+it('logs each user when one request changes several', async () => {
+  const { id } = await make()
+  const other = await make({ email: 'omar@example.com' })
+  await wipe()
+  await payload.update({
+    collection: 'users',
+    where: { id: { in: [id, other.id] } },
+    data: { password: 'new secret words' },
+    user: admin,
+  })
+  const raw = await entries()
+  expect(raw.map(({ tool, args }) => [tool, (args as { userId: number }).userId]).sort()).toEqual(
+    [
+      ['set_password', id],
+      ['set_password', other.id],
+    ].sort(),
+  )
+})
+
 it('keeps the email after a user is deleted', async () => {
   const { id } = await make({ role: 'admin' })
   const asLina = await payload.findByID({ collection: 'users', id })

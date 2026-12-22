@@ -72,6 +72,16 @@ const limits = (req: PayloadRequest, email: unknown): [key: string, max: number]
 
 type Doc = Record<string, unknown> & { id: number; email: string }
 
+/** Set by a hook that runs before the change, for one that runs after. A request can change many users. */
+const newPasswords = (req: PayloadRequest) =>
+  (req.context.newPasswords ??= new Set()) as Set<number | string>
+const deletedEmails = (req: PayloadRequest) =>
+  (req.context.deletedEmails ??= new Map()) as Map<number | string, string>
+
+/** The whole row. The `doc` a hook gets holds only what the request's `select` asked back. */
+const wholeUser = async (req: PayloadRequest, id: number | string) =>
+  (await req.payload.findByID({ collection: 'users', id, depth: 0, req })) as unknown as Doc
+
 /** What an admin did to a user, one entry for each kind of change. */
 async function auditChange(req: PayloadRequest, doc: Doc, before: Doc | null) {
   // The first admin makes their own account. Any other change without a user is Almanac's own work.
@@ -97,7 +107,7 @@ async function auditChange(req: PayloadRequest, doc: Doc, before: Doc | null) {
     if (Boolean(before.disabled) !== Boolean(doc.disabled)) {
       await log(doc.disabled ? 'disable_user' : 'enable_user')
     }
-    if (req.context.newPasswordFor === doc.id) await log('set_password')
+    if (newPasswords(req).delete(doc.id)) await log('set_password')
   }
 
   const lists = async (from: Doc | null, to: Doc | null) => {
@@ -181,7 +191,7 @@ export const Users: CollectionConfig = {
       async ({ data, operation, originalDoc, req }) => {
         if (operation !== 'create') {
           // Payload takes the password out before afterChange runs.
-          req.context.newPasswordFor = data.password ? originalDoc.id : null
+          if (data.password) newPasswords(req).add(originalDoc.id)
           const after = { ...originalDoc, ...data }
           const wasAdmin = isAdmin({ req: { user: originalDoc } })
           if (req.user && wasAdmin && !isAdmin({ req: { user: after } })) {
@@ -205,7 +215,8 @@ export const Users: CollectionConfig = {
     ],
     afterChange: [
       // The tick box beside a new password. In the same transaction, so both happen or neither.
-      async ({ doc, operation, previousDoc, req }) => {
+      async ({ doc: { id }, operation, previousDoc, req }) => {
+        const doc = await wholeUser(req, id)
         await auditChange(req, doc, operation === 'create' ? null : (previousDoc as Doc))
         if (operation === 'update' && req.query?.signOutApps === 'true') {
           await signOutApps(req, doc.id)
@@ -221,6 +232,7 @@ export const Users: CollectionConfig = {
         if (req.user && !(await anotherAdmin(req, id))) {
           throw new APIError(onlyAdmin, 400, null, true)
         }
+        deletedEmails(req).set(id, (await wholeUser(req, id)).email)
         await lock(req, `tokens-${id}`)
         // Their AI apps stop working. These rows can't exist without a user.
         for (const collection of ['oauth-codes', 'oauth-tokens'] as const) {
@@ -229,9 +241,9 @@ export const Users: CollectionConfig = {
       },
     ],
     afterDelete: [
-      async ({ doc, id, req }) => {
+      async ({ id, req }) => {
         if (!req.user) return
-        const args = { user: doc.email, userId: id }
+        const args = { user: deletedEmails(req).get(id), userId: id }
         // An admin who deletes their own account leaves only the email.
         const gone = req.user.id === id
         await audit(req, req.user, { kind: 'admin_action', tool: 'delete_user', args }, gone)
