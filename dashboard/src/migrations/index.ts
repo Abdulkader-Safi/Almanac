@@ -6,6 +6,7 @@ import * as migration_20261222_121830_user_properties from './20261222_121830_us
 import * as migration_20261222_122512_oauth from './20261222_122512_oauth';
 import * as migration_20261222_124004_audit_log from './20261222_124004_audit_log';
 import * as migration_20261222_131924_history from './20261222_131924_history';
+import * as migration_20261222_132259_quota_minute from './20261222_132259_quota_minute';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261222_131924_history.up,
     down: migration_20261222_131924_history.down,
-    name: '20261222_131924_history'
+    name: '20261222_131924_history',
+  },
+  {
+    up: migration_20261222_132259_quota_minute.up,
+    down: migration_20261222_132259_quota_minute.down,
+    name: '20261222_132259_quota_minute'
   },
 ];

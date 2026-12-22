@@ -87,3 +87,4 @@ Findings for M3:
 - Test files run on four workers, each with its own copy of the test database (2026-12-22). The suite went from 29 to 11 seconds.
 - M3 closed without trying the new sign-in in Claude and ChatGPT (2026-12-22, Safi's choice). That happens once Almanac is online and the team gets access. The official MCP client passes the whole flow in the tests, and the M0 spike worked in all four apps. FR-MCP-01 and FR-MCP-02 stay unticked until then.
 - A saved date is final only if it was fetched after it became final (2026-12-22). A date first fetched at two days old gets one more fetch after day seven, because Google was still counting when it was saved.
+- `quota-usage` has two extra columns, `minute` and `minuteUnits` (2026-12-22). Google limits Search Console calls per minute and the spec's table only counts per hour. Sync may use half of each minute, so a live question never waits for it. GA4 token counting comes in M5.

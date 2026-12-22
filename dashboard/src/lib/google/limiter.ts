@@ -1,0 +1,128 @@
+import { and, eq, sql } from '@payloadcms/db-postgres/drizzle'
+import { setTimeout as sleep } from 'node:timers/promises'
+import type { Payload } from 'payload'
+
+import { ToolError } from '@/mcp/tool'
+import type { QuotaUsage } from '@/payload-types'
+
+import { dateIn, GSC_TIME_ZONE } from '../dates'
+
+/** Google's limits for one property. */
+const limits = {
+  gsc: { minute: 1_200, day: Infinity },
+  gsc_inspect: { minute: 600, day: 2_000 },
+  ga4: { minute: Infinity, day: Infinity }, // ponytail: M5 counts tokens from Google's answers
+} satisfies Record<QuotaUsage['source'], object>
+
+const names = {
+  gsc: 'Search Console quota',
+  gsc_inspect: 'URL inspection quota',
+  ga4: 'Analytics quota',
+}
+
+export class QuotaError extends ToolError {
+  name = 'QuotaError'
+}
+
+export type Quota = {
+  source: QuotaUsage['source']
+  propertyRef: number
+  /** Background work. It gets half of each minute, so a person's question never waits for it. */
+  sync?: boolean
+}
+
+/**
+ * Counts one call, for the app and the worker together. Returns 0 when it may go ahead, else how many
+ * milliseconds to wait before asking again.
+ */
+async function reserve(payload: Payload, { source, propertyRef, sync }: Quota) {
+  const { drizzle, tables } = payload.db
+  const t = tables.quota_usage
+  const now = new Date()
+  const day = dateIn(GSC_TIME_ZONE, now) // Google's quota day
+  const hour = Number(
+    now.toLocaleString('en-US', { timeZone: GSC_TIME_ZONE, hour: 'numeric', hourCycle: 'h23' }),
+  )
+  const minute = now.getUTCMinutes()
+
+  return drizzle.transaction(async (tx) => {
+    const name = `almanac:quota:${source}:${propertyRef}`
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${name}))`)
+    const rows = await tx
+      .select({ hour: t.hour, units: t.units, minute: t.minute, minuteUnits: t.minuteUnits })
+      .from(t)
+      .where(and(eq(t.source, source), eq(t.propertyRef, propertyRef), eq(t.day, day)))
+    const current = rows.find((row) => row.hour === hour)
+    const thisMinute = current?.minute === minute ? Number(current.minuteUnits) : 0
+    const today = rows.reduce((sum, row) => sum + Number(row.units), 0)
+
+    if (today >= limits[source].day) {
+      throw new QuotaError(
+        `Google's daily ${names[source]} for this property is used up, try again after midnight Pacific Time.`,
+      )
+    }
+    if (thisMinute >= limits[source].minute / (sync ? 2 : 1)) {
+      return 60_000 - (now.getTime() % 60_000)
+    }
+    const syncUnits = sync ? 1 : 0
+    await tx
+      .insert(t)
+      .values({ source, propertyRef, day, hour, units: 1, syncUnits, minute, minuteUnits: 1 })
+      .onConflictDoUpdate({
+        target: [t.source, t.propertyRef, t.day, t.hour],
+        set: {
+          units: sql`${t.units} + 1`,
+          syncUnits: sql`${t.syncUnits} + ${syncUnits}`,
+          minute,
+          minuteUnits: thisMinute + 1,
+        },
+      })
+    return 0
+  })
+}
+
+type GoogleError = {
+  status?: number
+  message?: string
+  response?: { data?: { error?: { errors?: { reason?: string }[] } } }
+}
+const isQuota = ({ status, message = '', response }: GoogleError) =>
+  status === 429 ||
+  (status === 403 &&
+    /quota|rateLimit|rate limit/i.test(
+      `${message} ${response?.data?.error?.errors?.map((e) => e.reason).join(' ')}`,
+    ))
+
+/**
+ * The way to every Google call that counts against a property's quota. Waits its turn, and tries again
+ * after quota and server errors. `signal` ends the waiting.
+ */
+export async function callGoogle<T>(
+  payload: Payload,
+  quota: Quota,
+  call: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const tries = quota.sync ? 5 : 3
+  for (let n = 1; ; n++) {
+    for (let wait; (wait = await reserve(payload, quota));) {
+      await sleep(wait, undefined, { signal })
+    }
+    try {
+      signal?.throwIfAborted()
+      return await call()
+    } catch (error) {
+      const problem = (error ?? {}) as GoogleError
+      const overQuota = isQuota(problem)
+      if (n < tries && !signal?.aborted && (overQuota || (problem.status ?? 0) >= 500)) {
+        // 1, 2, 4 and 8 seconds, each up to half longer so that calls don't come back together.
+        await sleep(1_000 * 2 ** (n - 1) * (1 + Math.random() / 2), undefined, { signal })
+        continue
+      }
+      if (!overQuota) throw error
+      throw new QuotaError(
+        `Google's ${names[quota.source]} for this property is used up, try again in 15 minutes.`,
+      )
+    }
+  }
+}

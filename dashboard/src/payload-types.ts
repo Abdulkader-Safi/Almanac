@@ -463,6 +463,8 @@ export interface QuotaUsage {
   hour: number;
   units: number;
   syncUnits: number;
+  minute: number;
+  minuteUnits: number;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -903,6 +905,8 @@ export interface QuotaUsageSelect<T extends boolean = true> {
   hour?: T;
   units?: T;
   syncUnits?: T;
+  minute?: T;
+  minuteUnits?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
