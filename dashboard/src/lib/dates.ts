@@ -41,6 +41,9 @@ export function resolveDate(text: string, timeZone: string, now = new Date()) {
 export const isFinal = (date: string, timeZone: string, at = new Date()) =>
   daysBetween(date, dateIn(timeZone, at)) > setting('ALMANAC_FINAL_AFTER_DAYS', 7)
 
+/** How long, in milliseconds, a saved copy of recent numbers is good for. */
+export const recentFor = () => setting('ALMANAC_RECENT_TTL_MINUTES', 60) * 60_000
+
 /**
  * Whether a saved date still answers questions. A copy fetched after the date was final is good for
  * ever. One fetched earlier may be missing late clicks, so it lasts an hour while the date is recent,
@@ -49,6 +52,5 @@ export const isFinal = (date: string, timeZone: string, at = new Date()) =>
 export function isFresh(date: string, fetchedAt: Date, timeZone: string, now = new Date()) {
   if (isFinal(date, timeZone, fetchedAt)) return true
   if (isFinal(date, timeZone, now)) return false
-  const age = now.getTime() - fetchedAt.getTime()
-  return age < setting('ALMANAC_RECENT_TTL_MINUTES', 60) * 60_000
+  return now.getTime() - fetchedAt.getTime() < recentFor()
 }

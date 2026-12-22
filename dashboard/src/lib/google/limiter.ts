@@ -93,6 +93,12 @@ const isQuota = ({ status, message = '', response }: GoogleError) =>
       `${message} ${response?.data?.error?.errors?.map((e) => e.reason).join(' ')}`,
     ))
 
+/** Renewing a login takes no signal, so the call itself may not stop when time is up. */
+const aborted = (signal: AbortSignal) =>
+  new Promise<never>((_, reject) =>
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+  )
+
 /**
  * The way to every Google call that counts against a property's quota. Waits its turn, and tries again
  * after quota and server errors. `signal` ends the waiting.
@@ -110,7 +116,7 @@ export async function callGoogle<T>(
     }
     try {
       signal?.throwIfAborted()
-      return await call()
+      return await (signal ? Promise.race([call(), aborted(signal)]) : call())
     } catch (error) {
       const problem = (error ?? {}) as GoogleError
       const overQuota = isQuota(problem)
