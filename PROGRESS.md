@@ -57,7 +57,4 @@ Findings for M3:
 
 - The dashboard follows Safi's Figma design (2026-12-22): our own pages at `/admin` built with shadcn/ui and Tailwind, in place of Payload's stock admin screens. Payload still provides auth, data, jobs and REST. This adds Tailwind and shadcn to the stack in section 2, and an Overview page to section 7.
 - pnpm 12 is allowed in `engines`. The template stopped at 11 and the spec names no version.
-
-## Open questions
-
-- Unique key on `gsc-rows` (and `ga4-rows`, whose `value` can be a long landing page): use the `row_key` column above in place of the plain key in section 5? Needed before M4.
+- `gsc-rows` and `ga4-rows` use a hashed unique key (2026-12-22, agreed with Safi). A generated `row_key` column holds the md5 of the text dimensions, joined with `chr(31)`, and takes their place in the unique index. This changes the plain keys in section 5 of the spec, which fail on URLs near 3 KB. The full text stays in its own columns.
