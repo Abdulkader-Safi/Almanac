@@ -345,9 +345,9 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [x] **FR-SYNC-05** Sync backs off on quota errors and never blocks a live question.
 - [x] **FR-SYNC-06** A restarted backfill resumes from the last saved month.
 - [x] **FR-AUDIT-01** Every MCP call creates one audit entry with all fields, kept forever.
-- [ ] **FR-AUDIT-02** The audit log filters by user, property, tool, date range and errors.
+- [x] **FR-AUDIT-02** The audit log filters by user, property, tool, date range and errors.
 - [x] **FR-AUDIT-03** Admin actions (connections, users, assignments, re-syncs) are logged.
-- [ ] **FR-AUDIT-04** The filtered audit log exports as CSV.
+- [x] **FR-AUDIT-04** The filtered audit log exports as CSV.
 - [ ] **NFR-01** From history: under 1 second at the server. With Google: under 15 seconds for 28 days.
 - [ ] **NFR-02** Secrets encrypted at rest and never returned; MCP tokens hashed; HTTPS only; the every-tool access test passes.
 - [ ] **NFR-03** The app restarts on failure, history answers when Google is down, restarts lose no sync progress.

@@ -7,6 +7,8 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { dataScopes, readsFrom } from '@/lib/google/oauth'
 import { decrypt } from '@/lib/secrets'
 
+import { wipeGoogle } from '../googleStub'
+
 let payload: Payload
 const password = 'correct horse'
 const everything = { where: { id: { exists: true } } }
@@ -50,7 +52,7 @@ async function connect(admin: string) {
 }
 
 const wipe = async () => {
-  await payload.delete({ collection: 'google-connections', ...everything })
+  await wipeGoogle(payload)
   await payload.delete({ collection: 'users', ...everything })
 }
 

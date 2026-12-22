@@ -55,10 +55,10 @@ export function Td({ className, ...props }: ComponentProps<'td'>) {
 }
 
 /** The chevron at the end of a row. Its link covers the row; `z-10 relative` keeps a switch above it. */
-export function RowLink({ href, label }: { href: string; label: string }) {
+export function RowLink({ label, ...props }: ComponentProps<typeof Link> & { label: string }) {
   return (
     <Link
-      href={href}
+      {...props}
       aria-label={label}
       className="block text-muted-foreground after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
     >

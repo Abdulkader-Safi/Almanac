@@ -9,15 +9,17 @@ export function Time({
   value,
   dateOnly,
   timeOnly,
+  seconds,
 }: {
   value: string
   dateOnly?: boolean
   timeOnly?: boolean
+  seconds?: boolean
 }) {
   const format = (timeZone?: string) =>
     new Date(value).toLocaleString('sv-SE', {
       dateStyle: timeOnly ? undefined : 'short',
-      timeStyle: dateOnly ? undefined : 'short',
+      timeStyle: dateOnly ? undefined : seconds ? 'medium' : 'short',
       timeZone,
     })
   const text = useSyncExternalStore(

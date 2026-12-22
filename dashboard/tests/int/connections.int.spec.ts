@@ -24,6 +24,7 @@ const call = async (handler: typeof REST_GET, method: string, path: string, body
 
 const wipe = async () => {
   await payload.delete({ collection: 'gsc-properties', ...everything })
+  await payload.delete({ collection: 'ga4-properties', ...everything })
   await payload.delete({ collection: 'google-connections', ...everything })
   await payload.delete({ collection: 'users', ...everything })
 }

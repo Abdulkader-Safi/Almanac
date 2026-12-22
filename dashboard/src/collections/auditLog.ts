@@ -1,12 +1,14 @@
 import { Forbidden, type CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { auditLogEndpoints } from '../endpoints/auditLog'
 
 const never = () => false
 
 /** Who asked or changed what. Written by `audit()`, kept forever, and nobody can change an entry. */
 export const AuditLog: CollectionConfig = {
   slug: 'audit-log',
+  endpoints: auditLogEndpoints,
   access: { read: isAdmin, create: never, update: never, delete: never },
   hooks: {
     beforeOperation: [

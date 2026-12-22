@@ -8,6 +8,7 @@ import {
 import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 const password = 'correct horse'
 const owner = { name: 'Owner', email: 'owner@example.com' }
@@ -513,6 +514,39 @@ test('an MCP client connects by itself: register, sign in, ask, refresh, lose ac
   await admin.getByRole('menuitemradio', { name: 'All' }).click()
   await expect(rows.nth(1)).toContainText('disable_user')
   await expect(rows.nth(1)).toContainText('noor@example.com')
+
+  // An entry opens beside the list, and closing it goes back to the same place.
+  await admin
+    .getByRole('link', { name: /Open assign_property/ })
+    .first()
+    .click()
+  const drawer = admin.getByRole('dialog', { name: 'assign_property' })
+  await expect(drawer).toContainText(`assigned ${siteUrl} to noor@example.com`)
+  await expect(drawer.getByRole('link', { name: 'Open Noor' })).toBeVisible()
+  await admin.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(admin.getByRole('link', { name: /Open assign_property/ }).first()).toBeFocused()
+
+  await admin.getByRole('button', { name: 'Tool All' }).click()
+  await admin.getByRole('menuitemradio', { name: 'disable_user' }).click()
+  await expect(admin.getByRole('button', { name: 'Tool disable_user' })).toBeVisible()
+  const matches = parseInt(await admin.getByText(/^\d+ of \d+$/).innerText())
+  await expect(rows).toHaveCount(matches + 1) // the head
+  const file = admin.waitForEvent('download')
+  await admin.getByRole('button', { name: 'Export CSV' }).click()
+  expect((await file).suggestedFilename()).toMatch(/^almanac-audit-.*\.csv$/)
+  const csv = readFileSync(await (await file).path(), 'utf8')
+    .trimEnd()
+    .split('\r\n')
+  expect(csv).toHaveLength(matches + 1)
+  expect(csv.slice(1).every((line) => line.includes('disable_user'))).toBe(true)
+  await expect(admin.getByText(/almanac-audit-.*csv downloaded/)).toBeVisible()
+
+  await admin.getByRole('switch', { name: 'Errors and denied only' }).click()
+  await expect(admin.getByRole('heading', { name: 'Nothing matches' })).toBeVisible()
+  await expect(admin.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
+  await admin.getByRole('link', { name: 'Clear filters' }).click()
+  await expect(rows.nth(1)).toContainText('disable_user')
 })
 
 test('Properties: every sync state, a re-sync and a retry', async ({ page }) => {
