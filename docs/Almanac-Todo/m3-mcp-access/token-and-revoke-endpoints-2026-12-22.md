@@ -1,11 +1,11 @@
 ---
 id: "token-and-revoke-endpoints-2026-12-22"
-status: "todo"
+status: "in-progress"
 priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T12:21:36.000Z"
+modified: "2026-12-22T12:30:49.000Z"
 labels: ["m3", "oauth"]
 order: 21
 ---

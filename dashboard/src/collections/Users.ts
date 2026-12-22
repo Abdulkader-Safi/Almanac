@@ -1,6 +1,7 @@
 import {
   APIError,
   Forbidden,
+  LockedAuth,
   ValidationError,
   type CollectionConfig,
   type Field,
@@ -8,6 +9,7 @@ import {
 } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { allow, forgive, ipOf, PER_IP } from '../lib/attempts'
 import { lock } from '../lib/lock'
 
 type PropertyCollection = 'gsc-properties' | 'ga4-properties'
@@ -38,6 +40,18 @@ const properties = (name: string, relationTo: PropertyCollection): Field => ({
   },
 })
 type ValidateArgs = { previousValue?: unknown; req: PayloadRequest }
+
+/**
+ * What a sign-in attempt counts against. Payload's own lock covers only accounts that exist, so on
+ * its own it would show a stranger which emails are real.
+ */
+const limits = (req: PayloadRequest, email: unknown): [key: string, max: number][] => {
+  const ip = ipOf(req.headers)
+  return [
+    ...(ip ? [[`sign-in-ip:${ip}`, PER_IP] as [string, number]] : []),
+    [`sign-in:${String(email).trim().toLowerCase().slice(0, 254)}`, 10],
+  ]
+}
 
 const onlyAdmin = 'This is the only admin who can sign in.'
 
@@ -71,7 +85,13 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [
-      ({ operation }) => {
+      ({ args, operation, req }) => {
+        if (operation === 'login') {
+          // Counted before the password check, so many guesses sent at once can't slip through.
+          for (const [key, max] of limits(req, args.data?.email)) {
+            if (!allow(key, max)) throw new LockedAuth(req.t)
+          }
+        }
         // Admins reset passwords by hand. With no mailer, Payload would print the reset link to the log.
         if (operation === 'forgotPassword') {
           throw new APIError('Ask your admin to reset your password.', 403, null, true)
@@ -116,6 +136,7 @@ export const Users: CollectionConfig = {
     // Runs after the password check, so it never tells a stranger that an account exists.
     beforeLogin: [
       ({ req, user }) => {
+        for (const [key] of limits(req, user.email)) forgive(key) // only failures count
         if (user.disabled) {
           throw new APIError('This account is disabled, ask your admin.', 403, null, true)
         }

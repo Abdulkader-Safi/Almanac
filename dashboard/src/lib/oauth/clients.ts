@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 
 import type { OauthClient } from '@/payload-types'
 
+import { allow, PER_IP } from '../attempts'
 import { fetchPublicJson } from './fetchPublic'
 
 const DAY = 86_400_000
@@ -31,6 +32,10 @@ export function redirectMatches(registered: unknown, asked: string) {
     registered.some((uri) => loopback(new URL(uri)) && portless(uri) === portless(asked))
   )
 }
+
+/** True when every address the app registered is on the user's computer, where any program can claim its name. */
+export const onThisComputer = (registered: unknown) =>
+  Array.isArray(registered) && registered.every((uri) => loopback(new URL(uri)))
 
 /** Control characters and the ones that flip text direction could disguise a name on the sign-in page. */
 const cleanName = (name: unknown) =>
@@ -80,7 +85,11 @@ function isMetadataUrl(id: string) {
 }
 
 /** The client, or null when it is unknown or its document can't be used. Fetches a document once a day. */
-export async function findClient(payload: Payload, id: string): Promise<OauthClient | null> {
+export async function findClient(
+  payload: Payload,
+  id: string,
+  ip = '',
+): Promise<OauthClient | null> {
   const load = async () => {
     const where = { clientId: { equals: id } }
     return (await payload.find({ collection: 'oauth-clients', where, limit: 1 })).docs[0] ?? null
@@ -88,7 +97,7 @@ export async function findClient(payload: Payload, id: string): Promise<OauthCli
   const saved = id ? await load() : null
   if (saved?.registration === 'dcr') return saved
   if (saved?.fetchedAt && Date.now() - Date.parse(saved.fetchedAt) < DAY) return saved
-  if (!isMetadataUrl(id)) return null
+  if (!isMetadataUrl(id) || !allow(`app-document:${ip}`, PER_IP)) return null
 
   let document: unknown
   try {

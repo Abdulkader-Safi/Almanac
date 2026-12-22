@@ -1,12 +1,16 @@
 import config from '@payload-config'
 import { getPayload } from 'payload'
 
+import { allow, ipOf, PER_IP } from '@/lib/attempts'
 import { registerClient } from '@/lib/oauth/clients'
 import { json, preflight, readBody } from '@/lib/oauth/http'
 
 export const OPTIONS = preflight
 
 export async function POST(req: Request) {
+  if (!allow(`register:${ipOf(req.headers)}`, PER_IP)) {
+    return json({ error: 'temporarily_unavailable' }, 429)
+  }
   const text = await readBody(req)
   let body: unknown
   try {

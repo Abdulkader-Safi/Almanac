@@ -13,9 +13,10 @@ import {
 } from 'payload'
 
 import { getAdmin } from '@/lib/admin'
+import { passwordLogin, type Problem } from '@/lib/passwordLogin'
 
 export type SignInState = {
-  problem?: 'wrong' | 'locked' | 'disabled' | 'not-admin'
+  problem?: Problem | 'not-admin'
   email?: string
 }
 
@@ -46,24 +47,11 @@ async function startSession(payload: Payload, token: string) {
 
 export async function signIn(_: SignInState, form: FormData): Promise<SignInState> {
   const payload = await getPayload({ config })
-  const email = text(form, 'email')
-  try {
-    const { token, user } = await payload.login({
-      collection: 'users',
-      data: { email, password: text(form, 'password') },
-    })
-    if (user?.role !== 'admin' || !token) return { problem: 'not-admin', email }
-    await startSession(payload, token)
-  } catch (error) {
-    const name = nameOf(error)
-    if (name === 'LockedAuth') return { problem: 'locked', email }
-    if (name === 'AuthenticationError' || name === 'ValidationError') {
-      return { problem: 'wrong', email }
-    }
-    // The only APIError here comes from the beforeLogin hook on users, after the password was right.
-    if (name === 'APIError') return { problem: 'disabled', email }
-    throw error
-  }
+  const result = await passwordLogin(payload, form)
+  if ('problem' in result) return result
+  const { email, token, user } = result
+  if (user.role !== 'admin' || !token) return { problem: 'not-admin', email }
+  await startSession(payload, token)
   redirect('/admin')
 }
 

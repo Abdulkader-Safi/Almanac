@@ -286,6 +286,117 @@ test('Your account: the only admin stays an admin who can sign in', async ({ pag
   await expect(page.getByText('This is the only admin who can sign in.')).toBeVisible()
 })
 
+test('AI app sign-in: every state, on desktop and phone', async ({ page, browser }) => {
+  const register = async (client_name: string, ...redirect_uris: string[]) => {
+    const res = await page.request.post('/oauth/register', { data: { client_name, redirect_uris } })
+    expect(res.status()).toBe(201)
+    return (await res.json()).client_id as string
+  }
+  const link = (client_id: string, redirect_uri: string, extra = {}) =>
+    `/oauth/authorize?${new URLSearchParams({
+      client_id,
+      redirect_uri,
+      response_type: 'code',
+      code_challenge: 'x'.repeat(43),
+      code_challenge_method: 'S256',
+      resource: 'http://localhost:3100/mcp',
+      state: 'a&b',
+      ...extra,
+    })}`
+  const back = 'https://app.example/cb'
+  const web = await register('Claude', back)
+  const local = await register('Claude Code', 'http://localhost/callback')
+
+  const admin = await (await browser.newContext()).newPage()
+  await signIn(admin, owner.email)
+  await expect(overview(admin)).toBeVisible()
+  const { docs } = await (await admin.request.get('/api/users?limit=100')).json()
+  const { id } = docs.find((user: { email: string }) => user.email === member.email)
+  const setDisabled = async (disabled: boolean) => {
+    const res = await admin.request.patch(`/api/users/${id}`, { data: { disabled } })
+    expect(res.status()).toBe(200)
+  }
+
+  const submit = async (secret: string, email = member.email) => {
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(secret)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+  }
+
+  for (const size of [
+    { width: 1512, height: 944 },
+    { width: 320, height: 640 },
+  ]) {
+    await page.setViewportSize(size)
+    const fits = async () =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width)
+
+    const opened = await page.goto(link(web, back))
+    expect(opened!.headers()['x-frame-options']).toBe('DENY')
+    await expect(
+      page.getByRole('heading', { name: 'Claude wants to read your analytics through Almanac' }),
+    ).toBeVisible()
+    await expect(page.getByText('You go back to app.example after this.')).toBeVisible()
+    await expect(page.getByText('an app on this computer')).toBeHidden()
+    await fits()
+
+    await submit('nope')
+    await expect(page.getByText('Email or password is wrong')).toBeVisible()
+    await expect(page.getByLabel('Email')).toHaveValue(member.email)
+    await fits()
+
+    await setDisabled(true)
+    await submit(password)
+    await expect(page.getByText('This account is disabled, ask your admin')).toBeVisible()
+    await fits()
+    await setDisabled(false)
+
+    for (const extra of [
+      { redirect_uri: 'https://evil.example/cb' },
+      { client_id: 'unknown' },
+      { code_challenge_method: 'plain' },
+      { resource: 'https://other.example/mcp' },
+    ]) {
+      await page.goto(link(web, back, extra))
+      await expect(page.getByRole('heading', { name: 'This sign-in link is broken' })).toBeVisible()
+      await expect(page.getByText('Start again from your AI app.')).toBeVisible()
+      await expect(page.getByLabel('Password')).toHaveCount(0)
+    }
+    await fits()
+  }
+
+  // An app on this computer gets the warning, may use any port, and gets its code there.
+  const port = 'http://localhost:45678/callback'
+  for (const [client, address] of [
+    [web, back],
+    [local, port],
+  ]) {
+    await page.route(`${address}?*`, (route) => route.fulfill({ body: 'back in the app' }))
+    await page.goto(link(client, address))
+    await expect(page.getByText('This sends you to an app on this computer')).toBeVisible({
+      visible: client === local,
+    })
+    await submit(password)
+    await expect(page.getByText('back in the app')).toBeVisible()
+    const url = new URL(page.url())
+    expect(url.origin + url.pathname).toBe(address)
+    expect(url.searchParams.get('code')).toMatch(/^[\w-]{43}$/)
+    expect(url.searchParams.get('state')).toBe('a&b')
+    expect(url.searchParams.get('iss')).toBe('http://localhost:3100')
+  }
+
+  // An email nobody has locks like a real one, so the message gives nothing away.
+  await page.goto(link(web, back))
+  for (let i = 0; i < 10; i++) {
+    const data = { email: 'nobody@example.com', password: 'nope' }
+    expect((await page.request.post('/api/users/login', { data })).status()).toBe(401)
+  }
+  await submit('nope', 'nobody@example.com')
+  await expect(page.getByText('Too many attempts, try again in 15 minutes')).toBeVisible()
+  await expect(page.getByLabel('Password')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeDisabled()
+})
+
 test('ten wrong passwords lock the account', async ({ page }) => {
   for (let i = 0; i < 10; i++) {
     await page.request.post('/api/users/login', { data: { email: owner.email, password: 'nope' } })

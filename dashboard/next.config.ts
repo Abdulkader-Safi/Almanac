@@ -7,6 +7,10 @@ const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
+  // Nobody may put the sign-in page or the dashboard in a frame and trick people into clicking.
+  headers: async () => [
+    { source: '/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
+  ],
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],
