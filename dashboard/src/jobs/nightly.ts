@@ -5,10 +5,23 @@ import { queueNightly } from '../lib/sync/runs'
 
 const cron = () => process.env.ALMANAC_SYNC_CRON || '0 3 * * *'
 
+const zone = () => process.env.ALMANAC_SYNC_TZ || 'Asia/Kuwait'
+
+/** "11:00" and "Kuwait": a moment on the clock of the sync's time zone. */
+export const inSyncZone = (at: Date) => ({
+  time: at.toLocaleTimeString('sv-SE', { timeZone: zone(), timeStyle: 'short' }),
+  place: zone().split('/').at(-1)!.replaceAll('_', ' '),
+})
+
+/** The schedule for people: the time when it is once a day, and the next run for any other. */
+export const nightlyTime = () => {
+  const next = nextNightly()
+  return { next, time: inSyncZone(next).time, daily: /^\d+ \d+ \* \* \*$/.test(cron().trim()) }
+}
+
 /** The next nightly sync after `after`, or after now. Throws when the settings make no sense. */
 export function nextNightly(after = new Date()) {
-  const timezone = process.env.ALMANAC_SYNC_TZ || 'Asia/Kuwait'
-  return new Cron(cron(), { timezone }).nextRun(after)!
+  return new Cron(cron(), { timezone: zone() }).nextRun(after)!
 }
 
 /** Puts every property that is on in line for its last 10 days. The `sync` job does the work. */

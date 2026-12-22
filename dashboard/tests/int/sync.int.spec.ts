@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { nextNightly } from '@/jobs/nightly'
 import { addDays, dateIn, datesFrom, GSC_TIME_ZONE, lastMonth } from '@/lib/dates'
-import { QuotaError } from '@/lib/google/limiter'
+import { QuotaError, quotaReset } from '@/lib/google/limiter'
 import { ga4Report } from '@/lib/planner/ga4'
 import { queueBackfill, queueNightly, queueRun } from '@/lib/sync/runs'
 import { prepareWorker } from '@/lib/sync/start'
@@ -281,6 +281,18 @@ it('the nightly run refetches the last 10 days of every property that is on', as
     ['backfill', 'done'],
     ['nightly', 'done'],
   ])
+})
+
+it("waits for Google's new day when the day's quota is gone", async () => {
+  const { id } = await gscProperty(payload)
+  await start(id)
+  stubGoogle(() => {
+    throw new QuotaError('Used up for today.', quotaReset())
+  })
+  await runDue(payload, DAY)
+  const wait = new Date((await runs())[0].waitUntil!)
+  expect(wait.toLocaleTimeString('sv-SE', { timeZone: GSC_TIME_ZONE })).toBe('00:00:00')
+  expect(wait.getTime() - Date.now()).toBeLessThanOrEqual(25 * 60 * 60_000)
 })
 
 it('a re-sync fetches final dates again', async () => {

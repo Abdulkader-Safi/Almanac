@@ -111,3 +111,7 @@ Findings for M3:
 - GA4 questions about a standard breakdown over several days come from one saved report with all seven metrics (2026-12-22). Sync saves last month's, so "sessions by channel last month" needs no Google call whatever metrics are asked.
 - Almanac stops asking GA4 about a property after 6 server errors in an hour, and sync after 3 (2026-12-22). Google blocks the project after 10. The count is in a new `errors` column of `quota-usage`.
 - A re-sync also reopens saved reports that touch its dates, so the next question about them asks Google again (2026-12-22).
+- `sync-runs` has a column `askedBy` for the admin behind a re-sync or a retry (2026-12-22), because the design says "Asked for by" in the list of runs.
+- "Try again" on a failed property repeats what failed: the backfill, the re-sync, or the days since the last good sync (2026-12-22). Each one gets a `resync` entry in the audit log.
+- When a property's Google quota for the whole day is gone, its sync waits until midnight Pacific Time (2026-12-22). Before, it woke up every hour to find the same answer.
+- GA4 property pages show the kind of Google account under "Read through", where the design shows a role such as Viewer (2026-12-22). Google's list of properties doesn't include the role.

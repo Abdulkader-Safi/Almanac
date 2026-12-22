@@ -5,7 +5,7 @@ import type { Payload } from 'payload'
 import { ToolError } from '@/mcp/tool'
 import type { Ga4Row as Saved } from '@/payload-types'
 
-import { dateIn, isFinal, lastMonth } from '../dates'
+import { dateIn, isFinal, lastMonth, OLDEST_GA4_DATE } from '../dates'
 import { askGa4, askGa4With, type Ga4Asking } from './askGa4'
 import { ensureDates, reasonOf, type Origin } from './ensure'
 import { report } from './reportCache'
@@ -84,7 +84,7 @@ export async function ensureGa4(payload: Payload, need: Ga4Need & { dataset: Ga4
     property,
     dataset,
     timeZone,
-    oldest: '2019-08-01',
+    oldest: OLDEST_GA4_DATE,
     limits: 'Google Analytics 4 started in August 2019',
     fetch: async (auth, { from, to }, onCall) => {
       const rows: Row[] = []

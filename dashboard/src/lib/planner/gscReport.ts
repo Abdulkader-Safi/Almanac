@@ -2,10 +2,10 @@ import type { Payload } from 'payload'
 
 import { ToolError } from '@/mcp/tool'
 
-import { dateIn, GSC_TIME_ZONE, isFinal } from '../dates'
+import { dateIn, GSC_TIME_ZONE, isFinal, oldestGscDate } from '../dates'
 import { askGsc } from './askGsc'
 import { reasonOf, type Origin } from './ensure'
-import { oldestGscDate, type Need } from './gsc'
+import type { Need } from './gsc'
 import type { Filter } from './readGsc'
 import { report } from './reportCache'
 

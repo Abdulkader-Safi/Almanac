@@ -19,7 +19,7 @@ export type PropertyOption = {
 }
 export type Options = Record<Kind, PropertyOption[]>
 
-const kinds = { domain: 'Domain', url_prefix: 'URL prefix', platform: 'Platform' }
+export const kinds = { domain: 'Domain', url_prefix: 'URL prefix', platform: 'Platform' }
 
 const history = (p: GscProperty | Ga4Property) =>
   p.historyFrom && p.historyTo ? `${p.historyFrom} to ${p.historyTo}` : 'None yet'

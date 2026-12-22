@@ -30,6 +30,11 @@ export function monthsBefore(date: string, months: number) {
   return new Date(Date.UTC(y, m - 1 - months, Math.min(d, lastOfMonth))).toISOString().slice(0, 10)
 }
 
+/** The first date Search Console still has: it keeps 16 months. */
+export const oldestGscDate = (today: string) => monthsBefore(today, 16)
+/** Google Analytics 4 started in this month. */
+export const OLDEST_GA4_DATE = '2019-08-01'
+
 /** The whole calendar month before the one `date` is in. */
 export function lastMonth(date: string) {
   const to = addDays(`${date.slice(0, 7)}-01`, -1)

@@ -515,6 +515,77 @@ test('an MCP client connects by itself: register, sign in, ask, refresh, lose ac
   await expect(rows.nth(1)).toContainText('noor@example.com')
 })
 
+test('Properties: every sync state, a re-sync and a retry', async ({ page }) => {
+  const { env } = test.info().config.metadata as { env: Record<string, string> }
+  execFileSync('pnpm', ['payload', 'run', 'tests/e2e/seed.ts'], { env: { ...process.env, ...env } })
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.getByRole('link', { name: 'GSC properties 9' }).click()
+
+  const rows = page.getByRole('row')
+  await expect(rows).toHaveCount(10)
+  await expect(rows.nth(1)).toContainText('Failed')
+  await expect(rows.nth(4)).toContainText('62%')
+  await expect(rows.last()).toContainText('old-portfolio.example')
+  await page.getByRole('button', { name: 'Sync All' }).click()
+  await page.getByRole('menuitemradio', { name: 'Failed' }).click()
+  await expect(rows).toHaveCount(4)
+  await page.getByLabel('Find a property').fill('nothing')
+  await expect(page.getByText('No property matches')).toBeVisible()
+
+  // A backfill shows how far it is.
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'sc-domain:mapleandpine.example' }).click()
+  await expect(page.getByText('9 of 16 months saved')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Re-sync dates' })).toBeHidden()
+
+  // Re-sync: wrong dates are refused in the dialog, right ones end up in the list of runs.
+  await page.getByRole('link', { name: 'GSC properties', exact: true }).click()
+  await page.getByRole('link', { name: 'sc-domain:foldworks.example' }).click()
+  await expect(page.getByText('Took 48 seconds')).toBeVisible()
+  await expect(page.getByText('In use')).toBeVisible()
+  await expect(page.getByText('Fallback')).toBeVisible()
+  await page.getByRole('button', { name: 'Re-sync dates' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Google keeps 16 months')).toBeVisible()
+  const to = await dialog.getByLabel('To').inputValue()
+  await dialog.getByLabel('From').fill('2020-01-01')
+  await expect(dialog.getByRole('alert')).toContainText('Pick days from')
+  await expect(dialog.getByRole('button', { name: 'Re-sync', exact: true })).toBeDisabled()
+  await dialog.getByLabel('From').fill(to)
+  await dialog.getByRole('button', { name: 'Re-sync 1 day' }).click()
+  await expect(page.getByText('Re-sync started')).toBeVisible()
+  await expect(rows.nth(1)).toContainText('Queued')
+  await expect(rows.nth(1)).toContainText(`Asked for by ${owner.name}`)
+
+  // A failure says why. With a broken login it offers that login, otherwise another try.
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'sc-domain:cedarandsalt.example' }).click()
+  await expect(page.getByText("seo@cedarandsalt.example can't sign in to Google.")).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Reconnect' })).toBeVisible()
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'https://journal.foldworks.example/' }).click()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Sync started')).toBeVisible()
+  await expect(rows.nth(1)).toContainText('Queued')
+
+  // Switched off, and a GA4 property that waits for its quota.
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'sc-domain:old-portfolio.example' }).click()
+  await expect(page.getByText('Off. Nothing is fetched.')).toBeVisible()
+  await expect(page.getByText('No sync runs')).toBeVisible()
+  await page.getByRole('switch', { name: 'Sync sc-domain:old-portfolio.example' }).click()
+  await expect(page.getByText('Every night at 03:00')).toBeVisible()
+  await expect(rows.nth(1)).toContainText('Backfill')
+  await page.goto('/admin/ga4')
+  await page.getByRole('link', { name: 'Foldworks' }).click()
+  await expect(page.getByText(/Backfill paused until \d\d:\d\d/)).toBeVisible()
+  await expect(page.getByText('Google tokens today')).toBeVisible()
+  await expect(page.getByText('0 of 14,000 used this hour')).toBeVisible()
+  expect((await page.goto('/admin/gsc/999999'))!.status()).toBe(404)
+  expect((await page.goto('/admin/nonsense'))!.status()).toBe(404)
+})
+
 test('ten wrong passwords lock the account', async ({ page }) => {
   for (let i = 0; i < 10; i++) {
     await page.request.post('/api/users/login', { data: { email: owner.email, password: 'nope' } })

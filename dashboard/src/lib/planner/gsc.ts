@@ -6,7 +6,7 @@ import type { Payload } from 'payload'
 import { saveGscRows, type GscRow } from '@/db/gscRows'
 import { ToolError } from '@/mcp/tool'
 
-import { dateIn, GSC_TIME_ZONE, monthsBefore } from '../dates'
+import { dateIn, GSC_TIME_ZONE, oldestGscDate } from '../dates'
 import { callGoogle } from '../google/limiter'
 import { ensureDates, type Asking, type Origin } from './ensure'
 
@@ -48,9 +48,6 @@ export function mustSupport(searchType: SearchType, dimensions: string[]) {
 
 const PAGE = 25_000 // the most rows Google sends at once
 const DAY_CAP = 50_000 // the most it has for one day and search type
-
-/** The first date Google still has: it keeps 16 months. */
-export const oldestGscDate = (today: string) => monthsBefore(today, 16)
 
 export type Need = {
   property: number

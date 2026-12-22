@@ -28,6 +28,7 @@ export const SyncRuns: CollectionConfig = {
     { name: 'progress', type: 'number', required: true, defaultValue: 0 },
     { name: 'googleCalls', type: 'number', required: true, defaultValue: 0 },
     { name: 'error', type: 'text' },
+    { name: 'askedBy', type: 'relationship', relationTo: 'users' }, // the admin, for a re-sync
     { name: 'attempts', type: 'number', required: true, defaultValue: 0 }, // failures in a row
     { name: 'waitUntil', type: 'date' }, // not before this time: a pause, or the next try
     { name: 'startedAt', type: 'date' },

@@ -2,7 +2,15 @@ import type { Payload, PayloadRequest } from 'payload'
 
 import type { Ga4Property, GscProperty, SyncRun } from '@/payload-types'
 
-import { addDays, dateIn, GSC_TIME_ZONE, monthsBefore, setting } from '../dates'
+import {
+  addDays,
+  dateIn,
+  GSC_TIME_ZONE,
+  monthsBefore,
+  OLDEST_GA4_DATE,
+  oldestGscDate,
+  setting,
+} from '../dates'
 
 export type Property = GscProperty | Ga4Property
 export type Source = SyncRun['source']
@@ -28,6 +36,7 @@ export async function queueRun(
   property: Property,
   kind: SyncRun['kind'],
   { from, to }: { from: string; to: string },
+  askedBy?: number,
 ) {
   const where = { ...activeRuns(property), kind: { equals: kind } }
   const { totalDocs } = await req.payload.count({ collection: 'sync-runs', where, req })
@@ -44,18 +53,64 @@ export async function queueRun(
       progress: 0,
       googleCalls: 0,
       attempts: 0,
+      askedBy,
     },
     depth: 0,
     req,
   })
 }
 
-export function queueBackfill(req: Req, property: Property) {
+export function queueBackfill(req: Req, property: Property, askedBy?: number) {
   const to = dateIn(zoneOf(property))
-  return queueRun(req, property, 'backfill', {
-    from: addDays(monthsBefore(to, backfillMonths()), 1),
-    to,
+  const from = addDays(monthsBefore(to, backfillMonths()), 1)
+  return queueRun(req, property, 'backfill', { from, to }, askedBy)
+}
+
+/** The dates an admin can re-sync: what Google still has. */
+export function resyncLimits(property: Property) {
+  const to = dateIn(zoneOf(property))
+  return { from: 'siteUrl' in property ? oldestGscDate(to) : OLDEST_GA4_DATE, to }
+}
+
+/** Puts the work that failed last in line again. After a longer stop it also covers the days between. */
+export async function retry(req: Req, property: Property, askedBy: number) {
+  if (property.backfillStatus === 'failed') {
+    const run = await queueBackfill(req, property, askedBy)
+    const collection = `${sourceOf(property)}-properties` as const
+    await req.payload.update({
+      collection,
+      id: property.id,
+      data: { backfillStatus: 'queued' },
+      req,
+    })
+    return run
+  }
+  const { docs } = await req.payload.find({
+    collection: 'sync-runs',
+    where: {
+      source: { equals: sourceOf(property) },
+      propertyRef: { equals: property.id },
+      status: { equals: 'failed' },
+    },
+    sort: '-id',
+    limit: 1,
+    depth: 0,
+    req,
   })
+  if (docs[0]?.kind === 'resync') {
+    const { dateStart, dateEnd } = docs[0]
+    return queueRun(req, property, 'resync', { from: dateStart, to: dateEnd }, askedBy)
+  }
+  const limits = resyncLimits(property)
+  const last = dateIn(zoneOf(property), new Date(property.lastSyncAt ?? Date.now()))
+  const from = addDays(last, -9)
+  return queueRun(
+    req,
+    property,
+    'resync',
+    { from: from > limits.from ? from : limits.from, to: limits.to },
+    askedBy,
+  )
 }
 
 /**

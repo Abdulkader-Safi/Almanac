@@ -1,4 +1,5 @@
 import { and, eq, sql } from '@payloadcms/db-postgres/drizzle'
+import { Cron } from 'croner'
 import { setTimeout as sleep } from 'node:timers/promises'
 import type { Payload } from 'payload'
 
@@ -24,7 +25,17 @@ const names = {
 /** Keeps the name `ToolError`, so its message reaches the user. `quota` tells it apart for sync. */
 export class QuotaError extends ToolError {
   readonly quota = true
+  /** `until` is when asking again makes sense, if that is later than the next hour. */
+  constructor(
+    message: string,
+    readonly until?: Date,
+  ) {
+    super(message)
+  }
 }
+
+/** When Google starts counting a day's quota again: midnight Pacific Time. */
+export const quotaReset = () => new Cron('0 0 * * *', { timezone: GSC_TIME_ZONE }).nextRun()!
 
 export type Quota = {
   source: QuotaUsage['source']
@@ -43,9 +54,26 @@ const quotaHour = (now: Date) => ({
 
 /** Google's daily tokens for a standard property. Analytics 360 has ten times as many. */
 export const GA4_TOKENS = 200_000
+/** What one project, so this Almanac, may use of a property in an hour. */
+export const GA4_TOKENS_HOUR = 14_000
 /** What sync may use of them. */
 export const ga4SyncBudget = () =>
   (GA4_TOKENS * setting('ALMANAC_GA4_SYNC_BUDGET_PERCENT', 50)) / 100
+
+/** The GA4 tokens a property used since midnight Pacific Time. */
+export async function tokensUsed(payload: Payload, propertyRef: number) {
+  const t = payload.db.tables.quota_usage
+  const { day, hour } = quotaHour(new Date())
+  const rows = await payload.db.drizzle
+    .select({ hour: t.hour, units: t.units, syncUnits: t.syncUnits })
+    .from(t)
+    .where(and(eq(t.source, 'ga4'), eq(t.propertyRef, propertyRef), eq(t.day, day)))
+  return {
+    today: rows.reduce((sum, row) => sum + Number(row.units), 0),
+    sync: rows.reduce((sum, row) => sum + Number(row.syncUnits), 0),
+    hour: Number(rows.find((row) => row.hour === hour)?.units ?? 0),
+  }
+}
 
 /**
  * Stops before Google does. Google blocks a project for an hour after 10 server errors on one
@@ -67,6 +95,7 @@ async function checkGa4(payload: Payload, { source, propertyRef, sync }: Quota) 
   if (sync && used >= ga4SyncBudget()) {
     throw new QuotaError(
       `Sync used its ${ga4SyncBudget().toLocaleString('en-US')} Google tokens for today. It goes on after midnight Pacific Time.`,
+      quotaReset(),
     )
   }
 }
@@ -127,6 +156,7 @@ async function reserve(payload: Payload, { source, propertyRef, sync }: Quota) {
     if (today >= limits[source].day) {
       throw new QuotaError(
         `Google's daily ${names[source]} for this property is used up, try again after midnight Pacific Time.`,
+        quotaReset(),
       )
     }
     if (thisMinute >= limits[source].minute / (sync ? 2 : 1)) {

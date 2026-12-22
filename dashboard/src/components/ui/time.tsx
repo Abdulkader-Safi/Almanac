@@ -5,10 +5,18 @@ import { useSyncExternalStore } from 'react'
 const never = () => () => {}
 
 /** "2026-12-22 10:00" in the reader's own time zone. The server doesn't know it, so it sends UTC. */
-export function Time({ value, dateOnly }: { value: string; dateOnly?: boolean }) {
+export function Time({
+  value,
+  dateOnly,
+  timeOnly,
+}: {
+  value: string
+  dateOnly?: boolean
+  timeOnly?: boolean
+}) {
   const format = (timeZone?: string) =>
     new Date(value).toLocaleString('sv-SE', {
-      dateStyle: 'short',
+      dateStyle: timeOnly ? undefined : 'short',
       timeStyle: dateOnly ? undefined : 'short',
       timeZone,
     })

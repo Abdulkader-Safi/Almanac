@@ -20,6 +20,7 @@ import { SyncRuns } from './collections/syncRuns'
 import { Users } from './collections/Users'
 import { historyColumns } from './db/columns'
 import { googleEndpoints } from './endpoints/google'
+import { propertyEndpoints } from './endpoints/properties'
 import { checkConnectionsTask } from './jobs/checkConnections'
 import { cleanup } from './jobs/cleanup'
 import { nightly } from './jobs/nightly'
@@ -51,7 +52,7 @@ export default buildConfig({
     QuotaUsage,
     SyncRuns,
   ],
-  endpoints: googleEndpoints,
+  endpoints: [...googleEndpoints, ...propertyEndpoints],
   graphQL: { disable: true },
   i18n: {
     translations: {

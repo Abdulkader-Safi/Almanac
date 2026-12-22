@@ -9,6 +9,9 @@ const permissions: Record<string, string> = {
   siteFullUser: 'Full user',
   siteRestrictedUser: 'Restricted user',
 }
+/** What Google lets a login do with a property, in words. Analytics doesn't say. */
+export const permissionOf = (level?: string | null) =>
+  level ? (permissions[level] ?? level) : 'Not shared by Google'
 const kinds = { domain: 'domain', url_prefix: 'URL prefix', platform: 'platform' }
 
 export type PropertyView = {
@@ -101,9 +104,7 @@ export async function loadConnections(payload: Payload): Promise<ConnectionView[
         {
           ...own,
           id: property.id,
-          permission: mine.permissionLevel
-            ? (permissions[mine.permissionLevel] ?? mine.permissionLevel)
-            : 'Not shared by Google',
+          permission: permissionOf(mine.permissionLevel),
           enabled,
           through,
           working: Boolean(active),

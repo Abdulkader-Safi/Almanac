@@ -174,7 +174,7 @@ async function work(payload: Payload, run: Run, until: number) {
     return
   }
 
-  const error = failed.reason as { status?: number; quota?: boolean }
+  const error = failed.reason as { status?: number; quota?: boolean; until?: Date }
   const reason = reasonOf(error, undefined, run.source)
   payload.logger.warn(`Sync run ${run.id} of ${run.source} ${run.propertyRef} stopped: ${reason}`)
   if (error.quota) {
@@ -182,7 +182,7 @@ async function work(payload: Payload, run: Run, until: number) {
       status: 'paused_quota',
       error: reason,
       attempts: 0,
-      waitUntil: nextHour().toISOString(),
+      waitUntil: (error.until ?? nextHour()).toISOString(),
     })
     return
   }

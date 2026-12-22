@@ -23,7 +23,7 @@ export function Reconnect({
   label = 'Reconnect',
   ...props
 }: {
-  connection: ConnectionView
+  connection: Pick<ConnectionView, 'kind' | 'email'>
   label?: string
   variant?: 'default' | 'outline'
   size?: 'default' | 'sm'

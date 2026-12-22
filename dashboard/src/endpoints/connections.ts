@@ -7,7 +7,7 @@ import { discoverProperties } from '../lib/google/discover'
 import { loginEnded } from '../lib/google/errors'
 import { dataScopes } from '../lib/google/oauth'
 
-const forAdmins =
+export const forAdmins =
   (handler: PayloadHandler): PayloadHandler =>
   (req) =>
     isAdmin({ req }) ? handler(req) : Response.json({ error: 'Admins only.' }, { status: 403 })

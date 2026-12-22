@@ -506,6 +506,7 @@ export interface SyncRun {
   progress: number;
   googleCalls: number;
   error?: string | null;
+  askedBy?: (number | null) | User;
   attempts: number;
   waitUntil?: string | null;
   startedAt?: string | null;
@@ -987,6 +988,7 @@ export interface SyncRunsSelect<T extends boolean = true> {
   progress?: T;
   googleCalls?: T;
   error?: T;
+  askedBy?: T;
   attempts?: T;
   waitUntil?: T;
   startedAt?: T;
