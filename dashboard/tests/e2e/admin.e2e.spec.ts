@@ -5,6 +5,7 @@ import {
   type OAuthClientProvider,
   type OAuthTokens,
 } from '@modelcontextprotocol/client'
+import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -26,6 +27,13 @@ async function signIn(page: Page, email: string, secret = password) {
   await page.getByRole('button', { name: 'Sign in' }).click()
 }
 
+/** WCAG 2.2 AA, as far as a machine can tell. */
+const accessible = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect.soft(violations.map(({ id, nodes }) => [id, ...nodes.map(({ html }) => html)])).toEqual([])
+}
 const overview = (page: Page) => page.getByRole('heading', { name: 'Overview' })
 
 async function expectRefusedEverywhere(page: Page) {
@@ -197,7 +205,7 @@ test('Google connections: every state, the switches and a disconnect', async ({ 
   await expect(page.getByText('3 of 5 on')).toBeVisible()
   await page.reload()
   await expect(page.getByText('3 of 5 on')).toBeVisible()
-  await saves(page.getByRole('button', { name: 'Turn all GSC properties on' }).click())
+  await saves(page.getByRole('button', { name: 'Turn all on: GSC properties' }).click())
   await expect(page.getByText('5 of 5 on')).toBeVisible()
   await page.reload()
   await expect(page.getByText('5 of 5 on')).toBeVisible()
@@ -354,11 +362,13 @@ test('AI app sign-in: every state, on desktop and phone', async ({ page, browser
     await expect(page.getByText('You go back to app.example after this.')).toBeVisible()
     await expect(page.getByText('an app on this computer')).toBeHidden()
     await fits()
+    await accessible(page)
 
     await submit('nope')
     await expect(page.getByText('Email or password is wrong')).toBeVisible()
     await expect(page.getByLabel('Email')).toHaveValue(member.email)
     await fits()
+    await accessible(page)
 
     await setDisabled(true)
     await submit(password)
@@ -378,6 +388,7 @@ test('AI app sign-in: every state, on desktop and phone', async ({ page, browser
       await expect(page.getByLabel('Password')).toHaveCount(0)
     }
     await fits()
+    await accessible(page)
   }
 
   // An app on this computer gets the warning, may use any port, and gets its code there.
@@ -624,6 +635,25 @@ test('Properties: every sync state, a re-sync and a retry', async ({ page }) => 
   await expect(page.getByText('0 of 14,000 used this hour')).toBeVisible()
   expect((await page.goto('/admin/gsc/999999'))!.status()).toBe(404)
   expect((await page.goto('/admin/nonsense'))!.status()).toBe(404)
+})
+
+test('every page passes the accessibility scan', async ({ page }) => {
+  await page.goto('/admin')
+  await accessible(page) // sign-in
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await accessible(page)
+  for (const list of ['connections', 'gsc', 'ga4', 'users', 'audit-log']) {
+    await page.goto(`/admin/${list}`)
+    await accessible(page)
+    // The first entry of each list, which is a page or a drawer.
+    await page.locator('tbody a').first().click()
+    await page.waitForURL(/\/\d+$|entry=/)
+    await expect(page.getByRole('heading').first()).toBeVisible()
+    await accessible(page)
+  }
+  await page.goto('/admin/users/new')
+  await accessible(page)
 })
 
 test('ten wrong passwords lock the account', async ({ page }) => {

@@ -290,7 +290,7 @@ function Runs({ runs, on }: { runs: SyncRun[]; on: boolean }) {
     <Card>
       <CardHeader title="Sync runs" detail={runs.length > 0 && 'Kept 90 days'} />
       {runs.length ? (
-        <Table className="min-w-190">
+        <Table label="Sync runs" className="min-w-190">
           <TableHead>
             <Th className="w-35">Started</Th>
             <Th className="w-19">Kind</Th>

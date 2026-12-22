@@ -7,10 +7,18 @@ import { cn } from '@/lib/utils'
 /**
  * Column widths go on the heads, and one head has none, so it takes the rest. Cells have 8px of
  * padding each side (16px at the table's edges), so a 190px column in Figma is `w-51.5` (206px).
+ * A table with nothing to tab to needs a `label`: then the keyboard can reach it and scroll it.
  */
-export function Table({ className, ...props }: ComponentProps<'table'>) {
+export function Table({
+  className,
+  label,
+  ...props
+}: ComponentProps<'table'> & { label?: string }) {
   return (
-    <div className="relative overflow-x-auto">
+    <div
+      className="relative overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2"
+      {...(label && { role: 'region', 'aria-label': label, tabIndex: 0 })}
+    >
       <table className={cn('w-full table-fixed text-left', className)} {...props} />
     </div>
   )

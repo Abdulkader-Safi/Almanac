@@ -319,7 +319,7 @@ export function Properties({
             <Button
               variant="outline"
               size="sm"
-              aria-label={`Turn all ${title} on`}
+              aria-label={`Turn all on: ${title}`}
               disabled={on === rows.length}
               onClick={() =>
                 change(
