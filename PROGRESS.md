@@ -5,8 +5,9 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | Milestone | Status |
 | --- | --- |
 | M0 de-risk | done (2026-12-22) |
-| M1 foundation | built, waiting for a green CI run on GitHub |
-| M2 to M7 | not started |
+| M1 foundation | done (2026-12-22) |
+| M2 Google connections | in progress |
+| M3 to M7 | not started |
 
 ## M0 results
 
