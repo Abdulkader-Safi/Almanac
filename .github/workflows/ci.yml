@@ -45,4 +45,5 @@ jobs:
       - run: pnpm lint --max-warnings 0
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
-      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e # builds the app first

@@ -131,6 +131,7 @@
   --text-small--line-height: 1rem;
 
   --shadow-popover: var(--popover-shadow);
+  --shadow-card: 0 1px 2px #0a21210f;
 
   --radius-sm: 4px;
   --radius-md: 6px;

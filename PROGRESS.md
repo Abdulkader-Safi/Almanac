@@ -67,3 +67,5 @@ Findings for M3:
 - Only the app container runs migrations. The spec says app and worker both do, but two at once can race, so the worker waits until the app is healthy.
 - The daily cleanup job is in from M1, because Payload's worker crashes when no job is defined. It deletes expired sign-in sessions for now.
 - Payload's password reset by email is off. The spec has no email, and without a mailer Payload prints the reset link to the log.
+- Payload's stock admin pages are gone; its REST API stays, for admins only. A dashboard session lasts 7 days. Every request re-reads the user row, so disabling an admin still takes effect at once.
+- Ten wrong passwords lock an account for 15 minutes. The spec sets that limit for MCP sign-in, and the dashboard shares the same accounts, so both use it.

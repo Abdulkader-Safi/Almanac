@@ -4,8 +4,13 @@ import { isAdmin } from '../access/isAdmin'
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  admin: { useAsTitle: 'email', defaultColumns: ['email', 'name', 'role', 'disabled'] },
-  auth: true,
+  auth: {
+    // Every request re-reads the user row, so a long session still ends when the admin is disabled.
+    tokenExpiration: 7 * 24 * 60 * 60,
+    maxLoginAttempts: 10,
+    lockTime: 15 * 60 * 1000,
+    cookies: { sameSite: 'Lax', secure: process.env.ALMANAC_PUBLIC_URL?.startsWith('https://') },
+  },
   access: {
     admin: isAdmin,
     create: isAdmin,

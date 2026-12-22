@@ -34,17 +34,16 @@ pnpm build
 pnpm lint
 pnpm exec tsc --noEmit      # typecheck
 pnpm test                   # Vitest on real Postgres; wipes the database in DATABASE_URL with "_test" added to its name
-pnpm test:e2e               # Playwright, starts the dev server itself
+pnpm test:e2e               # Playwright on a fresh production build, port 3100, own database ("_e2e_test"), safe next to pnpm dev
 pnpm exec vitest run tests/int/users.int.spec.ts -t "keeps users out"   # one test
 pnpm generate:types         # after changing a collection
-pnpm generate:importmap     # after adding a custom admin component
 pnpm payload migrate:create # after any schema change; commit the result
 docker compose up -d --build   # the real thing: app, worker, postgres
 ```
 
 ## Design
 
-The dashboard at `/admin` is our own set of pages in shadcn/ui on top of Payload's auth and data, not Payload's stock admin. Screens come from Figma; each card lists its node IDs. Page content is at most 1600px wide, not counting the sidebar. Use the theme variables, never a raw colour. Wording follows the brand page: "property" not "website", "AI app" not "client", "Reconnect" not "Re-authenticate".
+The dashboard at `/admin` is our own set of pages in shadcn/ui on top of Payload's auth and data, not Payload's stock admin. Screens come from Figma; each card lists its node IDs. Page content is at most 1600px wide, not counting the sidebar. Use the theme variables, never a raw colour. Every admin page and server action starts with `requireAdmin()`; the layout alone is not a guard. Compare Payload errors by `error.name`, because `instanceof` fails in the production build. Wording follows the brand page: "property" not "website", "AI app" not "client", "Reconnect" not "Re-authenticate".
 
 ## Architecture
 

@@ -12,7 +12,7 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 export default buildConfig({
   admin: {
     user: Users.slug,
-    importMap: { baseDir: dirname },
+    importMap: { autoGenerate: false }, // the dashboard is our own pages, not Payload's admin
   },
   collections: [Users],
   graphQL: { disable: true },

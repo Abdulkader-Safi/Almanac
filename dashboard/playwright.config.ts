@@ -1,41 +1,28 @@
+import 'dotenv/config'
 import { defineConfig, devices } from '@playwright/test'
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-import 'dotenv/config'
+// The tests need an empty database, so they get their own, and a production server on a free port
+// next to `pnpm dev`.
+const port = 3100
+const url = new URL(process.env.DATABASE_URL ?? 'postgres://almanac:almanac@127.0.0.1:5440/almanac')
+url.pathname += '_e2e_test'
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
 export default defineConfig({
   testDir: './tests/e2e',
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
-  },
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
-    },
-  ],
+  reporter: 'list',
+  timeout: 15_000,
+  use: { baseURL: `http://localhost:${port}`, actionTimeout: 5_000, trace: 'retain-on-failure' },
+  projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
   webServer: {
-    command: 'pnpm dev',
-    reuseExistingServer: true,
-    url: 'http://localhost:3000',
+    command: `pnpm payload migrate:fresh --force-accept-warning && pnpm build && pnpm start -p ${port}`,
+    env: {
+      DATABASE_URL: url.href,
+      PAYLOAD_SECRET: process.env.PAYLOAD_SECRET ?? 'test-secret',
+      ALMANAC_PUBLIC_URL: `http://localhost:${port}`,
+    },
+    url: `http://localhost:${port}/api/users/init`,
+    timeout: 180_000,
+    reuseExistingServer: false,
   },
 })

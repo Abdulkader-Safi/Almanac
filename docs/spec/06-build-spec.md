@@ -289,8 +289,8 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 
 ### POC (M0 to M4): GSC answers from history in Claude, scoped per user
 
-- [ ] **FR-AUTH-01** `/admin` requires an admin sign-in; a user-role account can't get in.
-- [ ] **FR-AUTH-02** An empty database offers "create first admin", and only then.
+- [x] **FR-AUTH-01** `/admin` requires an admin sign-in; a user-role account can't get in.
+- [x] **FR-AUTH-02** An empty database offers "create first admin", and only then.
 - [ ] **FR-GOOG-01** An admin connects a Google account from the dashboard with read-only GSC and Analytics access.
 - [ ] **FR-GOOG-02** Two Google accounts can be connected at once.
 - [ ] **FR-GOOG-04** After connecting, every GSC and GA4 property the account can read is listed with its permission level.

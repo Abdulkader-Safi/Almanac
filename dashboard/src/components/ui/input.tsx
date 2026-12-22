@@ -8,8 +8,8 @@ type FieldProps = {
   /** For a search box, where the icon and placeholder already say it. Screen readers still get it. */
   hideLabel?: boolean
   hint?: ReactNode
-  /** Replaces the hint and turns the field red. */
-  error?: string
+  /** Turns the field red. Text replaces the hint; `true` is for when an alert already says it. */
+  error?: string | boolean
   icon?: ReactNode
 }
 
@@ -23,6 +23,7 @@ function Field({
   className,
   children,
 }: FieldProps & { id: string; className?: string; children: ReactNode }) {
+  const note = error !== true && error
   return (
     <div className={cn('flex w-full flex-col gap-1.5', className)}>
       <label htmlFor={id} className={hideLabel ? 'sr-only' : 'font-medium'}>
@@ -39,12 +40,12 @@ function Field({
         {icon}
         {children}
       </div>
-      {(error || hint) && (
+      {(note || hint) && (
         <p
           id={`${id}-note`}
-          className={cn('text-small', error ? 'text-destructive' : 'text-muted-foreground')}
+          className={cn('text-small', note ? 'text-destructive' : 'text-muted-foreground')}
         >
-          {error || hint}
+          {note || hint}
         </p>
       )}
     </div>
@@ -59,7 +60,7 @@ function useField({ hint, error }: FieldProps) {
   return {
     id,
     'aria-invalid': error ? true : undefined,
-    'aria-describedby': error || hint ? `${id}-note` : undefined,
+    'aria-describedby': (error && error !== true) || hint ? `${id}-note` : undefined,
   }
 }
 
