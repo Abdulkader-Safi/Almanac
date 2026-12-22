@@ -1,0 +1,23 @@
+{
+  "accountSummaries": [
+    {
+      "name": "accountSummaries/100",
+      "account": "accounts/100",
+      "displayName": "Example",
+      "propertySummaries": [
+        {
+          "property": "properties/1001",
+          "displayName": "Site",
+          "propertyType": "PROPERTY_TYPE_ORDINARY",
+          "parent": "accounts/100"
+        },
+        {
+          "property": "properties/1002",
+          "displayName": "Shop",
+          "propertyType": "PROPERTY_TYPE_ORDINARY",
+          "parent": "accounts/100"
+        }
+      ]
+    }
+  ]
+}

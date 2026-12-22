@@ -3,7 +3,15 @@ import type { CollectionConfig, Field } from 'payload'
 import { isAdmin } from '../access/isAdmin'
 
 const never = () => false
-const access = { read: isAdmin, create: never, update: never, delete: never }
+const access = { read: isAdmin, create: never, update: isAdmin, delete: never }
+
+/** Over REST an admin can only switch a property on or off. Discovery and sync write the rest. */
+const readOnly = (fields: Field[]) =>
+  fields.map((field) =>
+    'name' in field && field.name !== 'enabled'
+      ? ({ ...field, access: { create: never, update: never } } as Field)
+      : field,
+  )
 
 const shared: Field[] = [
   { name: 'enabled', type: 'checkbox', required: true, defaultValue: false, index: true },
@@ -36,7 +44,7 @@ const shared: Field[] = [
 export const GscProperties: CollectionConfig = {
   slug: 'gsc-properties',
   access,
-  fields: [
+  fields: readOnly([
     { name: 'siteUrl', type: 'text', required: true, unique: true },
     {
       name: 'propertyType',
@@ -45,18 +53,18 @@ export const GscProperties: CollectionConfig = {
       options: ['domain', 'url_prefix', 'platform'],
     },
     ...shared,
-  ],
+  ]),
 }
 
 export const Ga4Properties: CollectionConfig = {
   slug: 'ga4-properties',
   access,
-  fields: [
+  fields: readOnly([
     { name: 'propertyId', type: 'text', required: true, unique: true }, // properties/123456789
     { name: 'displayName', type: 'text', required: true },
     { name: 'accountName', type: 'text' },
     { name: 'timeZone', type: 'text' },
     { name: 'currencyCode', type: 'text' },
     ...shared,
-  ],
+  ]),
 }

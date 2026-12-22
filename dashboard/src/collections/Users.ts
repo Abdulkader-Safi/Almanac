@@ -1,7 +1,7 @@
-import { sql } from '@payloadcms/db-postgres'
 import { APIError, Forbidden, type CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { lock } from '../lib/lock'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -34,10 +34,7 @@ export const Users: CollectionConfig = {
         if (operation !== 'create') return data
         // Payload checks for an empty table before it writes, so two first-admin forms sent at the
         // same moment would both pass. The lock makes the second wait and then see the first.
-        const { db } = req.payload.db.sessions![(await req.transactionID)!]
-        await (db as typeof req.payload.db.drizzle).execute(
-          sql`select pg_advisory_xact_lock(hashtext('almanac:create-user'))`,
-        )
+        await lock(req, 'create-user')
         const { totalDocs } = await req.payload.count({ collection: 'users', req })
         if (totalDocs === 0) return { ...data, role: 'admin', disabled: false }
         // Holds for the Local API too: code that adds a user passes the admin as `user`.

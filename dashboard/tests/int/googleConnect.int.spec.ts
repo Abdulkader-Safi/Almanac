@@ -35,6 +35,8 @@ function google(email: string, refreshToken: string, scopes = dataScopes) {
     scopes: ['openid', ...scopes],
     expiry_date: 0,
   })
+  // Reads no properties. discover.int.spec.ts covers that part.
+  vi.spyOn(OAuth2Client.prototype, 'request').mockResolvedValue({ data: {} } as never)
 }
 
 async function start(admin: string) {

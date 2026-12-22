@@ -72,3 +72,4 @@ Findings for M3:
 - Ten wrong passwords lock an account for 15 minutes. The spec sets that limit for MCP sign-in, and the dashboard shares the same accounts, so both use it.
 - Creating a user takes a database lock, and after the first user only an admin can create more. Payload's own check let two first-admin forms sent at the same moment both make an admin.
 - The first admin can come from `.env` (2026-12-22, asked for by Safi). Almanac creates it on first start, so a stranger can't claim a fresh install. With the lines empty, the first-admin page still shows.
+- GA4 properties show no permission level (2026-12-22). FR-GOOG-04 asks for one, but Google's API only gives roles to apps that can manage users, and Almanac stays read-only. GSC levels are saved. Unverified GSC sites are left out, since Google never returns their data.

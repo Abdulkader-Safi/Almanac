@@ -1,6 +1,6 @@
 ---
 id: "google-oauth-connect-and-callback-2026-12-22"
-status: "review"
+status: "done"
 priority: "high"
 assignee: "claude"
 dueDate: null
@@ -23,5 +23,4 @@ order: 12
 
 Tests cover two accounts, reconnecting one, a wrong state, refused consent, and a permission left unticked. Besides the two read-only scopes, Almanac asks for `openid` and `email`, which give the connection its name.
 
-> [!warning] Needs Safi
-> Sign in with a real Google account at `/api/google/connect` on the dev server. The Google connections count in the sidebar should go up by one.
+Safi connected a real account on 2026-12-22 and its saved token reads Search Console.

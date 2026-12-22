@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { parseCookies, type Endpoint } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { discoverProperties } from '../lib/google/discover'
 import { consentUrl, dataScopes, oauthClient } from '../lib/google/oauth'
 import { publicUrl } from '../lib/publicUrl'
 import { encrypt } from '../lib/secrets'
@@ -84,8 +85,10 @@ const callback: Endpoint = {
         limit: 1,
         req,
       })
-      if (docs[0]) await req.payload.update({ collection, id: docs[0].id, data, req })
-      else await req.payload.create({ collection, data: { ...data, addedBy: req.user!.id }, req })
+      const { id } = docs[0]
+        ? await req.payload.update({ collection, id: docs[0].id, data, req })
+        : await req.payload.create({ collection, data: { ...data, addedBy: req.user!.id }, req })
+      await discoverProperties(req.payload, id)
       return done(`connected=${encodeURIComponent(email)}`)
     } catch (err) {
       // The message only: the full error object holds the client secret and the code.

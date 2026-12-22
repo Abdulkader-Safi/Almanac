@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
+import { refreshProperties } from '../endpoints/connections'
 
 const never = () => false
 
@@ -8,6 +9,7 @@ const never = () => false
 export const GoogleConnections: CollectionConfig = {
   slug: 'google-connections',
   access: { read: isAdmin, create: never, update: never, delete: never },
+  endpoints: [refreshProperties],
   fields: [
     { name: 'kind', type: 'select', required: true, options: ['oauth', 'service_account'] },
     { name: 'email', type: 'text', required: true, unique: true },
