@@ -21,13 +21,30 @@ Measured on a MacBook with Postgres 17 in Docker, 2,000 rows per batch through `
 
 Findings for M4:
 
+- Payload's dev-mode schema push rewrites indexes on start. The app should run with `push: false` and migrations only.
 - Payload creates `date` fields as `timestamptz` and `number` fields as `numeric`. The `afterSchemaInit` hook with `extendTable` turns them into plain `date`, `integer` and `double precision`, as stage 5 asks.
-- The unique index in the spec fails on long URLs. Postgres refuses index entries over 2,704 bytes, and a 3 KB page URL stopped the insert. Hashing the four text columns inside the index (`md5(query, page, country, device)`) fixes it: same columns, same uniqueness, long URLs work.
+- The unique index in the spec fails on long URLs. Postgres refuses index entries over 2,704 bytes, and a 3 KB page URL stopped the insert. A generated column fixes it: `row_key` is the md5 of query, page, country and device, and the unique index becomes (property, searchType, dataset, date, row_key). Same uniqueness, long URLs work, and Drizzle can upsert on it. Indexes shrink from 326 MB to 168 MB and the 28-day query drops to about 15 ms.
+
+### M0-B Search Console backfill: pass (2026-12-22)
+
+One real domain property, 16 calendar months, all six search types and datasets, four requests at a time, saved to Postgres as it went.
+
+- 83 seconds, 501 calls, no quota errors, no retries. No need for the `query_page` fallback.
+- A month-sized request returns exactly the rows that 31 one-day requests return (11,977 on the busiest month tested). Paging at 5,000 gives the same set, with no duplicates. No request reached 25,000 rows, so a much bigger site is still untested.
+- Longest query plus page: 1,629 bytes. That fits the plain index, though not by much.
+
+Google refuses these pairs, so sync skips them: `discover` with query, device or query_page, and `googleNews` with query or query_page.
+
+Findings for M4 and M6:
+
+- The `total` dataset returns a row for every day, zeros included. Other datasets leave empty days out, which is what `coverage` is for.
+- Page rows add up to slightly more impressions than the total, and query rows to far fewer. Totals must come from `total`, as principle 4 says.
 
 ## Decisions
 
+- The dashboard follows Safi's Figma design (2026-12-22): our own pages at `/admin` built with shadcn/ui and Tailwind, in place of Payload's stock admin screens. Payload still provides auth, data, jobs and REST. This adds Tailwind and shadcn to the stack in section 2, and an Overview page to section 7.
 - pnpm 12 is allowed in `engines`. The template stopped at 11 and the spec names no version.
 
 ## Open questions
 
-- Unique key on `gsc-rows` (and `ga4-rows`, whose `value` can be a long landing page): use the hashed index above in place of the plain one in section 5? Needed before M4.
+- Unique key on `gsc-rows` (and `ga4-rows`, whose `value` can be a long landing page): use the `row_key` column above in place of the plain key in section 5? Needed before M4.
