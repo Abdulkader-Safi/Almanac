@@ -58,7 +58,7 @@ export const connectionEndpoints: Endpoint[] = [
     path: '/:id/disconnect',
     method: 'post',
     handler: forAdmins(async (req) => {
-      await disconnect(req.payload, Number(req.routeParams?.id))
+      await disconnect(req.payload, Number(req.routeParams?.id), req.user!.id)
       return Response.json({ ok: true })
     }),
   },

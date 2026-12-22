@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
 
 const password = 'correct horse'
 const owner = { name: 'Owner', email: 'owner@example.com' }
@@ -114,6 +115,89 @@ test('the account menu signs out and ends the session', async ({ page, context }
 
   await context.addCookies(cookies) // a copied cookie is no use after sign-out
   await expectRefusedEverywhere(page)
+})
+
+test('Google connections: empty, cancelled, and a file that is not a key', async ({ page }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.goto('/admin/connections?error=cancelled')
+  await expect(page.getByText('The Google page was closed or declined')).toBeVisible()
+  await expect(page.getByText('No Google accounts connected')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add service account' }).click()
+  const dialog = page.getByRole('dialog')
+  const add = dialog.getByRole('button', { name: 'Add service account' })
+  const choose = (name: string, content: object) =>
+    dialog.locator('input[type=file]').setInputFiles({
+      name,
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(content)),
+    })
+  await choose('client_secret.json', { web: {} })
+  await expect(dialog.getByText('This is an OAuth client file')).toBeVisible()
+  await expect(add).toBeDisabled()
+  const email = 'reader@project.iam.gserviceaccount.com'
+  await choose('key.json', { type: 'service_account', client_email: email })
+  await expect(dialog.getByText(email)).toBeVisible()
+  await add.click() // it has no private key, so the server refuses it
+  await expect(dialog.getByText("This isn't a service account key")).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+})
+
+test('Google connections: every state, the switches and a disconnect', async ({ page }) => {
+  const { env } = test.info().config.metadata as { env: Record<string, string> }
+  execFileSync('pnpm', ['payload', 'run', 'tests/e2e/seed.ts'], { env: { ...process.env, ...env } })
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.getByRole('link', { name: 'Google connections 4' }).click()
+
+  const broken = page.getByText(/Its 4 enabled properties answer from history and don't sync/)
+  await expect(broken).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Reconnect' })).toHaveAttribute(
+    'href',
+    '/api/google/connect?email=seo%40cedarandsalt.example',
+  )
+  await expect(page.getByText('Search Console only')).toBeVisible()
+
+  await page.getByRole('link', { name: 'seo@cedarandsalt.example' }).click()
+  await expect(page.getByText('Google ended this login on')).toBeVisible()
+  await expect(page.getByText('No working connection')).toHaveCount(4)
+
+  await page.getByRole('link', { name: 'Google connections', exact: true }).click()
+  await page.getByRole('link', { name: 'team@foldworks.example' }).click()
+  await expect(page.getByText("Google didn't give access")).toBeVisible()
+
+  await page.goto('/admin/connections')
+  await page.getByRole('link', { name: 'anna@mapleandpine.example' }).click()
+  await expect(page.getByText('4 of 5 on')).toBeVisible()
+  await expect(page.getByText('This connection, 1 fallback')).toHaveCount(1)
+  // The screen changes first and saves after, so wait for the save before reloading.
+  const saves = async (click: Promise<void>) => {
+    const save = page.waitForResponse((res) => res.request().method() === 'PATCH')
+    await click
+    expect((await save).status()).toBe(200)
+  }
+  await saves(page.getByRole('switch', { name: 'sc-domain:pine-studio.example' }).click())
+  await expect(page.getByText('3 of 5 on')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('3 of 5 on')).toBeVisible()
+  await saves(page.getByRole('button', { name: 'Turn all GSC properties on' }).click())
+  await expect(page.getByText('5 of 5 on')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('5 of 5 on')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Disconnect' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('7 properties will stop syncing')).toBeVisible()
+  await expect(
+    dialog.getByText('sc-domain:foldworks.example switches to team@foldworks.example.'),
+  ).toBeVisible()
+  await dialog.getByRole('button', { name: 'Disconnect' }).click()
+  await expect(page.getByText('7 no longer sync. 1 moved to another connection.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Connect again' })).toBeVisible()
+  await expect(page.getByText('Disconnected by')).toBeVisible()
+  await expect(page.getByText('Owner, 2')).toHaveCount(1)
 })
 
 test('ten wrong passwords lock the account', async ({ page }) => {

@@ -176,6 +176,9 @@ export interface GoogleConnection {
   status: 'connected' | 'needs_attention' | 'disconnected';
   lastError?: string | null;
   lastCheckedAt?: string | null;
+  lastWorkedAt?: string | null;
+  disconnectedAt?: string | null;
+  disconnectedBy?: (number | null) | User;
   addedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -452,6 +455,9 @@ export interface GoogleConnectionsSelect<T extends boolean = true> {
   status?: T;
   lastError?: T;
   lastCheckedAt?: T;
+  lastWorkedAt?: T;
+  disconnectedAt?: T;
+  disconnectedBy?: T;
   addedBy?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -20,13 +20,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toast && (
           <Radix.Root
             key={toast.id}
-            className="flex items-center gap-2.5 rounded-lg border bg-card px-3.5 py-2.5 shadow-popover data-[state=closed]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
+            className="pointer-events-auto flex items-center gap-2.5 rounded-lg border bg-card px-3.5 py-2.5 shadow-popover data-[state=closed]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2"
           >
             <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
             <Radix.Title className="font-medium">{toast.message}</Radix.Title>
           </Radix.Root>
         )}
-        <Radix.Viewport className="fixed right-0 bottom-0 z-50 m-6 max-w-[calc(100vw-3rem)]" />
+        <Radix.Viewport className="pointer-events-none fixed right-0 bottom-0 left-58 z-50 flex justify-center p-6" />
       </Radix.Provider>
     </ToastContext>
   )

@@ -4,7 +4,7 @@ import { OAuth2Client } from 'google-auth-library'
 import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
-import { dataScopes } from '@/lib/google/oauth'
+import { dataScopes, readsFrom } from '@/lib/google/oauth'
 import { decrypt } from '@/lib/secrets'
 
 let payload: Payload
@@ -111,7 +111,7 @@ it('is for admins only', async () => {
 
 it('connects two accounts, and connecting one again updates its row', async () => {
   google('One@example.com', 'refresh-1')
-  expect((await connect(admin)).search).toBe('?connected=one%40example.com')
+  expect((await connect(admin)).href).toMatch(/\/admin\/connections\/\d+\?connected=0$/)
   google('two@example.com', 'refresh-2')
   await connect(admin)
   google('one@example.com', 'refresh-3')
@@ -124,7 +124,7 @@ it('connects two accounts, and connecting one again updates its row', async () =
   ])
 })
 
-it('saves nothing when the state is wrong, consent is refused or a permission is unticked', async () => {
+it('saves nothing when the state is wrong, consent is refused or nothing is ticked', async () => {
   google('g@example.com', 'refresh')
   const { state, cookie } = await start(admin)
   const results = [
@@ -132,7 +132,7 @@ it('saves nothing when the state is wrong, consent is refused or a permission is
     await get(`google/callback?code=c&state=${state}`, admin), // another browser, no state cookie
     await get(`google/callback?error=access_denied&state=${state}`, cookie),
   ]
-  google('g@example.com', 'refresh', [dataScopes[0]])
+  google('g@example.com', 'refresh', [])
   results.push(await get(`google/callback?code=c&state=${state}`, cookie))
   expect(results.map((res) => to(res).search)).toEqual([
     '?error=expired',
@@ -141,4 +141,14 @@ it('saves nothing when the state is wrong, consent is refused or a permission is
     '?error=scopes',
   ])
   expect(await connections()).toEqual([])
+})
+
+it('connects with one permission, and a reconnect suggests the same account', async () => {
+  google('g@example.com', 'refresh', [dataScopes[0]])
+  await connect(admin)
+  const [saved] = await connections()
+  expect(saved.status).toBe('connected')
+  expect(readsFrom(saved.scopes!)).toEqual({ gsc: true, ga4: false })
+  const again = to(await get('google/connect?email=g@example.com', admin))
+  expect(again.searchParams.get('login_hint')).toBe('g@example.com')
 })

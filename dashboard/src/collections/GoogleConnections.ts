@@ -28,6 +28,9 @@ export const GoogleConnections: CollectionConfig = {
     },
     { name: 'lastError', type: 'text' },
     { name: 'lastCheckedAt', type: 'date' },
+    { name: 'lastWorkedAt', type: 'date' },
+    { name: 'disconnectedAt', type: 'date' },
+    { name: 'disconnectedBy', type: 'relationship', relationTo: 'users' },
     { name: 'addedBy', type: 'relationship', relationTo: 'users' },
   ],
 }

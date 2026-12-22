@@ -4,7 +4,7 @@ import { parseCookies, type Endpoint } from 'payload'
 import { isAdmin } from '../access/isAdmin'
 import { saveConnection } from '../lib/google/connections'
 import { discoverProperties } from '../lib/google/discover'
-import { consentUrl, dataScopes, oauthClient } from '../lib/google/oauth'
+import { consentUrl, oauthClient, readsFrom } from '../lib/google/oauth'
 import { publicUrl } from '../lib/publicUrl'
 
 const stateCookie = 'almanac-google-state'
@@ -26,7 +26,7 @@ function redirect(path: string, state?: { value: string; maxAge: number }) {
 const same = (a: string, b: string) =>
   a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b))
 
-/** Sends an admin to Google's consent page. */
+/** Sends an admin to Google's consent page. `?email=` suggests the account to reconnect. */
 const connect: Endpoint = {
   path: '/google/connect',
   method: 'get',
@@ -34,9 +34,10 @@ const connect: Endpoint = {
     if (!isAdmin({ req })) return redirect('/admin/sign-in')
     const client = oauthClient()
     if (!client) return redirect('/admin/connections?error=setup')
+    const email = typeof req.query.email === 'string' ? req.query.email : undefined
     const state = randomBytes(32).toString('hex')
     const response = redirect('/', { value: state, maxAge: 600 })
-    response.headers.set('location', consentUrl(client, state))
+    response.headers.set('location', consentUrl(client, state, email))
     return response
   },
 }
@@ -47,9 +48,8 @@ const callback: Endpoint = {
   method: 'get',
   handler: async (req) => {
     if (!isAdmin({ req })) return redirect('/admin/sign-in')
-    const done = (query: string) =>
-      redirect(`/admin/connections?${query}`, { value: '', maxAge: 0 })
-    const fail = (error: ConnectError) => done(`error=${error}`)
+    const done = (path: string) => redirect(`/admin/connections${path}`, { value: '', maxAge: 0 })
+    const fail = (error: ConnectError) => done(`?error=${error}`)
 
     const client = oauthClient()
     if (!client) return fail('setup')
@@ -64,18 +64,19 @@ const callback: Endpoint = {
       const { tokens } = await client.getToken(code)
       if (!tokens.access_token || !tokens.refresh_token) return fail('failed')
       const info = await client.getTokenInfo(tokens.access_token)
-      // Google lets people untick single permissions.
-      if (!dataScopes.every((scope) => info.scopes.includes(scope))) return fail('scopes')
+      const scopes = info.scopes.join(' ')
+      const reads = readsFrom(scopes)
+      if (!reads.gsc && !reads.ga4) return fail('scopes')
       if (!info.email) return fail('failed')
 
       const email = info.email.toLowerCase()
       const id = await saveConnection(
         req.payload,
-        { kind: 'oauth', email, secret: tokens.refresh_token, scopes: info.scopes.join(' ') },
+        { kind: 'oauth', email, secret: tokens.refresh_token, scopes },
         req.user!.id,
       )
-      await discoverProperties(req.payload, id)
-      return done(`connected=${encodeURIComponent(email)}`)
+      const { found } = await discoverProperties(req.payload, id)
+      return done(`/${id}?connected=${found}`)
     } catch (err) {
       // The message only: the full error object holds the client secret and the code.
       const reason = err instanceof Error ? err.message : 'unknown error'

@@ -66,12 +66,16 @@ export async function saveConnection(
   addedBy: number,
 ) {
   return exclusively(payload, async (req) => {
+    const now = new Date().toISOString()
     const data = {
       ...login,
       secret: encrypt(login.secret),
       status: 'connected' as const,
       lastError: null,
-      lastCheckedAt: new Date().toISOString(),
+      lastCheckedAt: now,
+      lastWorkedAt: now,
+      disconnectedAt: null,
+      disconnectedBy: null,
     }
     const where = { email: { equals: login.email } }
     const { docs } = await payload.find({ collection, where, limit: 1, req })
@@ -82,31 +86,26 @@ export async function saveConnection(
   })
 }
 
-/** Deletes the saved login. The properties and their history stay. */
-export async function disconnect(payload: Payload, id: number) {
+/**
+ * Deletes the saved login. Properties, their history and the record that this account read them stay:
+ * only a connected account is ever used, see assignConnections.
+ */
+export async function disconnect(payload: Payload, id: number, userId: number) {
   await exclusively(payload, async (req) => {
-    const data = { secret: null, status: 'disconnected' as const, lastError: null }
-    await payload.update({ collection, id, data, req })
-    for (const slug of propertyCollections) {
-      const where = { 'access.connection': { equals: id } }
-      const { docs } = await payload.find({
-        collection: slug,
-        where,
-        depth: 0,
-        pagination: false,
-        req,
-      })
-      for (const doc of docs) {
-        const access = doc.access!.filter((entry) => entry.connection !== id)
-        await payload.update({ collection: slug, id: doc.id, data: { access }, req })
-      }
+    const data = {
+      secret: null,
+      status: 'disconnected' as const,
+      lastError: null,
+      disconnectedAt: new Date().toISOString(),
+      disconnectedBy: userId,
     }
+    await payload.update({ collection, id, data, req })
     await assignConnections(req)
   })
 }
 
 /** Asks Google for a new access token, and saves what that says about the login. */
-async function checkConnection(payload: Payload, connection: GoogleConnection) {
+export async function checkConnection(payload: Payload, connection: GoogleConnection) {
   let problem: string | null = null
   let auth
   try {
@@ -129,6 +128,7 @@ async function checkConnection(payload: Payload, connection: GoogleConnection) {
   await exclusively(payload, async (req) => {
     const now = await payload.findByID({ collection, id: connection.id, depth: 0, req })
     if (now.secret !== connection.secret) return // reconnected or disconnected meanwhile
+    const checkedAt = new Date().toISOString()
     const recovered = !problem && now.status === 'needs_attention'
     await payload.update({
       collection,
@@ -137,7 +137,8 @@ async function checkConnection(payload: Payload, connection: GoogleConnection) {
         status: problem ? 'needs_attention' : 'connected',
         // A healthy login keeps its other notice, such as an API that is turned off.
         ...((problem || recovered) && { lastError: problem }),
-        lastCheckedAt: new Date().toISOString(),
+        lastCheckedAt: checkedAt,
+        ...(!problem && { lastWorkedAt: checkedAt }),
       },
       req,
     })

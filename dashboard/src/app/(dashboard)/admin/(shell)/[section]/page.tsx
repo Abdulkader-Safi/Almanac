@@ -9,7 +9,6 @@ import { requireAdmin } from '@/lib/admin'
 // ponytail: stands in for pages later milestones add. Each real page takes its own folder and its
 // line here goes; delete this file with the last one.
 const titles: Record<string, string> = {
-  connections: 'Google connections',
   gsc: 'GSC properties',
   ga4: 'GA4 properties',
   users: 'Users',

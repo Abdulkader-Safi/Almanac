@@ -5,6 +5,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { discoverProperties } from '@/lib/google/discover'
+import { dataScopes } from '@/lib/google/oauth'
 import { encrypt } from '@/lib/secrets'
 
 import accountSummaries from '../fixtures/google/accountSummaries.json'
@@ -29,7 +30,13 @@ const connection = async (email: string, refresh: string) =>
   (
     await payload.create({
       collection: 'google-connections',
-      data: { kind: 'oauth', email, secret: encrypt(refresh), status: 'connected' },
+      data: {
+        kind: 'oauth',
+        email,
+        secret: encrypt(refresh),
+        status: 'connected',
+        scopes: dataScopes.join(' '),
+      },
     })
   ).id
 const gsc = async () =>
@@ -84,7 +91,7 @@ afterAll(async () => {
 })
 
 it('lists what a login can read, off by default, without unverified sites', async () => {
-  expect(await discoverProperties(payload, one)).toEqual({ errors: [] })
+  expect(await discoverProperties(payload, one)).toMatchObject({ errors: [], found: 4 })
   expect(await gsc()).toEqual([
     { site: 'https://www.example.com/', via: [one], active: one, enabled: false },
     { site: 'sc-domain:example.com', via: [one], active: one, enabled: false },
@@ -122,7 +129,9 @@ it('a refresh adds a newly shared property and keeps the enabled choice', async 
     siteUrl: 'sc-domain:new.com',
     permissionLevel: 'siteFullUser',
   })
-  await discoverProperties(payload, two)
+  expect((await discoverProperties(payload, two)).added).toEqual([
+    expect.stringMatching(/^gsc-\d+$/),
+  ])
   expect((await gsc()).map((p) => [p.site, p.enabled])).toEqual([
     ['sc-domain:example.com', true],
     ['sc-domain:new.com', false],
@@ -142,6 +151,26 @@ it('when one API is off, saves the other and says what to do', async () => {
   expect((await payload.count({ collection: 'ga4-properties' })).totalDocs).toBe(2)
   const saved = await payload.findByID({ collection: 'google-connections', id: one })
   expect(saved.lastError).toBe(errors[0])
+})
+
+it('reads only what the login allows, and an outage does not revive an ended login', async () => {
+  await discoverProperties(payload, one)
+  const data = { scopes: dataScopes[0], status: 'needs_attention' as const }
+  await payload.update({ collection: 'google-connections', id: one, data })
+  world.r1.ga4 = new Error('must not be asked')
+  expect(await discoverProperties(payload, one)).toMatchObject({ errors: [], found: 2 })
+  const ga4 = await payload.find({ collection: 'ga4-properties', depth: 0 })
+  expect(ga4.docs.map((doc) => doc.access)).toEqual([[], []])
+
+  await payload.update({
+    collection: 'google-connections',
+    id: one,
+    data: { scopes: dataScopes.join(' '), status: 'needs_attention' },
+  })
+  world.r1 = { sites: new Error('ENOTFOUND'), ga4: new Error('ENOTFOUND') }
+  expect((await discoverProperties(payload, one)).errors).toHaveLength(2)
+  const saved = await payload.findByID({ collection: 'google-connections', id: one })
+  expect(saved.status).toBe('needs_attention')
 })
 
 it('an admin can refresh and switch a property on, and change nothing else', async () => {

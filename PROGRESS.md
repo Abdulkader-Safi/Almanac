@@ -73,3 +73,5 @@ Findings for M3:
 - Creating a user takes a database lock, and after the first user only an admin can create more. Payload's own check let two first-admin forms sent at the same moment both make an admin.
 - The first admin can come from `.env` (2026-12-22, asked for by Safi). Almanac creates it on first start, so a stranger can't claim a fresh install. With the lines empty, the first-admin page still shows.
 - GA4 properties show no permission level (2026-12-22). FR-GOOG-04 asks for one, but Google's API only gives roles to apps that can manage users, and Almanac stays read-only. GSC levels are saved. Unverified GSC sites are left out, since Google never returns their data.
+- A Google account that allows only one of the two permissions still connects (2026-12-22), as the design shows. Almanac reads what it was given and asks for a reconnect to get the rest. Allowing neither is refused.
+- Disconnecting deletes the Google key but keeps the record of which properties the account could read (2026-12-22), because the design's disconnected page lists them. Only connected accounts are ever used to call Google.

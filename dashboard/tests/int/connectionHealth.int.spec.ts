@@ -6,6 +6,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 import { checkConnections } from '@/lib/google/connections'
+import { dataScopes } from '@/lib/google/oauth'
 import { decrypt, encrypt } from '@/lib/secrets'
 
 import sites from '../fixtures/google/sites.json'
@@ -66,7 +67,13 @@ beforeEach(async () => {
     (
       await payload.create({
         collection: 'google-connections',
-        data: { kind: 'oauth', email, secret: encrypt(refresh), status: 'connected' },
+        data: {
+          kind: 'oauth',
+          email,
+          secret: encrypt(refresh),
+          status: 'connected',
+          scopes: dataScopes.join(' '),
+        },
       })
     ).id
   one = await add('one@example.com', 'r1')
@@ -140,7 +147,11 @@ it('the hourly job runs the check', async () => {
 it('disconnect deletes the login, keeps the property and is never checked again', async () => {
   expect((await post(`google-connections/${one}/disconnect`, {}, '')).status).toBe(403)
   expect((await post(`google-connections/${one}/disconnect`)).status).toBe(200)
-  expect(await get(one)).toMatchObject({ status: 'disconnected', secret: null })
+  expect(await get(one)).toMatchObject({
+    status: 'disconnected',
+    secret: null,
+    disconnectedBy: { email: 'a@example.com' },
+  })
   expect(await active()).toBe(two)
   await post(`google-connections/${two}/disconnect`)
   expect(await active()).toBeNull()
@@ -152,6 +163,7 @@ it('disconnect deletes the login, keeps the property and is never checked again'
   expect(refresh.errors).toEqual(['This account is disconnected. Connect it again.'])
   const property = await payload.findByID({ collection: 'gsc-properties', id: shared })
   expect(property).toMatchObject({ enabled: true, backfillStatus: 'done' })
+  expect(property.access).toHaveLength(2) // the page still says which account read it
 })
 
 it('a service account key is checked with Google, saved encrypted and lists its properties', async () => {

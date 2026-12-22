@@ -31,7 +31,7 @@ export function Alert({
   className,
 }: {
   tone?: keyof typeof tones
-  title: string
+  title: ReactNode
   children?: ReactNode
   action?: ReactNode
   role?: 'alert' | 'status'
