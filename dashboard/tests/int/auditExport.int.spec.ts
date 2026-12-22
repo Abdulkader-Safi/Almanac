@@ -4,7 +4,7 @@ import { getPayload } from 'payload'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
 import { audit } from '@/lib/audit'
-import { auditEntries, auditFilters, auditPage, whatHappened } from '@/lib/auditLog'
+import { auditEntries, auditFilters, auditPage, csvLine, whatHappened } from '@/lib/auditLog'
 
 const payload = await getPayload({ config })
 const everything = { where: { id: { exists: true } } }
@@ -115,4 +115,18 @@ it('says what an admin did in one sentence', () => {
   expect(whatHappened(entry, 'Safi', ['sc-domain:rifai.example'])).toBe(
     'Safi assigned sc-domain:rifai.example to noor@example.com',
   )
+})
+
+it('guards every place where a spreadsheet can start a cell', () => {
+  const app = (clientName: string) => {
+    const at = '2026-12-22T00:00:00.000Z'
+    return csvLine({ at, userEmail: 'u', clientName, tool: 't' } as never).slice(22)
+  }
+  expect(app('=1+1')).toMatch(/^'=1\+1,/)
+  expect(app('  @x')).toMatch(/^' {2}@x,/)
+  expect(app('x;=1+1')).toMatch(/^x;'=1\+1,/)
+  expect(app('x; "=1+1')).toMatch(/^"x;' ""=1\+1",/)
+  expect(app('x\t-1')).toMatch(/^x\t'-1,/)
+  expect(app('x\n+1')).toMatch(/^"x\n'\+1",/)
+  expect(app('well-known a=b')).toMatch(/^well-known a=b,/)
 })

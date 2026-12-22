@@ -119,9 +119,13 @@ const columns: [string, (entry: AuditLog) => unknown][] = [
   ['Details', ({ args }) => args && JSON.stringify(args)],
 ]
 
-/** A spreadsheet runs a cell that starts like a formula, and people outside choose some of this text. */
+/**
+ * A spreadsheet runs a cell that starts like a formula, and people outside choose some of this text.
+ * Excel in many countries also splits at semicolons, whatever the quotes say, so what follows one
+ * (or a tab or a new line) is guarded like the start.
+ */
 const cell = (value: unknown) => {
-  const text = String(value ?? '').replace(/^(?=\s*[=+\-@\t\r\n])/, "'")
+  const text = String(value ?? '').replace(/(^|[;\t\r\n])(?=[\s"']*[=+\-@])/g, "$1'")
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 const line = (cells: unknown[]) => `${cells.map(cell).join(',')}\r\n`
