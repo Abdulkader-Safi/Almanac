@@ -128,5 +128,8 @@ it('guards every place where a spreadsheet can start a cell', () => {
   expect(app('x; "=1+1')).toMatch(/^"x;' ""=1\+1",/)
   expect(app('x\t-1')).toMatch(/^x\t'-1,/)
   expect(app('x\n+1')).toMatch(/^"x\n'\+1",/)
+  expect(app('\n=1+1')).toMatch(/^"'\n'=1\+1",/)
+  expect(app('\r=1+1')).toMatch(/^"'\r'=1\+1",/)
+  expect(app('\t=1+1')).toMatch(/^'\t'=1\+1,/)
   expect(app('well-known a=b')).toMatch(/^well-known a=b,/)
 })

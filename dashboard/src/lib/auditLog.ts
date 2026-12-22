@@ -125,7 +125,7 @@ const columns: [string, (entry: AuditLog) => unknown][] = [
  * (or a tab or a new line) is guarded like the start.
  */
 const cell = (value: unknown) => {
-  const text = String(value ?? '').replace(/(^|[;\t\r\n])(?=[\s"']*[=+\-@])/g, "$1'")
+  const text = String(value ?? '').replace(/(?<=^|[;\t\r\n])(?=[\s"']*[=+\-@])/g, "'")
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 const line = (cells: unknown[]) => `${cells.map(cell).join(',')}\r\n`
