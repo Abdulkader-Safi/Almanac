@@ -40,13 +40,15 @@ Findings for M4 and M6:
 - The `total` dataset returns a row for every day, zeros included. Other datasets leave empty days out, which is what `coverage` is for.
 - Page rows add up to slightly more impressions than the total, and query rows to far fewer. Totals must come from `total`, as principle 4 says.
 
-### M0-A MCP OAuth: scripted checks and Claude Code pass, three clients pending (2026-12-22)
+### M0-A MCP OAuth: scripted checks, Claude Code and Claude web pass, two clients pending (2026-12-22)
 
 A production build of the spike (Next 16.4.6, Node 26.13.1, `mcp-handler` 2.6.0) passes with the MCP SDK client: discovery from the `401`, DCR, PKCE sign-in, `whoami`, and a refresh after the access token expires. A reused code, a reused refresh token, a wrong redirect URI, plain PKCE and a wrong `resource` are all refused. CIMD works with Claude's published client document.
 
 The same checks pass over a public HTTPS address (Tailscale Funnel). Claude Code 2.1.355 signs in through CIMD, calls `whoami`, and refreshes its token after the five-minute expiry without a new sign-in.
 
-Still to do: connect Claude web, Claude iOS and ChatGPT.
+The claude.ai connector passes the same test, run from the Claude desktop app: sign-in through CIMD with the `https://claude.ai/api/mcp/auth_callback` redirect, `whoami`, then a refresh and a second `whoami` seven minutes later.
+
+Still to do: connect Claude iOS and ChatGPT.
 
 Findings for M3:
 
