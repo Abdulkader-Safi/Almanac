@@ -74,6 +74,11 @@ export default buildConfig({
     push: false,
     afterSchemaInit: [historyColumns],
     migrationDir: path.resolve(dirname, 'migrations'),
-    pool: { connectionString: process.env.DATABASE_URL },
+    pool: {
+      connectionString: process.env.DATABASE_URL,
+      // Five years of a big property is a million rows. With the usual 4 MB Postgres sorts them on disk,
+      // and compiling the query (jit) costs more than it saves.
+      options: '-c work_mem=64MB -c jit=off',
+    },
   }),
 })

@@ -1,7 +1,7 @@
 import { sql, type SQL } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 
-import type { Need } from './gsc'
+import { datasets, type Need } from './gsc'
 
 export type Dimension = 'date' | 'query' | 'page' | 'country' | 'device'
 export type Filter = {
@@ -61,11 +61,14 @@ export async function readGsc(
     ...(by[0] === 'date' && by.length === 1 ? [] : [sql`clicks desc`, sql`impressions desc`]),
     ...by.map((name) => sql`${column(name)}`),
   ]
+  // By day and by everything the dataset has, each saved row is a group of its own.
+  const asSaved = by.includes('date') && datasets[need.dataset].every((name) => by.includes(name))
+  const numbers = asSaved ? sql`clicks, impressions, ctr, position` : metrics
   const { rows } = await payload.db.drizzle.execute(sql`
-    select ${comma([...keys, metrics])}
+    select ${comma([...keys, numbers])}
     from gsc_rows
     where ${sql.join([inRange(need), ...filters.map(condition)], sql` and `)}
-    ${by.length ? sql`group by ${comma(by.map((name) => sql`gsc_rows.${column(name)}`))}` : sql``}
+    ${by.length && !asSaved ? sql`group by ${comma(by.map((name) => sql`gsc_rows.${column(name)}`))}` : sql``}
     ${order.length ? sql`order by ${comma(order)}` : sql``}
     ${limit === undefined ? sql`` : sql`limit ${limit} offset ${offset}`}`)
   return rows as Row[]
