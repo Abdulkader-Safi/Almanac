@@ -77,3 +77,5 @@ Findings for M3:
 - A Google account that allows only one of the two permissions still connects (2026-12-22), as the design shows. Almanac reads what it was given and asks for a reconnect to get the rest. Allowing neither is refused.
 - Disconnecting deletes the Google key but keeps the record of which properties the account could read (2026-12-22), because the design's disconnected page lists them. Only connected accounts are ever used to call Google.
 - M2 closed without testing lost access on a real account (2026-12-22, Safi's choice). Automated tests cover it with a stand-in for Google, so FR-GOOG-06 stays unticked until a real login ends. Also open: FR-GOOG-05 can be checked from 2026-12-30, FR-GOOG-07 needs the history from M4, and FR-PROP-01 needs assignment (M3) and sync (M6).
+- A property that is turned off stays on the lists it was assigned to (2026-12-22), so turning it on again gives it back. Only a property that is on can be added to a list.
+- The last admin who can sign in can't be disabled, deleted or made a user (2026-12-22). The design shows it on "Your account", and the server refuses it too.

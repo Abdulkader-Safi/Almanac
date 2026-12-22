@@ -4,6 +4,8 @@ import { X } from 'lucide-react'
 import { Dialog as Radix } from 'radix-ui'
 import type { ReactNode } from 'react'
 
+import { cn } from '@/lib/utils'
+
 import { IconButton } from './button'
 
 export const Dialog = Radix.Root
@@ -14,11 +16,14 @@ export function DialogContent({
   title,
   description,
   footer,
+  narrow,
   children,
 }: {
   title: string
   description?: string
   footer: ReactNode
+  /** For a single field or a yes or no. */
+  narrow?: boolean
   children: ReactNode
 }) {
   return (
@@ -26,7 +31,10 @@ export function DialogContent({
       <Radix.Overlay className="fixed inset-0 z-50 bg-overlay" />
       <Radix.Content
         {...(!description && { 'aria-describedby': undefined })}
-        className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-120 max-w-[calc(100vw-2rem)] -translate-1/2 flex-col overflow-hidden rounded-xl border bg-card text-body text-foreground shadow-dialog"
+        className={cn(
+          'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] -translate-1/2 flex-col overflow-hidden rounded-xl border bg-card text-body text-foreground shadow-dialog',
+          narrow ? 'w-110' : 'w-120',
+        )}
       >
         <div className="flex items-start gap-3 pt-4 pr-2.5 pb-3 pl-5">
           <div className="flex min-w-0 flex-1 flex-col gap-1">

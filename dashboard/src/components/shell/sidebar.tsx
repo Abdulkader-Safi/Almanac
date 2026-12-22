@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Search,
+  UserRound,
   Users,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -31,10 +32,12 @@ const items = [
 ]
 
 export function Sidebar({
+  id,
   name,
   mcpAddress,
   counts,
 }: {
+  id: number
   name: string
   mcpAddress: string
   /** By href. An empty list shows no number. */
@@ -91,6 +94,12 @@ export function Sidebar({
             <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </MenuTrigger>
           <MenuContent side="top" align="start" className="w-52 min-w-0">
+            <MenuItem asChild>
+              <Link href={`/admin/users/${id}`}>
+                <UserRound aria-hidden />
+                Your account
+              </Link>
+            </MenuItem>
             <MenuItem onSelect={() => startTransition(signOut)}>
               <LogOut aria-hidden />
               Sign out

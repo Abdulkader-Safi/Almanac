@@ -200,6 +200,92 @@ test('Google connections: every state, the switches and a disconnect', async ({ 
   await expect(page.getByText('Owner, 2')).toHaveCount(1)
 })
 
+test('Users: create with properties, edit, disable, reset and delete', async ({ page }) => {
+  const lina = { name: 'Lina Farah', email: 'lina@cedarandsalt.example' }
+  const canSignIn = async (secret: string) => {
+    // The dashboard refuses user accounts with 403 after a right password, and says 401 to a wrong one.
+    const data = { email: lina.email, password: secret }
+    const res = await page.request.post('/api/users/login', { data })
+    return res.status() === 403 ? (await res.json()).errors[0].message : false
+  }
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.getByRole('link', { name: 'Users 3' }).click()
+  await page.getByRole('link', { name: 'Create a user' }).click()
+
+  await page.getByLabel('Name').fill(lina.name)
+  await page.getByLabel('Email').fill(owner.email)
+  const secret = await page.getByLabel('Password').inputValue()
+  expect(secret).toMatch(/^[a-z]+-[a-z]+-\d\d-[a-z]+$/)
+  await page.getByText('sc-domain:cedarandsalt.example').click()
+  await page.getByText('Cedar & Salt Shop').click()
+  await expect(page.getByText('1 of 9 picked')).toBeVisible()
+  await page.getByRole('button', { name: 'Create user' }).click()
+  await expect(page.getByText('Another account already uses this email.')).toBeVisible()
+  await page.getByLabel('Email').fill(lina.email)
+  await page.getByRole('button', { name: 'Create user' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText('Lina can sign in now')).toBeVisible()
+  await expect(dialog.getByText(secret)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  expect(await canSignIn(secret)).toContain('Only admins')
+
+  await page.getByLabel('Find a user').fill('lina')
+  await expect(page.getByRole('row')).toHaveCount(2)
+  await expect(page.getByText('1 GSC, 1 GA4')).toBeVisible()
+  await page.getByRole('link', { name: lina.name }).click()
+
+  await page.getByRole('button', { name: 'Remove Cedar & Salt Shop' }).click()
+  await expect(page.getByText('Removed when you save')).toBeVisible()
+  await page.getByLabel('Name').fill('Lina F')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('heading', { name: 'Lina F' })).toBeVisible()
+  await expect(page.getByText('No GA4 properties')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Change GSC properties' }).click()
+  await dialog.getByLabel('Find a property').fill('shop')
+  await dialog.getByText('https://shop.cedarandsalt.example/').click()
+  await expect(dialog.getByText('2 of 9 picked')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden() // it closes once the save is through
+  await expect(page.getByText('2 of 9', { exact: true })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('https://shop.cedarandsalt.example/')).toBeVisible()
+
+  await page.getByRole('switch', { name: 'Can sign in' }).click()
+  await expect(page.getByText("Lina can't sign in")).toBeVisible()
+  expect(await canSignIn(secret)).toContain('disabled')
+  await page.getByRole('switch', { name: 'Can sign in' }).click()
+  await expect(page.getByText("Lina can't sign in")).toBeHidden()
+
+  await page.getByRole('button', { name: 'Set a new password' }).click()
+  await dialog.getByLabel('New password').fill('copper-lantern-52-reef')
+  await dialog.getByRole('button', { name: 'Set password' }).click()
+  await expect(dialog).toBeHidden()
+  expect(await canSignIn(secret)).toBe(false)
+  expect(await canSignIn('copper-lantern-52-reef')).toContain('Only admins')
+
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await dialog.getByRole('button', { name: 'Delete user' }).click()
+  await expect(page).toHaveURL('/admin/users')
+  await expect(page.getByText(lina.email)).toBeHidden()
+  expect(await canSignIn('copper-lantern-52-reef')).toBe(false)
+})
+
+test('Your account: the only admin stays an admin who can sign in', async ({ page }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.getByRole('button', { name: owner.name }).click()
+  await page.getByRole('menuitem', { name: 'Your account' }).click()
+  await expect(page.getByText('first admin')).toBeVisible()
+  await expect(page.getByText('You are the only admin, so this stays on')).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Can sign in' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await page.getByLabel('Role').selectOption('user')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('This is the only admin who can sign in.')).toBeVisible()
+})
+
 test('ten wrong passwords lock the account', async ({ page }) => {
   for (let i = 0; i < 10; i++) {
     await page.request.post('/api/users/login', { data: { email: owner.email, password: 'nope' } })

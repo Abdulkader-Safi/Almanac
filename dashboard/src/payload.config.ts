@@ -23,6 +23,11 @@ export default buildConfig({
   collections: [Users, GoogleConnections, GscProperties, Ga4Properties],
   endpoints: googleEndpoints,
   graphQL: { disable: true },
+  i18n: {
+    translations: {
+      en: { error: { userEmailAlreadyRegistered: 'Another account already uses this email.' } },
+    },
+  },
   onInit: async (payload) => {
     encryptionKey()
     await seedAdmin(payload)

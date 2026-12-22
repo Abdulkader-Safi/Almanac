@@ -15,29 +15,10 @@ import { Switch } from '@/components/ui/switch'
 import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { Upload } from '@/components/ui/upload'
+import { api } from '@/lib/api'
 
 import type { ConnectionView, PropertyView } from './data'
 import { plural } from './words'
-
-/** Calls our API. Resolves to its answer, or to `error` in words. Never throws. */
-async function api<T>(
-  method: string,
-  path: string,
-  body?: string,
-): Promise<Partial<T> & { error?: string }> {
-  const error = "That didn't work. Try again."
-  try {
-    const res = await fetch(`/api/${path}`, {
-      method,
-      body,
-      headers: { 'content-type': 'application/json' },
-    })
-    const answer = await res.json()
-    return res.ok ? answer : { error: typeof answer.error === 'string' ? answer.error : error }
-  } catch {
-    return { error } as Partial<T> & { error: string }
-  }
-}
 
 /** Says how the Google sign-in went, once, and takes it out of the address. */
 export function ConnectedToast({ found }: { found: number }) {

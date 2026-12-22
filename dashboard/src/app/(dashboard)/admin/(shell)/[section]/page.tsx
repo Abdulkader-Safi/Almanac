@@ -11,7 +11,6 @@ import { requireAdmin } from '@/lib/admin'
 const titles: Record<string, string> = {
   gsc: 'GSC properties',
   ga4: 'GA4 properties',
-  users: 'Users',
   'audit-log': 'Audit log',
 }
 

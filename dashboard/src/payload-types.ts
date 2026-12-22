@@ -143,6 +143,10 @@ export interface User {
   name: string;
   role: 'admin' | 'user';
   disabled?: boolean | null;
+  disabledAt?: string | null;
+  createdBy?: (number | null) | User;
+  gscProperties?: (number | GscProperty)[] | null;
+  ga4Properties?: (number | Ga4Property)[] | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -165,26 +169,6 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "google-connections".
- */
-export interface GoogleConnection {
-  id: number;
-  kind: 'oauth' | 'service_account';
-  email: string;
-  secret?: string | null;
-  scopes?: string | null;
-  status: 'connected' | 'needs_attention' | 'disconnected';
-  lastError?: string | null;
-  lastCheckedAt?: string | null;
-  lastWorkedAt?: string | null;
-  disconnectedAt?: string | null;
-  disconnectedBy?: (number | null) | User;
-  addedBy?: (number | null) | User;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "gsc-properties".
  */
 export interface GscProperty {
@@ -204,6 +188,26 @@ export interface GscProperty {
   backfillProgress?: number | null;
   lastSyncAt?: string | null;
   lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "google-connections".
+ */
+export interface GoogleConnection {
+  id: number;
+  kind: 'oauth' | 'service_account';
+  email: string;
+  secret?: string | null;
+  scopes?: string | null;
+  status: 'connected' | 'needs_attention' | 'disconnected';
+  lastError?: string | null;
+  lastCheckedAt?: string | null;
+  lastWorkedAt?: string | null;
+  disconnectedAt?: string | null;
+  disconnectedBy?: (number | null) | User;
+  addedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -425,6 +429,10 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   disabled?: T;
+  disabledAt?: T;
+  createdBy?: T;
+  gscProperties?: T;
+  ga4Properties?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

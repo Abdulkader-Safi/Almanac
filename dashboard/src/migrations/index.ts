@@ -1,7 +1,8 @@
-import * as migration_20261222_100154_initial from './20261222_100154_initial'
-import * as migration_20261222_111705_google from './20261222_111705_google'
-import * as migration_20261222_113229_jobs from './20261222_113229_jobs'
-import * as migration_20261222_113755_connection_dates from './20261222_113755_connection_dates'
+import * as migration_20261222_100154_initial from './20261222_100154_initial';
+import * as migration_20261222_111705_google from './20261222_111705_google';
+import * as migration_20261222_113229_jobs from './20261222_113229_jobs';
+import * as migration_20261222_113755_connection_dates from './20261222_113755_connection_dates';
+import * as migration_20261222_121830_user_properties from './20261222_121830_user_properties';
 
 export const migrations = [
   {
@@ -24,4 +25,9 @@ export const migrations = [
     down: migration_20261222_113755_connection_dates.down,
     name: '20261222_113755_connection_dates',
   },
-]
+  {
+    up: migration_20261222_121830_user_properties.up,
+    down: migration_20261222_121830_user_properties.down,
+    name: '20261222_121830_user_properties'
+  },
+];

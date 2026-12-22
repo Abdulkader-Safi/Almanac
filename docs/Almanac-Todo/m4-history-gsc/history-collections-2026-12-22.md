@@ -5,7 +5,7 @@ priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T09:35:52.000Z"
+modified: "2026-12-22T12:21:36.000Z"
 labels: ["m4", "data"]
 order: 26
 ---
@@ -20,6 +20,7 @@ order: 26
 - [ ] Hidden from admin navigation
 - [ ] Migration
 - [ ] `historyFrom` and `historyTo` on both property collections, as plain dates
+- [ ] Users pages show the real history instead of "None yet" (`history` in `users/data.ts`)
 
 > [!check] Done when
 > Upserting the same rows twice changes no counts.

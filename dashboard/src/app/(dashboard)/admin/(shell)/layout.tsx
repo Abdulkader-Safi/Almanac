@@ -23,6 +23,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
     <ToastProvider>
       <div className="flex min-h-dvh">
         <Sidebar
+          id={admin.id}
           name={admin.name}
           mcpAddress={publicUrl('/mcp')}
           counts={{

@@ -1,7 +1,56 @@
-import { APIError, Forbidden, type CollectionConfig } from 'payload'
+import {
+  APIError,
+  Forbidden,
+  ValidationError,
+  type CollectionConfig,
+  type Field,
+  type PayloadRequest,
+} from 'payload'
 
 import { isAdmin } from '../access/isAdmin'
 import { lock } from '../lib/lock'
+
+type PropertyCollection = 'gsc-properties' | 'ga4-properties'
+const never = () => false
+
+/**
+ * What a user can ask about. Only a property that is on can be added. One that is turned off later
+ * stays on the list, so turning it on again gives it back.
+ */
+const properties = (name: string, relationTo: PropertyCollection): Field => ({
+  name,
+  type: 'relationship',
+  relationTo,
+  hasMany: true,
+  validate: async (value: unknown, { previousValue, req }: ValidateArgs) => {
+    const list = (Array.isArray(value) ? value : []) as unknown[]
+    const had = (Array.isArray(previousValue) ? previousValue : []) as unknown[]
+    const added = [...new Set(list.filter((id) => !had.includes(id)))]
+    if (!added.length) return true
+    const refused = "This property isn't on, so it can't be assigned."
+    if (!added.every(Number.isInteger)) return refused
+    const { totalDocs } = await req.payload.count({
+      collection: relationTo,
+      where: { id: { in: added }, enabled: { equals: true } },
+      req,
+    })
+    return totalDocs === added.length || refused
+  },
+})
+type ValidateArgs = { previousValue?: unknown; req: PayloadRequest }
+
+const onlyAdmin = 'This is the only admin who can sign in.'
+
+/** False when nobody else could open the dashboard. The lock stops two admins removing each other. */
+async function anotherAdmin(req: PayloadRequest, id: number | string) {
+  await lock(req, 'admins')
+  const { totalDocs } = await req.payload.count({
+    collection: 'users',
+    where: { role: { equals: 'admin' }, disabled: { not_equals: true }, id: { not_equals: id } },
+    req,
+  })
+  return totalDocs > 0
+}
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -30,8 +79,19 @@ export const Users: CollectionConfig = {
       },
     ],
     beforeChange: [
-      async ({ data, operation, req }) => {
-        if (operation !== 'create') return data
+      async ({ data, operation, originalDoc, req }) => {
+        if (operation !== 'create') {
+          const after = { ...originalDoc, ...data }
+          const wasAdmin = isAdmin({ req: { user: originalDoc } })
+          if (req.user && wasAdmin && !isAdmin({ req: { user: after } })) {
+            if (!(await anotherAdmin(req, originalDoc.id))) {
+              const path = after.disabled ? 'disabled' : 'role'
+              throw new ValidationError({ errors: [{ message: onlyAdmin, path }] })
+            }
+          }
+          if (Boolean(after.disabled) === Boolean(originalDoc.disabled)) return data
+          return { ...data, disabledAt: after.disabled ? new Date().toISOString() : null }
+        }
         // Payload checks for an empty table before it writes, so two first-admin forms sent at the
         // same moment would both pass. The lock makes the second wait and then see the first.
         await lock(req, 'create-user')
@@ -39,7 +99,14 @@ export const Users: CollectionConfig = {
         if (totalDocs === 0) return { ...data, role: 'admin', disabled: false }
         // Holds for the Local API too: code that adds a user passes the admin as `user`.
         if (!isAdmin({ req })) throw new Forbidden(req.t)
-        return data
+        return { ...data, createdBy: req.user!.id }
+      },
+    ],
+    beforeDelete: [
+      async ({ id, req }) => {
+        if (req.user && !(await anotherAdmin(req, id))) {
+          throw new APIError(onlyAdmin, 400, null, true)
+        }
       },
     ],
     // Runs after the password check, so it never tells a stranger that an account exists.
@@ -65,5 +132,14 @@ export const Users: CollectionConfig = {
       options: ['admin', 'user'],
     },
     { name: 'disabled', type: 'checkbox', defaultValue: false },
+    { name: 'disabledAt', type: 'date', access: { create: never, update: never } },
+    {
+      name: 'createdBy', // empty for the first admin
+      type: 'relationship',
+      relationTo: 'users',
+      access: { create: never, update: never },
+    },
+    properties('gscProperties', 'gsc-properties'),
+    properties('ga4Properties', 'ga4-properties'),
   ],
 }
