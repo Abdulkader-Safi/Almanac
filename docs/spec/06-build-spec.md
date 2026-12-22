@@ -299,11 +299,11 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [ ] **FR-GOOG-07** Disconnecting stops Google calls through it; its history still answers.
 - [ ] **FR-PROP-01** Disabled properties aren't synced and can't be assigned.
 - [x] **FR-PROP-02** A property reachable through two connections keeps working when one is disconnected.
-- [ ] **FR-USER-01** An admin creates a user with a password; that user signs in on the MCP sign-in page.
-- [ ] **FR-USER-02** GSC and GA4 properties are assigned separately; a GSC-only user sees no GA4 data.
-- [ ] **FR-USER-03** Resetting a password makes the old one fail and the new one work.
-- [ ] **FR-USER-04** Disabling a user blocks sign-in and fails a live AI session on its next call.
-- [ ] **FR-USER-05** Deleting a user asks for confirmation; their audit entries remain with their email.
+- [x] **FR-USER-01** An admin creates a user with a password; that user signs in on the MCP sign-in page.
+- [x] **FR-USER-02** GSC and GA4 properties are assigned separately; a GSC-only user sees no GA4 data.
+- [x] **FR-USER-03** Resetting a password makes the old one fail and the new one work.
+- [x] **FR-USER-04** Disabling a user blocks sign-in and fails a live AI session on its next call.
+- [x] **FR-USER-05** Deleting a user asks for confirmation; their audit entries remain with their email.
 - [ ] **FR-USER-06** Unassigning a property makes the next question about it return "not available to you".
 - [ ] **FR-MCP-01** The `/mcp` URL adds as a custom connector in Claude (web and phone) and ChatGPT and lists the tools.
 - [ ] **FR-MCP-02** Connecting opens Almanac's sign-in page; after sign-in, tools work; no client ID is typed.
@@ -311,7 +311,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [ ] **FR-MCP-04** `list_my_properties` lists exactly the user's assigned properties with history range.
 - [ ] **FR-MCP-05** Every result says whether it came from history, Google or both, and when it was fetched.
 - [ ] **FR-MCP-06** Results default to 100 rows, page with a cursor up to 1,000 per call, and stay under 150,000 characters.
-- [ ] **FR-MCP-07** Errors are plain messages with no stack traces or secrets.
+- [x] **FR-MCP-07** Errors are plain messages with no stack traces or secrets.
 - [ ] **FR-GSC-01** Search analytics, with any dimension and filter mix for any search type, matches the GSC Performance report.
 - [ ] **FR-GSC-02** Performance overview totals match GSC.
 - [ ] **FR-GSC-03** Compare periods returns both values and the change per row.
@@ -344,7 +344,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [ ] **FR-SYNC-04** After sync, "sessions by channel last month" makes no Google call.
 - [ ] **FR-SYNC-05** Sync backs off on quota errors and never blocks a live question.
 - [ ] **FR-SYNC-06** A restarted backfill resumes from the last saved month.
-- [ ] **FR-AUDIT-01** Every MCP call creates one audit entry with all fields, kept forever.
+- [x] **FR-AUDIT-01** Every MCP call creates one audit entry with all fields, kept forever.
 - [ ] **FR-AUDIT-02** The audit log filters by user, property, tool, date range and errors.
 - [ ] **FR-AUDIT-03** Admin actions (connections, users, assignments, re-syncs) are logged.
 - [ ] **FR-AUDIT-04** The filtered audit log exports as CSV.
