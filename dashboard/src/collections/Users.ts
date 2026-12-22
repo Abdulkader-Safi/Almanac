@@ -32,9 +32,13 @@ export const Users: CollectionConfig = {
     ],
     // Runs after the password check, so it never tells a stranger that an account exists.
     beforeLogin: [
-      ({ user }) => {
+      ({ req, user }) => {
         if (user.disabled) {
           throw new APIError('This account is disabled, ask your admin.', 403, null, true)
+        }
+        // User accounts only sign in on the MCP page, which goes through the Local API.
+        if (req.payloadAPI === 'REST' && user.role !== 'admin') {
+          throw new APIError('Only admins can open the dashboard.', 403, null, true)
         }
       },
     ],

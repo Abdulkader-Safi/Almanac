@@ -26,17 +26,20 @@ Refresh `modified` on every edit, and tick the card's checkboxes as you go. Work
 The app is in `dashboard/`. Run everything from there, with pnpm only.
 
 ```sh
+docker run -d --name almanac-dev-pg -e POSTGRES_USER=almanac -e POSTGRES_PASSWORD=almanac -e POSTGRES_DB=almanac -p 127.0.0.1:5440:5432 postgres:17
 pnpm install
+pnpm payload migrate        # the app never pushes the schema by itself
 pnpm dev                    # http://localhost:3000, admin at /admin
 pnpm build
 pnpm lint
 pnpm exec tsc --noEmit      # typecheck
-pnpm test:int               # Vitest, needs DATABASE_URL to point at a running database
+pnpm test                   # Vitest on real Postgres; wipes the database in DATABASE_URL with "_test" added to its name
 pnpm test:e2e               # Playwright, starts the dev server itself
 pnpm exec vitest run tests/int/users.int.spec.ts -t "keeps users out"   # one test
 pnpm generate:types         # after changing a collection
 pnpm generate:importmap     # after adding a custom admin component
 pnpm payload migrate:create # after any schema change; commit the result
+docker compose up -d --build   # the real thing: app, worker, postgres
 ```
 
 ## Design

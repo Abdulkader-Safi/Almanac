@@ -69,6 +69,12 @@ describe('roles', () => {
     expect(await canOpenAdmin(await tokenFor(member.email))).toBe(false)
   })
 
+  it('refuses a user account at the dashboard login', async () => {
+    const res = await call('POST', 'users/login', { email: member.email, password })
+    expect(res.status).toBe(403)
+    expect(JSON.stringify(await res.json())).toContain('Only admins')
+  })
+
   it('gives users no access to the users API', async () => {
     const token = await tokenFor(member.email)
     expect((await call('GET', 'users', undefined, token)).status).toBe(403)

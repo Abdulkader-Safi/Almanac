@@ -63,3 +63,7 @@ Findings for M3:
 - The dashboard follows Safi's Figma design (2026-12-22): our own pages at `/admin` built with shadcn/ui and Tailwind, in place of Payload's stock admin screens. Payload still provides auth, data, jobs and REST. This adds Tailwind and shadcn to the stack in section 2, and an Overview page to section 7.
 - pnpm 12 is allowed in `engines`. The template stopped at 11 and the spec names no version.
 - `gsc-rows` and `ga4-rows` use a hashed unique key (2026-12-22, agreed with Safi). A generated `row_key` column holds the md5 of the text dimensions, joined with `chr(31)`, and takes their place in the unique index. This changes the plain keys in section 5 of the spec, which fail on URLs near 3 KB. The full text stays in its own columns.
+- Safi's server runs many Next.js and Postgres apps, so no host port is fixed (2026-12-22). `ALMANAC_PORT` and `COMPOSE_PROJECT_NAME` come from `.env`, and Postgres publishes no port. Tested with two installs side by side.
+- Only the app container runs migrations. The spec says app and worker both do, but two at once can race, so the worker waits until the app is healthy.
+- The daily cleanup job is in from M1, because Payload's worker crashes when no job is defined. It deletes expired sign-in sessions for now.
+- Payload's password reset by email is off. The spec has no email, and without a mailer Payload prints the reset link to the log.

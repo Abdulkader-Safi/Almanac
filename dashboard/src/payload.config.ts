@@ -3,7 +3,9 @@ import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 
+import { isAdmin } from './access/isAdmin'
 import { Users } from './collections/Users'
+import { cleanup } from './jobs/cleanup'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -14,6 +16,10 @@ export default buildConfig({
   },
   collections: [Users],
   graphQL: { disable: true },
+  jobs: {
+    tasks: [cleanup],
+    access: { run: isAdmin, queue: isAdmin, cancel: isAdmin },
+  },
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({

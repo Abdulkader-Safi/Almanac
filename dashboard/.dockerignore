@@ -1,0 +1,8 @@
+node_modules
+.next
+.env*
+.claude
+.vscode
+.DS_Store
+tests
+*.tsbuildinfo

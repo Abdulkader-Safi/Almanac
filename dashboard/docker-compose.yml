@@ -1,43 +1,47 @@
-version: '3'
+# Every port and name that could clash on a shared server is set in .env:
+# ALMANAC_PORT and COMPOSE_PROJECT_NAME. Postgres has no host port, only app and worker reach it.
+name: almanac
+
+x-almanac: &almanac
+  image: almanac
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://almanac:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/almanac
 
 services:
-  payload:
-    image: node:22.23.5-alpine
-    ports:
-      - '3000:3000'
-    volumes:
-      - .:/home/node/app
-      - node_modules:/home/node/app/node_modules
-    working_dir: /home/node/app/
-    command: sh -c "corepack enable && corepack prepare pnpm@latest --activate && pnpm install && pnpm dev"
+  app:
+    <<: *almanac
+    build: .
+    ports: ['127.0.0.1:${ALMANAC_PORT:-3000}:3000'] # Caddy on the host sits in front
     depends_on:
-      - mongo
-      # - postgres
-    env_file:
-      - .env
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:3000/api/users/init
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
-  # Ensure your DATABASE_URL uses 'mongo' as the hostname ie. mongodb://mongo/my-db-name
-  mongo:
-    image: mongo:latest
-    ports:
-      - '27017:27017'
-    command:
-      - --storageEngine=wiredTiger
-    volumes:
-      - data:/data/db
-    logging:
-      driver: none
+  # Waits for the app to be healthy, so only the app runs migrations.
+  worker:
+    <<: *almanac
+    command: pnpm payload jobs:run --all-queues --handle-schedules --cron "* * * * *"
+    depends_on:
+      app: { condition: service_healthy }
 
-  # Uncomment the following to use postgres
-  # postgres:
-  #   restart: always
-  #   image: postgres:latest
-  #   volumes:
-  #     - pgdata:/var/lib/postgresql/data
-  #   ports:
-  #     - "5432:5432"
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: almanac
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: almanac
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck:
+      test: pg_isready -U almanac
+      interval: 3s
+      retries: 20
 
 volumes:
-  data:
-  # pgdata:
-  node_modules:
+  postgres:
