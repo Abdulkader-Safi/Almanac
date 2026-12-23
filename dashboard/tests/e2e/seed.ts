@@ -3,11 +3,17 @@ import { getPayload } from 'payload'
 
 import { dataScopes } from '../../src/lib/google/oauth'
 import { encrypt } from '../../src/lib/secrets'
+import type { Property } from '../../src/lib/sync/runs'
+import { fillHistory, gscSizes } from '../../seed/rows'
 
 // The example accounts from the design. Run with `pnpm payload run`, on the e2e database only.
 if (!process.env.DATABASE_URL?.endsWith('_e2e_test')) throw new Error('Not the e2e database')
 const payload = await getPayload({ config })
 const everything = { where: { id: { exists: true } } }
+// Saved numbers hold on to their property, so they go first.
+await payload.db.drizzle.execute(
+  'truncate gsc_rows, ga4_rows, coverage, report_cache, url_inspections',
+)
 for (const collection of [
   'sync-runs',
   'gsc-properties',
@@ -89,7 +95,7 @@ await gsc('sc-domain:old-portfolio.example', [[anna, owner]], anna, false)
 const journal = await gsc('https://journal.foldworks.example/', [[team, owner]])
 const cedar = await gsc('sc-domain:cedarandsalt.example', [[seo, full]], null)
 await gsc('https://shop.cedarandsalt.example/', [[seo, full]], null)
-await gsc('sc-domain:harborlight.example', [[robot, full]])
+const harbor = await gsc('sc-domain:harborlight.example', [[robot, full]])
 await ga4('mapleandpine.example', 331840217, anna)
 await ga4('Pine Studio', 402118856, anna)
 const foldGa4 = await ga4('Foldworks', 387201944, anna)
@@ -161,5 +167,55 @@ await run('ga4', foldGa4.id, {
   waitUntil: '2099-01-01T08:00:00.000Z',
   error: "Google's Analytics quota for this property is used up, try again in 15 minutes.",
 })
+
+// One property with everything its page can show.
+await fillHistory(payload, harbor as Property, 60, gscSizes)
+const day = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString()
+const site = 'https://harborlight.example'
+const t = payload.db.tables
+const pages = [
+  ['/', 'PASS', 'Submitted and indexed'],
+  ['/menu', 'PASS', 'Submitted and indexed'],
+  ['/old-offer', 'NEUTRAL', 'Crawled - currently not indexed'],
+  ['/a-page-with-a-very-long-address-that-has-to-fit-on-a-phone-too', 'NEUTRAL', 'Crawled - currently not indexed'], // prettier-ignore
+  ['/new', 'NEUTRAL', 'URL is unknown to Google'],
+]
+await payload.db.drizzle.insert(t.url_inspections).values(
+  pages.map(([path, verdict, coverageState]) => ({
+    property: harbor.id,
+    url: site + path,
+    verdict,
+    coverageState,
+    result: {},
+    fetchedAt: day(1),
+  })),
+)
+const ai = { type: 'web', scope: 'generativeAi' }
+const dates = { dateStart: day(30).slice(0, 10), dateEnd: day(3).slice(0, 10) }
+const cached = (kind: string, request: object, result: object, extra = {}) => ({
+  source: 'gsc',
+  propertyRef: harbor.id,
+  kind,
+  requestHash: JSON.stringify(request) + kind,
+  request,
+  result,
+  fetchedAt: day(1),
+  ...extra,
+})
+await payload.db.drizzle.insert(t.report_cache).values([
+  cached(
+    'report',
+    { ...ai, dimensions: [] },
+    { rows: [{ clicks: 264, impressions: 5120 }] },
+    dates,
+  ),
+  cached('report', { ...ai, dimensions: ['page'] }, { rows: [{ keys: [`${site}/menu`], clicks: 83, impressions: 900 }] }, dates), // prettier-ignore
+  cached('sitemaps', {}, {
+    sitemap: [
+      { path: `${site}/sitemap.xml`, errors: '0', warnings: '0', lastDownloaded: day(2), contents: [{ type: 'web', submitted: '42' }] },
+      { path: `${site}/old-sitemap.xml`, errors: '2', warnings: '1', lastDownloaded: day(90), contents: [] },
+    ],
+  }), // prettier-ignore
+])
 await payload.destroy()
 process.exit(0)

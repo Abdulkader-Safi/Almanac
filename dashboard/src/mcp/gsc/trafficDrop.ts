@@ -32,7 +32,11 @@ export const trafficDrop = defineTool({
       const what = { ...need, dataset: by ?? ('total' as const) }
       // The periods touch, so one range covers both.
       origins.push(await ensureGsc(payload, { ...what, from: before.from }))
-      return compareGsc(payload, what, before, { by, losers: Boolean(by), limit: args.row_limit })
+      return compareGsc(payload, what, before, {
+        by,
+        order: by ? 'falls' : 'change',
+        limit: args.row_limit,
+      })
     }
     const totals = await compare()
     const pages = await compare('page')

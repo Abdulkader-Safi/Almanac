@@ -87,17 +87,28 @@ export type Change = Partial<Record<Dimension, string>> & {
   }
 }
 
-/** Two ranges side by side: `need` and `other`. `losers` are the rows with fewer clicks in `need`. */
+const moved = sql`a_clicks - b_clicks`
+const orders = {
+  change: { where: sql``, by: sql`abs(${moved}) desc, abs(a_impressions - b_impressions) desc` },
+  falls: {
+    where: sql`where a_clicks < b_clicks`,
+    by: sql`${moved}, a_impressions - b_impressions`,
+  },
+  rises: { where: sql`where a_clicks > b_clicks`, by: sql`${moved} desc, a_impressions desc` },
+  top: { where: sql`where a_impressions > 0`, by: sql`a_clicks desc, a_impressions desc` },
+}
+
+/** Two ranges side by side: `need` and `other`. `order` also picks: only falls, only rises, or all. */
 export async function compareGsc(
   payload: Payload,
   need: Need,
   other: { from: string; to: string },
   {
     by,
-    losers,
+    order = 'change',
     limit,
     offset = 0,
-  }: { by?: Dimension; losers?: boolean; limit: number; offset?: number },
+  }: { by?: Dimension; order?: keyof typeof orders; limit: number; offset?: number },
 ): Promise<Change[]> {
   const name = by ? sql`${column(by)}` : sql`''`
   const grouped = (range: { from: string; to: string }) => sql`
@@ -112,9 +123,8 @@ export async function compareGsc(
       from a full join b on a.name = b.name
     )
     select * from both_periods
-    ${losers ? sql`where a_clicks < b_clicks` : sql``}
-    order by ${losers ? sql`a_clicks - b_clicks` : sql`abs(a_clicks - b_clicks) desc`},
-      abs(a_impressions - b_impressions) desc, name
+    ${orders[order].where}
+    order by ${orders[order].by}, name
     limit ${limit} offset ${offset}`)
   const percent = (now: number, then: number) => (then ? ((now - then) / then) * 100 : null)
   return (rows as Record<string, number>[]).map((r) => ({

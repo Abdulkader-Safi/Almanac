@@ -642,6 +642,58 @@ test('Properties: every sync state, a re-sync and a retry', async ({ page }) => 
   expect((await page.goto('/admin/nonsense'))!.status()).toBe(404)
 })
 
+test('A property shows its search data, and the sync one tab away', async ({ page }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'sc-domain:harborlight.example' }).click()
+  await expect(page.getByText(/compared with/)).toBeVisible()
+  await accessible(page)
+
+  // Each figure switches the chart, and the arrow keys read it day by day.
+  await expect(page.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
+  await page.getByRole('tab', { name: /Average position/ }).click()
+  await expect(page.getByRole('heading', { name: 'Average position per day' })).toBeVisible()
+  const chart = page.getByRole('slider', { name: 'Average position, day by day' })
+  await chart.focus()
+  const last = await chart.getAttribute('aria-valuetext')
+  await page.keyboard.press('ArrowLeft')
+  await expect(chart).not.toHaveAttribute('aria-valuetext', last!)
+  await page.getByText('Show as a table').click()
+  await expect(page.getByRole('region', { name: 'Average position as a table' })).toBeVisible()
+
+  const queries = page.getByRole('region', { name: 'Queries: Top' }).getByRole('row')
+  await expect(queries).toHaveCount(11)
+  await page.getByRole('button', { name: 'Show 100' }).first().click()
+  await expect(queries).toHaveCount(101)
+  await page.getByRole('tab', { name: 'Fewer clicks' }).first().click()
+  await expect(page.getByRole('region', { name: 'Queries: Fewer clicks' })).toBeVisible()
+
+  await expect(page.getByText('Kuwait', { exact: true })).toBeVisible()
+  await expect(page.getByText(/264\s*clicks came from AI answers/)).toBeVisible()
+  await expect(page.getByText(/2 of 5\s*checked pages are in Google/)).toBeVisible()
+  await page.getByText('Crawled - currently not indexed').click()
+  await expect(page.getByRole('link', { name: '/old-offer' })).toBeVisible()
+  await expect(page.getByText('2 errors')).toBeVisible()
+  await accessible(page)
+
+  // The period is in the address. With 60 days saved there is nothing before the last 3 months.
+  await page.getByRole('button', { name: /^Period/ }).click()
+  await page.getByRole('menuitemradio', { name: 'Last 3 months' }).click()
+  await expect(page).toHaveURL(/days=91/)
+  await expect(page.getByText(/nothing is compared/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'Sync and access' }).click()
+  await expect(page.getByRole('heading', { name: 'Sync this property' })).toBeVisible()
+  await expect(page.getByRole('switch', { name: /harborlight/ })).toBeVisible()
+
+  // Without saved days the page opens on the sync, and the other tab says why it is empty.
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'sc-domain:foldworks.example' }).click()
+  await page.getByRole('link', { name: 'Search data' }).click()
+  await expect(page.getByText('No search numbers yet')).toBeVisible()
+})
+
 test('every page passes the accessibility scan', async ({ page }) => {
   await page.goto('/admin')
   await accessible(page) // sign-in
@@ -696,6 +748,10 @@ test('On a phone: every page fits, the bar and the edge swipe work, and no conne
     await page.goto((await row.getAttribute('href'))!)
     await fits()
   }
+  await page.goto('/admin/gsc')
+  await page.getByRole('link', { name: 'sc-domain:harborlight.example' }).tap()
+  await expect(page.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
+  await fits()
 
   const bar = page.getByRole('navigation', { name: 'Main' })
   await bar.getByRole('link', { name: 'GSC' }).tap()

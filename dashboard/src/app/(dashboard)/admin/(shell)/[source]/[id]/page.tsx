@@ -46,11 +46,16 @@ import {
   stateOf,
   titles,
 } from '../data'
+import { SearchView } from './search'
+import { loadSearchData } from './search-data'
 
 type Around = Awaited<ReturnType<typeof loadAround>>
-type Props = { params: Promise<{ source: string; id: string }> }
+type Props = {
+  params: Promise<{ source: string; id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
 
-async function load({ params }: Props) {
+async function load({ params }: Pick<Props, 'params'>) {
   await requireAdmin()
   const { source, id } = await params
   if (!isSource(source) || !/^\d{1,9}$/.test(id)) notFound()
@@ -71,6 +76,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function PropertyPage(props: Props) {
   const { payload, source, property } = await load(props)
+  const path = `/admin/${source}/${property.id}`
+  const { view, days, type } = await props.searchParams
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+  // The sync has nothing to do with the numbers, so each view loads only its own.
+  const data =
+    'siteUrl' in property && view !== 'sync'
+      ? await loadSearchData(payload, property, { days: text(days), type: text(type) })
+      : null
+  const showData = data !== null || view === 'data'
   const mine = { source: { equals: source }, propertyRef: { equals: property.id } }
   const [around, { docs: runs }, saved] = await Promise.all([
     loadAround(payload, source),
@@ -119,40 +133,64 @@ export default async function PropertyPage(props: Props) {
         )
       }
     >
-      {unfinished.length > 0 && <Polling />}
+      {unfinished.length > 0 && !showData && <Polling />}
       {state === 'failed' && <Failed property={property} {...around} />}
       {paused && <Paused run={paused} />}
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-[min(100%,--spacing(140))] flex-1 flex-col gap-4">
-          {backfill && backfill.status !== 'queued' && <Backfill run={backfill} />}
-          <Card>
-            <CardHeader
-              title="Sync this property"
-              detail={property.enabled ? <Schedule /> : 'Off. Nothing is fetched.'}
-              action={
-                <PropertySwitch
-                  source={source}
-                  id={property.id}
-                  name={name}
-                  enabled={property.enabled}
-                />
-              }
-            />
-          </Card>
-          <Runs runs={runs} on={property.enabled} />
+      {backfill && backfill.status !== 'queued' && <Backfill run={backfill} />}
+      {source === 'gsc' && (
+        <nav aria-label="Views of this property" className="flex gap-5 border-b">
+          <View href={`${path}?view=data`} on={showData}>
+            Search data
+          </View>
+          <View href={`${path}?view=sync`} on={!showData}>
+            Sync and access
+          </View>
+        </nav>
+      )}
+      {showData ? (
+        <SearchView data={data} path={path} siteUrl={name} />
+      ) : (
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="flex min-w-[min(100%,--spacing(140))] flex-1 flex-col gap-4">
+            <Card>
+              <CardHeader
+                title="Sync this property"
+                detail={property.enabled ? <Schedule /> : 'Off. Nothing is fetched.'}
+                action={
+                  <PropertySwitch
+                    source={source}
+                    id={property.id}
+                    name={name}
+                    enabled={property.enabled}
+                  />
+                }
+              />
+            </Card>
+            <Runs runs={runs} on={property.enabled} />
+          </div>
+          <div className="flex w-full shrink-0 md:w-90 flex-col gap-4">
+            <Details property={property} state={state} rows={Number(saved.rows[0].rows)} />
+            <ReadThrough property={property} {...around} />
+            {source === 'ga4' && property.enabled && (
+              <Tokens used={await tokensUsed(payload, property.id)} paused={Boolean(paused)} />
+            )}
+            {property.enabled && <WhoCanAsk users={canAsk(around.users, property)} />}
+          </div>
         </div>
-        <div className="flex w-full shrink-0 md:w-90 flex-col gap-4">
-          <Details property={property} state={state} rows={Number(saved.rows[0].rows)} />
-          <ReadThrough property={property} {...around} />
-          {source === 'ga4' && property.enabled && (
-            <Tokens used={await tokensUsed(payload, property.id)} paused={Boolean(paused)} />
-          )}
-          {property.enabled && <WhoCanAsk users={canAsk(around.users, property)} />}
-        </div>
-      </div>
+      )}
     </Page>
   )
 }
+
+const View = ({ href, on, children }: { href: string; on: boolean; children: ReactNode }) => (
+  <Link
+    href={href}
+    aria-current={on ? 'page' : undefined}
+    className="-mb-px flex h-9 items-center border-b-2 border-transparent px-0.5 font-medium text-muted-foreground hover:text-foreground aria-[current]:border-primary aria-[current]:text-foreground"
+  >
+    {children}
+  </Link>
+)
 
 function Schedule() {
   const { daily, next, time } = nightlyTime()

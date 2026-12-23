@@ -21,7 +21,7 @@ export function Page({
     <>
       <header className="border-b max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-background max-md:pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex min-h-14.75 max-w-page items-center gap-3 px-6 max-md:flex-wrap max-md:px-4 max-md:py-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-2 max-md:min-w-50">
+          <div className="flex min-w-0 flex-1 items-center gap-2 max-md:min-w-50 max-md:flex-wrap">
             {parent && (
               <Link
                 href={parent.href}
@@ -31,7 +31,10 @@ export function Page({
                 <ChevronRight aria-hidden className="size-4 max-md:size-5 max-md:rotate-180" />
               </Link>
             )}
-            <h1 className="min-w-0 truncate text-title">{title}</h1>
+            {/* On a phone a badge goes under the title, which would otherwise shrink to nothing. */}
+            <h1 className="min-w-0 truncate text-title max-md:flex-1 max-md:basis-[calc(100%-2rem)]">
+              {title}
+            </h1>
             {badge}
           </div>
           {aside && <div className="flex items-center gap-3">{aside}</div>}

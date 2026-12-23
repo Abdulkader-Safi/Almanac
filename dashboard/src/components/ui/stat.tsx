@@ -1,17 +1,20 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-/** One figure, with either its change against the 28 days before or a short note. */
+/** One figure, with its change since the period before, a short note, or both. */
 export function Stat({
   label,
   value,
   change,
+  unit = '%',
   note,
 }: {
   label: string
   value: ReactNode
-  /** Percent, negative for a fall. */
+  /** Negative when it got worse. */
   change?: number
+  /** What `change` counts, right after the number. */
+  unit?: string
   note?: ReactNode
 }) {
   return (
@@ -19,15 +22,17 @@ export function Stat({
       <p className="text-small font-medium text-muted-foreground">{label}</p>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <p className="text-figure">{value}</p>
-        {change !== undefined && <Trend change={change} />}
+        {change !== undefined && <Trend change={change} unit={unit} />}
         {note && <p className="text-small text-muted-foreground">{note}</p>}
       </div>
     </div>
   )
 }
 
-function Trend({ change }: { change: number }) {
-  if (change === 0) return <p className="text-small font-medium text-muted-foreground">0%</p>
+export function Trend({ change, unit = '%' }: { change: number; unit?: string }) {
+  if (change === 0) {
+    return <p className="text-small font-medium text-muted-foreground">No change</p>
+  }
   const up = change > 0
   const Icon = up ? ChevronUp : ChevronDown
   return (
@@ -36,7 +41,8 @@ function Trend({ change }: { change: number }) {
     >
       <Icon aria-hidden className="size-3.5" />
       <span className="sr-only">{up ? 'up' : 'down'}</span>
-      {Math.abs(change)}%
+      {Math.abs(change).toLocaleString('en')}
+      {unit}
     </p>
   )
 }
