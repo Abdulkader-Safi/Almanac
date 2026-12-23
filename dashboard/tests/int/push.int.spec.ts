@@ -84,9 +84,13 @@ it('takes only the addresses of real push services', () => {
     'https://evilpush.apple.com.example/x',
     'https://postgres/x',
     'https://127.0.0.1/x',
+    'https://someone:secret@fcm.googleapis.com/x',
   ]) {
     expect(ok(bad), bad).toBe(false)
   }
+  // Saved the way it was checked, so nothing can read another host from it.
+  const tricky = { ...device('x'), endpoint: 'https://127.0.0.1%2epush.apple.com/x' }
+  expect(subscription.parse(tricky).endpoint).toBe('https://127.0.0.1.push.apple.com/x')
 })
 
 it('tells a new device that it works, and forgets one it cannot reach', async () => {

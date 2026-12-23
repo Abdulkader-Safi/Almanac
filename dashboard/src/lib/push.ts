@@ -18,9 +18,11 @@ export const subscription = z.object({
   endpoint: z
     .url()
     .max(2000)
-    .refine((text) => {
-      const { protocol, hostname, port } = new URL(text)
-      return protocol === 'https:' && !port && services.test(hostname)
+    // What is saved and called is the address as it was checked, written out in full.
+    .transform((text) => new URL(text).href)
+    .refine((href) => {
+      const { protocol, hostname, port, username, password } = new URL(href)
+      return protocol === 'https:' && !port && !username && !password && services.test(hostname)
     }),
   keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
 })
