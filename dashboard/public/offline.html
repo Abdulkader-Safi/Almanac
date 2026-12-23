@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>No connection | Almanac</title>
+    <title>Almanac isn't answering</title>
     <style>
       body {
         display: grid;
@@ -16,7 +16,9 @@
         box-sizing: border-box;
         background: #ebefee;
         color: #0a2121;
-        font: 15px/1.5 system-ui, sans-serif;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
         text-align: center;
       }
       h1,
@@ -40,8 +42,15 @@
     </style>
   </head>
   <body>
-    <h1>No connection</h1>
-    <p>Almanac needs the internet to show your numbers.</p>
+    <h1>Almanac isn't answering</h1>
+    <p>It may be restarting after an update, or this device is offline.</p>
+    <p>This page keeps trying and goes on by itself.</p>
     <button onclick="location.reload()">Try again</button>
+    <script>
+      setInterval(async () => {
+        const answer = await fetch(location.href, { method: 'HEAD' }).catch(() => null)
+        if (answer && answer.status < 500) location.reload()
+      }, 3000)
+    </script>
   </body>
 </html>

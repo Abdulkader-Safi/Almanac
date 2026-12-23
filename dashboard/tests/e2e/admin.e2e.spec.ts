@@ -10,6 +10,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { createServer, request } from 'node:http'
+import type { AddressInfo } from 'node:net'
 
 import { openMailbox } from './mailbox'
 
@@ -880,7 +882,7 @@ for (const theme of ['light', 'dark'])
     await accessible(page)
   })
 
-test('On a phone: every page fits, the bar and the edge swipe work, and no connection says so', async ({
+test('On a phone: every page fits, the bar and the edge swipe work, and no answer says so', async ({
   browser,
   baseURL,
 }) => {
@@ -948,11 +950,37 @@ test('On a phone: every page fits, the bar and the edge swipe work, and no conne
   await page.evaluate(() => navigator.serviceWorker.ready)
   await context.setOffline(true)
   await page.goto('/admin/users')
-  await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible()
+  const silent = page.getByRole('heading', { name: "Almanac isn't answering" })
+  await expect(silent).toBeVisible()
   await accessible(page)
   await context.setOffline(false)
-  await page.getByRole('button', { name: 'Try again' }).tap()
-  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible() // by itself
+
+  // An update: the server in front answers 502 with an empty page while the app restarts.
+  let down = false
+  const front = createServer((req, res) => {
+    if (down) return res.writeHead(502).end()
+    const { url: path, method, headers } = req
+    const ask = request(new URL(path!, baseURL), { method, headers }, (answer) => {
+      res.writeHead(answer.statusCode!, answer.headers)
+      answer.pipe(res)
+    })
+    req.pipe(ask)
+  }).listen(0)
+  const { port } = front.address() as AddressInfo
+  await page.goto(`http://localhost:${port}/admin/gsc`)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload() // now through the service worker
+  await page.getByRole('link', { name: 'sc-domain:harborlight.example' }).tap()
+  await expect(page.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
+  down = true
+  await page.getByRole('banner').getByRole('link', { name: 'GSC properties' }).tap()
+  await expect(silent).toBeVisible()
+  down = false
+  await expect(page.getByRole('heading', { name: 'GSC properties' })).toBeVisible()
+  front.closeAllConnections()
+  front.close()
+  await page.goto('/admin')
 
   const linked = (rel: string) =>
     page.locator(`link[rel="${rel}"]`).evaluate((link: HTMLLinkElement) => link.href)
