@@ -1,19 +1,132 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>Sync failed for {{summary}}</title>
-</head>
-<body style="margin:0;padding:24px;background:#ebefee;color:#10201f;font:15px/1.5 'Libre Franklin',Arial,sans-serif">
-<div style="display:none">See what failed and why.</div>
-<table role="presentation" align="center" width="100%" style="max-width:600px;background:#ffffff;border-radius:10px"><tr><td style="padding:24px">
-<p style="margin:0 0 20px"><img src="{{logoUrl}}" width="32" height="32" alt="Almanac" style="vertical-align:middle"> <b>almanac</b></p>
-<p style="margin:0 0 12px">The sync failed for {{summary}}.</p>
-<!-- row:start --><div style="border-top:1px solid #d0d9d7;padding:12px 0"><a href="{{propertyUrl}}" style="color:#0f4c5c"><b>{{property}}</b></a> ({{source}})<br><span style="color:#af241c">{{reason}}</span><br>{{kind}}. Last synced: {{lastSyncAt}}</div><!-- row:end -->
-<p style="margin:0 0 12px">Saved history still answers questions.</p>
-<p style="margin:24px 0"><a href="{{overviewUrl}}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#0f4c5c;color:#ffffff;text-decoration:none">Open Almanac</a></p>
-<p style="margin:24px 0 0;color:#546462;font-size:13px">Sent by Almanac at {{host}}. You get this because you are an admin.</p>
-</td></tr></table>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sync failed for {{summary}}</title>
+  </head>
+  <body>
+    <div style="display:none">See what failed and why.</div>
+    <div
+      style='background-color:#F3F6F5;color:#17343C;font-family:"Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif;font-size:16px;font-weight:400;letter-spacing:0.15008px;line-height:1.5;margin:0;padding:32px 0;min-height:100%;width:100%'
+    >
+      <table
+        align="center"
+        width="100%"
+        style="margin:0 auto;max-width:600px;background-color:#FFFFFF"
+        role="presentation"
+        cellspacing="0"
+        cellpadding="0"
+        border="0"
+      >
+        <tbody>
+          <tr style="width:100%">
+            <td>
+              <div style="background-color:#0F4C5C;padding:32px 32px 36px 32px">
+                <a
+                  href="{{homeUrl}}"
+                  target="_blank"
+                  style="color:#F3F6F5;font-size:18px;font-weight:bold;text-decoration:none"
+                  ><img
+                    alt=""
+                    src="{{logoReversedUrl}}"
+                    width="35"
+                    height="32"
+                    style="width:35px;height:32px;outline:none;border:none;text-decoration:none;vertical-align:middle;display:inline-block;margin-right:8px"
+                  /><span style="vertical-align:middle">Almanac</span></a
+                >
+                <h1
+                  style='color:#F3F6F5;font-weight:normal;margin:0;font-family:"Iowan Old Style", "Palatino Linotype", "URW Palladio L", P052, serif;font-size:32px;padding:44px 0px 0px 0px'
+                >
+                  Sync failed
+                </h1>
+              </div>
+              <div
+                style="font-size:16px;font-weight:normal;padding:32px 32px 24px 32px"
+              >
+                Almanac couldn&#x27;t get new data for the properties below.
+                {{whatNext}}
+              </div>
+              <div style="font-size:16px;padding:0px 32px 28px 32px">
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  border="0"
+                  style="border-collapse:collapse;border-bottom:1px solid #C9D8D4;"
+                >
+                  <!-- row:start -->
+                  <tr>
+                    <td
+                      style="border-top:1px solid #C9D8D4;padding:14px 0;color:#17343C;word-break:break-word;"
+                    >
+                      <div
+                        style="font-size:16px;line-height:24px;font-weight:bold;"
+                      >
+                        <a
+                          href="{{propertyUrl}}"
+                          style="color:#17343C;text-decoration:none"
+                          target="_blank"
+                          >{{property}}</a
+                        >
+                      </div>
+                      <div style="font-size:16px;line-height:24px;">
+                        {{reason}}
+                      </div>
+                      <div
+                        style="font-size:14px;line-height:22px;color:#4A666D;"
+                      >
+                        {{kindNote}}Last good sync: {{lastSyncAt}}
+                      </div>
+                    </td>
+                  </tr>
+                  <!-- row:end -->
+                </table>
+              </div>
+              <div style="text-align:left;padding:0px 32px 24px 32px">
+                <a
+                  href="{{overviewUrl}}"
+                  style="color:#FFFFFF;font-size:16px;font-weight:bold;background-color:#0F4C5C;border-radius:4px;display:inline-block;padding:16px 32px;text-decoration:none"
+                  target="_blank"
+                  ><span
+                    ><!--[if mso
+                      ]><i
+                        style="letter-spacing: 32px;mso-font-width:-100%;mso-text-raise:48"
+                        hidden
+                        >&nbsp;</i
+                      ><!
+                    [endif]--></span
+                  ><span>Open sync status</span
+                  ><span
+                    ><!--[if mso
+                      ]><i
+                        style="letter-spacing: 32px;mso-font-width:-100%"
+                        hidden
+                        >&nbsp;</i
+                      ><!
+                    [endif]--></span
+                  ></a
+                >
+              </div>
+              <div
+                style="color:#4A666D;font-size:14px;padding:0px 32px 36px 32px"
+              >
+                If the button doesn't work, open this link:<br /><a
+                  href="{{overviewUrl}}"
+                  style="color:#0F4C5C;word-break:break-all;"
+                  >{{overviewUrl}}</a
+                >
+              </div>
+              <div
+                style="color:#17343C;background-color:#DFE9E6;font-size:14px;font-weight:normal;padding:20px 32px 20px 32px"
+              >
+                Sent to every Almanac admin.
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </body>
 </html>

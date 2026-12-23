@@ -292,6 +292,15 @@ describe('alerts', () => {
     expect(mails[0].subject).toBe('Sync failed for 2 properties')
     expect(mails[0].text).toContain('Refused')
     expect(mails[0].text).not.toContain('fine.example')
+    expect(mails[0].text).toContain('It will try again at the next nightly sync.')
+    expect(mails[0].html.match(/Last good sync: Never/g)).toHaveLength(2)
+    expect(mails[0].html + mails[0].text).not.toMatch(/\{\{|row:/)
+
+    await run(a.id, { kind: 'backfill' })
+    await sendAlerts(payload)
+    expect(mails[1].subject).toBe('Sync failed for https://a.example/')
+    expect(mails[1].text).toContain('press "Try again"')
+    expect(mails[1].text).toContain('First backfill. Last good sync')
   })
 
   it('groups failed requests, one email an hour, and leaves refusals out', async () => {

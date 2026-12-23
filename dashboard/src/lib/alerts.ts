@@ -119,15 +119,20 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
       return run ? [{ property, source, run }] : []
     })
     const summary = failed.length === 1 ? nameOf(failed[0].property) : `${failed.length} properties`
+    // The night covers the last 10 days. Older dates wait for the button on the property's page.
+    const whatNext = failed.every(({ run }) => run.kind === 'nightly')
+      ? 'It will try again at the next nightly sync.'
+      : 'The nightly sync tries only the last 10 days again. For a first backfill or a re-sync, open the property and press "Try again".'
     await tell(
       failed.length
         ? {
             name: 'sync-failed',
-            data: { summary, overviewUrl: publicUrl('/admin') },
+            data: { summary, whatNext, overviewUrl: publicUrl('/admin') },
             rows: failed.map(({ property, source, run }) => ({
               property: nameOf(property),
               source: source === 'gsc' ? 'Search Console' : 'Analytics',
               kind: kinds[run.kind as keyof typeof kinds],
+              kindNote: run.kind === 'nightly' ? '' : `${kinds[run.kind as keyof typeof kinds]}. `,
               reason: String(run.error ?? 'Unknown error'),
               lastSyncAt: when(property.lastSyncAt),
               propertyUrl: publicUrl(`/admin/${source}/${property.id}`),

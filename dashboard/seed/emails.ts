@@ -41,7 +41,12 @@ const emails: Email[] = [
   },
   {
     name: 'sync-failed',
-    data: { summary: '3 properties', overviewUrl: url },
+    data: {
+      summary: '3 properties',
+      whatNext:
+        'The nightly sync tries only the last 10 days again. For a first backfill or a re-sync, open the property and press "Try again".',
+      overviewUrl: url,
+    },
     rows: [
       {
         ...sync,
@@ -54,6 +59,7 @@ const emails: Email[] = [
         property: 'Shop',
         source: 'Analytics',
         kind: 'First backfill',
+        kindNote: 'First backfill. ',
         lastSyncAt: 'Never',
         reason:
           "Google doesn't allow reports about this property through its API. That is how it treats its demo properties.",
@@ -62,6 +68,7 @@ const emails: Email[] = [
         ...sync,
         property: 'https://a-rather-long-address.shop.example/products/',
         kind: 'Re-sync',
+        kindNote: 'Re-sync. ',
         reason: 'Google refused access to the Search Console API.',
       },
     ],

@@ -39,8 +39,8 @@ Almanac is a self-hosted app that lets AI apps (Claude, ChatGPT) read Google Sea
 - Subject: `Sync failed for {{summary}}` (`shop.example`, or `3 properties`)
 - Content: one sentence with the count, then a list. Each row has the property, its source, which sync it was, the reason and when it last synced. Then a line saying saved history still answers questions.
 - Button: `Open Almanac`
-- Placeholders: `{{summary}}`, `{{overviewUrl}}`
-- In each row: `{{property}}`, `{{source}}` (`Search Console` or `Analytics`), `{{kind}}` (`Nightly sync`, `First backfill` or `Re-sync`), `{{reason}}`, `{{lastSyncAt}}`, `{{propertyUrl}}`
+- Placeholders: `{{summary}}`, `{{whatNext}}` (who tries again), `{{overviewUrl}}`
+- In each row: `{{property}}`, `{{source}}` (`Search Console` or `Analytics`), `{{kind}}` (`Nightly sync`, `First backfill` or `Re-sync`), `{{kindNote}}` (empty for a nightly sync, else `First backfill. ` or `Re-sync. `), `{{reason}}`, `{{lastSyncAt}}`, `{{propertyUrl}}`
 
 Real reasons, to test the layout with short and long text:
 

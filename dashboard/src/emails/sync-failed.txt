@@ -1,13 +1,14 @@
-The sync failed for {{summary}}.
+Sync failed
 
-<!-- row:start -->{{property}} ({{source}})
+Almanac couldn't get new data for the properties below. {{whatNext}}
+
+<!-- row:start -->
+{{property}}
 {{reason}}
-{{kind}}. Last synced: {{lastSyncAt}}
+{{kindNote}}Last good sync: {{lastSyncAt}}
 {{propertyUrl}}
 
 <!-- row:end -->
-Saved history still answers questions.
+Open sync status: {{overviewUrl}}
 
-Open Almanac: {{overviewUrl}}
-
-Sent by Almanac at {{host}}. You get this because you are an admin.
+Sent to every Almanac admin.
