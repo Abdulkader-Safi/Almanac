@@ -16,19 +16,16 @@ const isApple = () =>
   /iPhone|iPad/.test(navigator.userAgent) ||
   (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1)
 
-const mySubscription = async () => {
+export const mySubscription = async () => {
   const worker = await navigator.serviceWorker?.getRegistration('/')
   return worker?.pushManager?.getSubscription()
 }
-/**
- * For signing out. Ends the subscription in the browser itself, so it also works when the session is
- * already over. Answers with its address, for the server to forget.
- */
-export async function leaveDevice() {
-  const sub = await mySubscription().catch(() => undefined)
-  await sub?.unsubscribe().catch(() => false) // the server still forgets it
-  return sub?.endpoint
-}
+/** The address of this device at its push service, for the server to forget when signing out. */
+export const myEndpoint = () =>
+  mySubscription().then(
+    (sub) => sub?.endpoint,
+    () => undefined,
+  )
 
 async function look(): Promise<State> {
   if (!('serviceWorker' in navigator)) return 'unsupported'

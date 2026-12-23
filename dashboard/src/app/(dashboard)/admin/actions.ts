@@ -89,7 +89,7 @@ export async function signOut(endpoint?: string) {
     })
   }
   ;(await cookies()).delete(`${payload.config.cookiePrefix}-token`)
-  redirect('/admin/sign-in')
+  redirect('/admin/sign-in?signed-out')
 }
 
 /** Sends a test to the admin who asks. Answers with what went wrong, or null. */

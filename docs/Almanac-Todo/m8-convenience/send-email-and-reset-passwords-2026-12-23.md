@@ -5,7 +5,7 @@ priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-23T06:52:15.000Z"
-modified: "2026-12-23T07:07:38.000Z"
+modified: "2026-12-23T07:29:26.000Z"
 labels: ["m8", "email", "auth"]
 order: 46
 ---
@@ -14,8 +14,8 @@ order: 46
 
 SMTP settings in `.env`, sent through Payload's own email adapter. Designs 1, 2 and 6 in `docs/email-brief.md`.
 
-> [!warning]
-> The code and the designs are done, and tested against a stand-in mail server. Needs Safi: the SMTP lines in `.env` on the VPS, then "Send test email" and one real password reset.
+> [!warning] Needs Safi
+> The test email arrived in Gmail from the live server on 2026-12-23. Left: one real "Forgot password?".
 
 ## Done when
 

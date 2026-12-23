@@ -132,7 +132,7 @@ test('the account menu signs out and ends the session', async ({ page, context }
   const cookies = await context.cookies()
   await page.getByRole('button', { name: owner.name }).click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
-  await expect(page).toHaveURL('/admin/sign-in')
+  await expect(page).toHaveURL('/admin/sign-in?signed-out') // where the browser ends notifications
 
   await context.addCookies(cookies) // a copied cookie is no use after sign-out
   await expectRefusedEverywhere(page)
@@ -559,7 +559,7 @@ test('an MCP client connects by itself: register, sign in, ask, refresh, lose ac
     .split('\r\n')
   expect(csv).toHaveLength(matches + 1)
   expect(csv.slice(1).every((line) => line.includes('disable_user'))).toBe(true)
-  await expect(admin.getByText(/almanac-audit-.*csv downloaded/)).toBeVisible()
+  await expect(admin.getByText(/almanac-audit-.*csv downloaded/).first()).toBeVisible()
 
   await admin.getByRole('switch', { name: 'Errors and denied only' }).click()
   await expect(admin.getByRole('heading', { name: 'Nothing matches' })).toBeVisible()

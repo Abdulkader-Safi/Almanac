@@ -32,7 +32,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { useToast } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
 
-import { leaveDevice, useApp } from './use-app'
+import { myEndpoint, useApp } from './use-app'
 import { useSwipe } from './use-swipe'
 
 const items = [
@@ -256,7 +256,7 @@ function Content({
                 Install app
               </MenuItem>
             )}
-            <MenuItem onSelect={() => startTransition(async () => signOut(await leaveDevice()))}>
+            <MenuItem onSelect={() => startTransition(async () => signOut(await myEndpoint()))}>
               <LogOut aria-hidden />
               Sign out
             </MenuItem>

@@ -1,11 +1,11 @@
 ---
 id: "push-notifications-2026-12-23"
-status: "review"
+status: "done"
 priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-23T07:11:20.000Z"
-modified: "2026-12-23T07:19:52.000Z"
+modified: "2026-12-23T07:29:26.000Z"
 labels: ["dashboard", "phone"]
 order: 49
 ---
@@ -21,9 +21,8 @@ The same three alerts as the emails: a lost Google connection, failed syncs, fai
 - [x] Signing out, a new password, a disabled account or a lost admin role stops them
 - [x] The keys make themselves and are stored encrypted. Nothing to add to `.env`
 - [x] The page says what to do when the phone blocks notifications or the app isn't installed
-- [ ] A notification arrives on a real phone
+- [x] A notification arrives on a real phone
 
 A real notification went through Google's push service to Chrome on the Mac on 2026-12-23, and turning them off worked too.
 
-> [!warning] Needs Safi
-> On your phone, open the installed app, press Menu, then "Turn on notifications". The first one should arrive within seconds.
+Safi turned notifications on from the live server on 2026-12-23 and says they arrive.
