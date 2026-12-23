@@ -1,7 +1,6 @@
 'use client'
 
 import { ArrowRight, Ellipsis, RefreshCw, Unplug } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useOptimistic, useState, useTransition, type ComponentProps } from 'react'
 
@@ -11,6 +10,7 @@ import { CardHeader } from '@/components/ui/card'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { TwoLines } from '@/components/ui/card-rows'
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog'
+import { Link } from '@/components/ui/link'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
 import { useToast } from '@/components/ui/toast'

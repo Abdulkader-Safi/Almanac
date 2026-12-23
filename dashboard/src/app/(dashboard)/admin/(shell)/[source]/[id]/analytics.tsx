@@ -13,7 +13,7 @@ import type { AnalyticsData, AnalyticsRanking } from './analytics-data'
 import { Bars, Missing, moved, Saved } from './cards'
 import { Performance, PeriodFilters, RankingCard, type Figure } from './parts'
 import { periods } from './period'
-import { count, dates, day, place, spotsOf, time } from './words'
+import { count, dates, day, hundredths, place, spotsOf, time } from './words'
 
 /** Everything saved about a GA4 property, in the order of the Search Console page. */
 export function AnalyticsView({ data, path }: { data: AnalyticsData | null; path: string }) {
@@ -66,9 +66,7 @@ export function AnalyticsView({ data, path }: { data: AnalyticsData | null; path
                 { head: 'Key events', format: 'count', width: 'w-26' },
               ]}
               compared={of.compared}
-              top={rowsOf(of.top)}
-              rises={rowsOf(of.rises)}
-              falls={rowsOf(of.falls)}
+              rows={rowsOf(of.rows)}
             />
           </Saved>
         ))}
@@ -119,17 +117,18 @@ function figuresOf({ figures: now, earlier: then }: AnalyticsData): Figure[] {
 /** Google writes "(not set)" for what it doesn't know. */
 const named = (name: string) => (name === '' || name === '(not set)' ? 'Not known' : name)
 
-const rowsOf = (rows: AnalyticsRanking['top']) =>
-  rows.map(({ name, now, change }) => ({
+const rowsOf = (rows: AnalyticsRanking['rows']) =>
+  rows.map(({ name, now, change, gone }) => ({
     name: named(name),
     value: now.screenPageViews,
     change,
-    more: [now.sessions, now.keyEvents],
+    more: [hundredths(now.sessions), now.keyEvents],
+    ...(gone && { gone }),
   }))
 
 const Shares = ({
   title,
-  ranking: { missing, top },
+  ranking: { missing, rows },
   days,
 }: {
   title: string
@@ -140,12 +139,15 @@ const Shares = ({
     <Bars
       title={title}
       by="Views"
-      rows={top.slice(0, 8).map(({ name, now }) => ({
-        name: title === 'Devices' ? name.charAt(0).toUpperCase() + name.slice(1) : named(name),
-        value: now.screenPageViews,
-        text: count(now.screenPageViews),
-        detail: `${count(now.screenPageViews)} views, ${count(now.newUsers)} new users`,
-      }))}
+      rows={rows
+        .filter(({ gone }) => !gone)
+        .slice(0, 8)
+        .map(({ name, now }) => ({
+          name: title === 'Devices' ? name.charAt(0).toUpperCase() + name.slice(1) : named(name),
+          value: now.screenPageViews,
+          text: count(now.screenPageViews),
+          detail: `${count(now.screenPageViews)} views, ${count(now.newUsers)} new users`,
+        }))}
     />
   </Saved>
 )

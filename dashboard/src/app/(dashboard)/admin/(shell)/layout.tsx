@@ -17,11 +17,12 @@ export default async function ShellLayout({ children }: { children: ReactNode })
   const token = (await cookies()).get(`${payload.config.cookiePrefix}-token`)?.value
   const count = async (collection: CollectionSlug) =>
     (await payload.count({ collection })).totalDocs
-  const [connections, gsc, ga4, users] = await Promise.all([
+  const [connections, gsc, ga4, users, key] = await Promise.all([
     count('google-connections'),
     count('gsc-properties'),
     count('ga4-properties'),
     count('users'),
+    pushKey(payload),
   ])
 
   return (
@@ -32,7 +33,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           id={admin.id}
           name={admin.name}
           mcpAddress={publicUrl('/mcp')}
-          pushKey={await pushKey(payload)}
+          pushKey={key}
           counts={{
             '/admin/connections': connections,
             '/admin/gsc': gsc,

@@ -61,6 +61,7 @@ it('compares whole periods, takes totals from the total, and never asks Google',
   await save('query', 20, (date) => [
     { query: 'up', clicks: recent(date) ? 9 : 1, impressions: 10 },
     { query: 'down', clicks: recent(date) ? 1 : 5, impressions: 10 },
+    ...(recent(date) ? [] : [{ query: 'gone', clicks: 2, impressions: 10 }]),
   ])
   const data = (await loadSearchData(payload, property, { days: '7' }, now))!
   expect(data.range).toEqual({ from: '2026-12-15', to: last })
@@ -75,11 +76,13 @@ it('compares whole periods, takes totals from the total, and never asks Google',
   })
   expect(data.queries).toMatchObject({
     compared: true,
-    top: [{ query: 'up' }, { query: 'down' }],
-    rises: [{ query: 'up', change: { clicks: 56 } }],
-    falls: [{ query: 'down', change: { clicks: -28 } }],
+    rows: [
+      { query: 'up', change: { clicks: 56 } },
+      { query: 'down', change: { clicks: -28 } },
+      { query: 'gone', a: { impressions: 0 }, change: { clicks: -14 } },
+    ],
   })
-  expect(data.pages).toMatchObject({ missing: 7, compared: false, top: [] })
+  expect(data.pages).toMatchObject({ missing: 7, compared: false, rows: [] })
   expect(data).toMatchObject({ ai: null, index: null, sitemaps: null })
   expect(asked).toEqual([])
 })

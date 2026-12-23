@@ -2,10 +2,9 @@ import config from '@payload-config'
 import { sql } from '@payloadcms/db-postgres/drizzle'
 import { Clock } from 'lucide-react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
-import type { ReactNode } from 'react'
+import { cache, type ReactNode } from 'react'
 
 import { Page } from '@/components/shell/page'
 import { Alert } from '@/components/ui/alert'
@@ -15,6 +14,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { CardRow, DetailRow } from '@/components/ui/card-rows'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Link } from '@/components/ui/link'
 import { Progress } from '@/components/ui/progress'
 import { SyncStatus } from '@/components/ui/sync-status'
 import { Time } from '@/components/ui/time'
@@ -57,9 +57,8 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
-async function load({ params }: Pick<Props, 'params'>) {
-  await requireAdmin()
-  const { source, id } = await params
+/** Once per request: the title of the page asks for it too. */
+const find = cache(async (source: string, id: string) => {
   if (!isSource(source) || !/^\d{1,9}$/.test(id)) notFound()
   const payload = await getPayload({ config })
   const property = (await payload.findByID({
@@ -70,6 +69,12 @@ async function load({ params }: Pick<Props, 'params'>) {
   })) as Property | null
   if (!property) notFound()
   return { payload, source, property }
+})
+
+async function load({ params }: Pick<Props, 'params'>) {
+  await requireAdmin()
+  const { source, id } = await params
+  return find(source, id)
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -83,15 +88,12 @@ export default async function PropertyPage(props: Props) {
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
   // The sync has nothing to do with the numbers, so each view loads only its own.
   const asked = { days: text(days), type: text(type) }
-  const search =
-    'siteUrl' in property && view !== 'sync' ? await loadSearchData(payload, property, asked) : null
-  const analytics =
-    'propertyId' in property && view !== 'sync'
-      ? await loadAnalyticsData(payload, property, asked)
-      : null
-  const showData = Boolean(search ?? analytics) || view === 'data'
   const mine = { source: { equals: source }, propertyRef: { equals: property.id } }
-  const [around, { docs: runs }, saved] = await Promise.all([
+  const [search, analytics, around, { docs: runs }, saved] = await Promise.all([
+    'siteUrl' in property && view !== 'sync' ? loadSearchData(payload, property, asked) : null,
+    'propertyId' in property && view !== 'sync'
+      ? loadAnalyticsData(payload, property, asked)
+      : null,
     loadAround(payload, source),
     payload.find({ collection: 'sync-runs', where: mine, sort: '-id', pagination: false }),
     // Coverage knows how many rows each date has, so the big tables stay out of it.
@@ -99,6 +101,7 @@ export default async function PropertyPage(props: Props) {
       select coalesce(sum(row_count), 0)::int as rows from coverage
       where source = ${source} and property_ref = ${property.id}`),
   ])
+  const showData = Boolean(search ?? analytics) || view === 'data'
   const unfinished = runs.filter((run) => active.includes(run.status))
   const state = stateOf(property, unfinished)
   const backfill = unfinished.find((run) => run.kind === 'backfill')

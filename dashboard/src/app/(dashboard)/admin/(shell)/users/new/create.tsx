@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
@@ -14,6 +13,7 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
+import { Link } from '@/components/ui/link'
 import { api, type Problem } from '@/lib/api'
 
 import { firstName, titles, type Kind, type Options } from '../data'

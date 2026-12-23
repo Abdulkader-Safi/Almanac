@@ -1,9 +1,9 @@
-import Link from 'next/link'
 import type { Payload } from 'payload'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { DetailRow } from '@/components/ui/card-rows'
+import { Link } from '@/components/ui/link'
 import { Time } from '@/components/ui/time'
 import { propertiesOf, whatHappened } from '@/lib/auditLog'
 import type { AuditLog, User } from '@/payload-types'

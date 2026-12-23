@@ -1,10 +1,10 @@
 import config from '@payload-config'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { getPayload } from 'payload'
 
 import { Page } from '@/components/shell/page'
 import { Button } from '@/components/ui/button'
+import { Link } from '@/components/ui/link'
 import { requireAdmin } from '@/lib/admin'
 import { lastQuestions } from '@/lib/audit'
 

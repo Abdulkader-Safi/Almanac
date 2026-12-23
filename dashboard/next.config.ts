@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
 
     return webpackConfig
   },
+  // How long a page that was loaded ahead may wait for its click. Next's own 5 minutes shows old numbers.
+  experimental: { staleTimes: { static: 30 } },
   turbopack: {
     root: path.resolve(dirname),
   },

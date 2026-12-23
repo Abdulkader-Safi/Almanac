@@ -29,9 +29,8 @@ export const searchTypes: Record<SearchType, string> = {
 export type Ranking = {
   missing: number
   compared: boolean
-  top: Change[]
-  rises: Change[]
-  falls: Change[]
+  /** The top ones and those that moved most, as one list. The page sorts it into the three. */
+  rows: Change[]
 }
 
 const nothing: Metrics = { clicks: 0, impressions: 0, ctr: 0, position: 0 }
@@ -74,14 +73,9 @@ export async function loadSearchData(
   const ranking = async (by: 'query' | 'page'): Promise<Ranking | null> => {
     if (unsupported(type, [by])) return null
     const compared = !missing(by) && !missing(by, before)
-    const list = (order: 'top' | 'rises' | 'falls', limit: number) =>
-      compareGsc(payload, need(by), before, { by, order, limit })
-    const [top, rises, falls] = await Promise.all([
-      list('top', MOST),
-      compared ? list('rises', MOST) : [],
-      compared ? list('falls', MOST) : [],
-    ])
-    return { missing: missing(by), compared, top, rises, falls }
+    const order = compared ? (['top', 'rises', 'falls'] as const) : (['top'] as const)
+    const rows = await compareGsc(payload, need(by), before, { by, order: [...order], limit: MOST })
+    return { missing: missing(by), compared, rows }
   }
   const share = async (by: 'country' | 'device', limit: number) =>
     unsupported(type, [by])

@@ -1,8 +1,9 @@
 import { ChevronRight } from 'lucide-react'
-import Link from 'next/link'
 import type { ComponentProps } from 'react'
 
 import { cn } from '@/lib/utils'
+
+import { Link } from './link'
 
 /**
  * shadcn's table in our theme. Use it through `DataTable`, which sorts and has pages. A table with

@@ -13,7 +13,7 @@ import { Bars, Missing, moved, Saved } from './cards'
 import { periods } from './period'
 import { searchTypes, type Ranking, type SearchData } from './search-data'
 import { PageLink, Performance, RankingCard, PeriodFilters, type Figure } from './parts'
-import { count, dates, percent, place, reasons, shortUrl, spotsOf } from './words'
+import { count, dates, hundredths, percent, place, reasons, shortUrl, spotsOf } from './words'
 
 /** Everything saved about a Search Console property, the main numbers first. */
 export function SearchView({
@@ -175,16 +175,20 @@ const columns: ComponentProps<typeof RankingCard>['columns'] = [
   { head: 'Click rate', format: 'percent', width: 'w-23' },
   { head: 'Position', format: 'place', width: 'w-23' },
 ]
-const ranked = ({ compared, ...lists }: Ranking, by: 'query' | 'page') => {
-  const rows = (list: Ranking['top']) =>
-    list.map(({ a, change, ...row }) => ({
-      name: row[by]!,
-      value: a.clicks,
-      change: change.clicks,
-      more: [a.impressions, a.impressions ? a.ctr : null, a.position || null],
-    }))
-  return { compared, top: rows(lists.top), rises: rows(lists.rises), falls: rows(lists.falls) }
-}
+const ranked = ({ compared, rows }: Ranking, by: 'query' | 'page') => ({
+  compared,
+  rows: rows.map(({ a, change, ...row }) => ({
+    name: row[by]!,
+    value: a.clicks,
+    change: change.clicks,
+    more: [
+      a.impressions,
+      a.impressions ? Math.round(a.ctr * 1e4) / 1e4 : null,
+      hundredths(a.position) || null,
+    ],
+    ...(!a.impressions && { gone: true }),
+  })),
+})
 
 const share = ({ name, clicks, impressions }: NonNullable<SearchData['devices']>['rows'][0]) => ({
   name,

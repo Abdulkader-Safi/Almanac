@@ -78,14 +78,12 @@ it('averages users and sessions, adds up the rest, and never asks Google', async
   expect(data.points[0]).toMatchObject({ now: { sessions: 40 }, before: { sessions: 20 } })
   expect(data.channels).toMatchObject({
     compared: true,
-    top: [
-      { name: 'Email', now: { sessions: 4, screenPageViews: 140 } },
-      { name: 'Direct', now: { sessions: 10, screenPageViews: 70 } },
+    rows: [
+      { name: 'Email', now: { sessions: 4, screenPageViews: 140 }, change: 140 },
+      { name: 'Direct', now: { sessions: 10, screenPageViews: 70 }, change: -140 },
     ],
-    rises: [{ name: 'Email', change: 140 }],
-    falls: [{ name: 'Direct', change: -140 }],
   })
-  expect(data.pages).toMatchObject({ missing: 7, compared: false, top: [] })
+  expect(data.pages).toMatchObject({ missing: 7, compared: false, rows: [] })
   expect(data).toMatchObject({ counted: [], annotations: null, streams: null })
   expect(asked).toEqual([])
 })

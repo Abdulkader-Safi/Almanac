@@ -2,6 +2,8 @@
 export const MOST = 1000
 
 export const count = (n: number) => n.toLocaleString('en')
+/** Long tails of digits are never shown, and thousands of them make a page slow to send. */
+export const hundredths = (n: number) => Math.round(n * 100) / 100
 export const percent = (n: number) =>
   `${(n * 100).toLocaleString('en', { maximumFractionDigits: 1 })}%`
 export const place = (n: number) =>

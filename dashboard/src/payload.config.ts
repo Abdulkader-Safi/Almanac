@@ -81,6 +81,8 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, 'migrations'),
     pool: {
       connectionString: process.env.DATABASE_URL,
+      // The usual 10 seconds is shorter than reading a page, so nearly every click had to connect anew.
+      idleTimeoutMillis: 10 * 60 * 1000,
       // Five years of a big property is a million rows. With the usual 4 MB Postgres sorts them on disk,
       // and compiling the query (jit) costs more than it saves.
       options: '-c work_mem=64MB -c jit=off',

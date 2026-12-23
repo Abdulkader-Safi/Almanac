@@ -713,6 +713,27 @@ test('Properties: every sync state, a re-sync and a retry', async ({ page }) => 
   expect((await page.goto('/admin/nonsense'))!.status()).toBe(404)
 })
 
+test('a link loads its page when pointed at, and not before', async ({ page }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  const ahead: string[] = []
+  page.on('request', (request) => {
+    if (request.headers()['next-router-prefetch'] || request.headers()['rsc'])
+      ahead.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/admin/gsc', { waitUntil: 'networkidle' })
+  expect(ahead).toEqual([])
+
+  const users = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Users' })
+  await users.hover()
+  await expect.poll(() => ahead).toContain('/admin/users')
+  await page.waitForLoadState('networkidle')
+  const asked = ahead.length
+  await users.click()
+  await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible()
+  expect(ahead).toHaveLength(asked)
+})
+
 test('A property shows its search data, and the sync one tab away', async ({ page }) => {
   await signIn(page, owner.email)
   await expect(overview(page)).toBeVisible()

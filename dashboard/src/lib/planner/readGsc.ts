@@ -97,8 +97,12 @@ const orders = {
   rises: { where: sql`where a_clicks > b_clicks`, by: sql`${moved} desc, a_impressions desc` },
   top: { where: sql`where a_impressions > 0`, by: sql`a_clicks desc, a_impressions desc` },
 }
+type Order = keyof typeof orders
 
-/** Two ranges side by side: `need` and `other`. `order` also picks: only falls, only rises, or all. */
+/**
+ * Two ranges side by side: `need` and `other`. `order` also picks: only falls, only rises, or all.
+ * Several orders give the first rows of each in one list, sorted as "top", without reading twice.
+ */
 export async function compareGsc(
   payload: Payload,
   need: Need,
@@ -108,11 +112,12 @@ export async function compareGsc(
     order = 'change',
     limit,
     offset = 0,
-  }: { by?: Dimension; order?: keyof typeof orders; limit: number; offset?: number },
+  }: { by?: Dimension; order?: Order | Order[]; limit: number; offset?: number },
 ): Promise<Change[]> {
   const name = by ? sql`${column(by)}` : sql`''`
   const grouped = (range: { from: string; to: string }) => sql`
     select ${name} as name, ${metrics} from gsc_rows where ${inRange({ ...need, ...range })} group by 1`
+  const lists = [order].flat()
   const { rows } = await payload.db.drizzle.execute(sql`
     with a as (${grouped(need)}), b as (${grouped(other)}), both_periods as (
       select coalesce(a.name, b.name) as name,
@@ -122,10 +127,14 @@ export async function compareGsc(
         coalesce(a.position, 0) as a_position, coalesce(b.position, 0) as b_position
       from a full join b on a.name = b.name
     )
-    select * from both_periods
-    ${orders[order].where}
-    order by ${orders[order].by}, name
-    limit ${limit} offset ${offset}`)
+    ${sql.join(
+      lists.map(
+        (one) => sql`(select * from both_periods ${orders[one].where}
+          order by ${orders[one].by}, name limit ${limit} offset ${offset})`,
+      ),
+      sql` union `,
+    )}
+    ${lists.length > 1 ? sql`order by ${orders.top.by}, name` : sql``}`)
   const percent = (now: number, then: number) => (then ? ((now - then) / then) * 100 : null)
   return (rows as Record<string, number>[]).map((r) => ({
     ...(by && { [by]: String(r.name) }),

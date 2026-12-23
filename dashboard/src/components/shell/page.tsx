@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
-import Link from 'next/link'
 import type { ReactNode } from 'react'
+
+import { Link } from '@/components/ui/link'
 
 /** The header bar and content column every admin page uses. `aside` sits at the right of the header. */
 export function Page({

@@ -32,7 +32,7 @@ const perDay = (numbers: Numbers, days: number) =>
     ]),
   ) as Numbers
 
-export type Moved = { name: string; now: Numbers; change: number }
+export type Moved = { name: string; now: Numbers; change: number; gone: boolean }
 
 /** Everything saved about a GA4 property, for its page. Like the Search Console one, it never asks Google. */
 export async function loadAnalyticsData(
@@ -90,24 +90,14 @@ export async function loadAnalyticsData(
       name,
       now,
       change: both ? now.screenPageViews - before : 0,
+      gone: now === nothing,
     }))
     const views = ({ now }: Moved) => now.screenPageViews
-    return {
-      missing,
-      compared: both,
-      top: all
-        .filter(({ now }) => now !== nothing)
-        .sort((a, b) => views(b) - views(a) || b.now.sessions - a.now.sessions)
-        .slice(0, MOST),
-      rises: all
-        .filter(({ change }) => change > 0)
-        .sort((a, b) => b.change - a.change)
-        .slice(0, MOST),
-      falls: all
-        .filter(({ change }) => change < 0)
-        .sort((a, b) => a.change - b.change)
-        .slice(0, MOST),
-    }
+    all.sort((a, b) => views(b) - views(a) || b.now.sessions - a.now.sessions)
+    // The top ones and those that moved most, as one list. The page sorts it into the three.
+    const moved = all.filter(({ change }) => change).sort((a, b) => b.change - a.change)
+    const some = new Set([...all.slice(0, MOST), ...moved.slice(0, MOST), ...moved.slice(-MOST)])
+    return { missing, compared: both, rows: all.filter((one) => some.has(one)) }
   }
 
   const [figures, earlier, line, channels, sources, pages, countries, devices, counted, notes, streams] = // prettier-ignore

@@ -1,7 +1,6 @@
 'use client'
 
 import { Search, Users } from 'lucide-react'
-import Link from 'next/link'
 import { useState } from 'react'
 
 import { Phase } from '@/components/brand/moon'
@@ -12,6 +11,7 @@ import { TwoLines } from '@/components/ui/card-rows'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
+import { Link } from '@/components/ui/link'
 import { Filter } from '@/components/ui/menu'
 import { RowLink } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'

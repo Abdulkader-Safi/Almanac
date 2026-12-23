@@ -184,7 +184,14 @@ export function Performance({
   )
 }
 
-export type Ranked = { name: string; value: number; change: number; more: (number | null)[] }
+export type Ranked = {
+  name: string
+  value: number
+  change: number
+  more: (number | null)[]
+  /** Only in the period before. */
+  gone?: boolean
+}
 
 /** Queries, pages or channels: the top ones, and what moved since the period before. */
 export function RankingCard({
@@ -195,9 +202,7 @@ export function RankingCard({
   columns,
   siteUrl,
   compared,
-  top,
-  rises,
-  falls,
+  rows,
 }: {
   title: string
   /** What one row is. */
@@ -210,11 +215,14 @@ export function RankingCard({
   /** Given when the names are web addresses. */
   siteUrl?: string
   compared: boolean
-  top: Ranked[]
-  rises: Ranked[]
-  falls: Ranked[]
+  /** From the top one down. */
+  rows: Ranked[]
 }) {
   const period = useSearchParams().toString()
+  const first = (list: Ranked[]) => list.slice(0, MOST)
+  const top = first(rows.filter(({ gone }) => !gone))
+  const rises = first(rows.filter((r) => r.change > 0).sort((a, b) => b.change - a.change))
+  const falls = first(rows.filter((r) => r.change < 0).sort((a, b) => a.change - b.change))
   const lists = [
     { value: 'top', label: 'Top', rows: top, none: 'Nothing in this period.' },
     ...(compared

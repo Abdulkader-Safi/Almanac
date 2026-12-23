@@ -1,7 +1,6 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { startTransition, useState, useTransition } from 'react'
 
@@ -15,6 +14,7 @@ import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '@/components/ui/drawer'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
+import { Link } from '@/components/ui/link'
 import { Switch } from '@/components/ui/switch'
 import { Time } from '@/components/ui/time'
 import { useToast } from '@/components/ui/toast'

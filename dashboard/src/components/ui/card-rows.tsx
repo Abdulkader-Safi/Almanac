@@ -1,11 +1,11 @@
 import { X } from 'lucide-react'
-import Link from 'next/link'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
 import { Button, IconButton } from './button'
 import { Checkbox } from './checkbox'
+import { Link } from './link'
 
 /** A name with a muted line under it. Used in table cells and card rows. */
 export function TwoLines({
