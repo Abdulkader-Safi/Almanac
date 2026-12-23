@@ -228,6 +228,55 @@ describe('gsc_search_analytics', () => {
   })
 })
 
+describe('results from AI answers', () => {
+  const ai = { scope: 'generativeAi', start_date: '2026-12-01', end_date: '2026-12-10' }
+
+  it('asks Google for them apart from the rest, once, and gives no position', async () => {
+    asked = stubGoogle((one) => {
+      const { rows } = google(one)
+      return { rows: one.scope ? rows.map((row) => ({ ...row, position: undefined })) : rows }
+    })
+    const first = await answer('gsc_search_analytics', ai)
+    expect(first).toMatchObject({ scope: 'generativeAi', meta: { source: 'google' } })
+    expect(first.rows[0]).toEqual({
+      page: '/a',
+      clicks: 60,
+      impressions: 2_000,
+      ctr: 0.03,
+      position: null,
+    })
+    expect(asked).toMatchObject([{ scope: 'generativeAi', type: 'web', dimensions: ['page'] }])
+    const again = await answer('gsc_search_analytics', ai)
+    expect(again.meta.source).toBe('history')
+    // The same question about everything is another question.
+    const all = await answer('gsc_search_analytics', { ...ai, scope: 'overall', dimensions: ['page'] }) // prettier-ignore
+    expect(all.rows[0].position).toBe(5)
+    expect(asked).toHaveLength(2)
+    expect(asked[1]).not.toHaveProperty('scope')
+  })
+
+  it('says what Google leaves out', async () => {
+    const wrong = (args: object) => answer('gsc_search_analytics', { ...ai, ...args })
+    await expect(wrong({ dimensions: ['query'] })).rejects.toThrow("doesn't say which queries")
+    const filters = [{ dimension: 'query', expression: 'cedar' }]
+    await expect(wrong({ filters })).rejects.toThrow("doesn't say which queries")
+    await expect(wrong({ search_type: 'image' })).rejects.toThrow('web, webMultimodal, discover')
+    expect(asked).toHaveLength(0)
+    const early = await wrong({ start_date: '2026-05-01' })
+    expect(early.meta.notes).toEqual(['Google has AI results only since 2026-05-18.'])
+  })
+
+  it('answers about Google Lens, without queries', async () => {
+    const lens = { search_type: 'webMultimodal', dimensions: ['page'] }
+    const { rows } = await answer('gsc_search_analytics', lens)
+    expect(rows).toHaveLength(2)
+    expect(asked).toMatchObject([{ type: 'webMultimodal', dimensions: ['page'] }])
+    await expect(
+      answer('gsc_search_analytics', { ...lens, dimensions: ['query'] }),
+    ).rejects.toThrow("Google doesn't break Google Lens and Circle to Search down by query.")
+  })
+})
+
 describe('gsc_performance_overview', () => {
   it('gives true totals and each day', async () => {
     const args = { start_date: '2026-12-01', end_date: '2026-12-03' }

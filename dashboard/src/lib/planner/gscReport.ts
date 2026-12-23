@@ -5,7 +5,7 @@ import { ToolError } from '@/mcp/tool'
 import { dateIn, GSC_TIME_ZONE, isFinal, oldestGscDate } from '../dates'
 import { askGsc } from './askGsc'
 import { reasonOf, type Origin } from './ensure'
-import type { Need } from './gsc'
+import type { Need, ReportType } from './gsc'
 import type { Filter } from './readGsc'
 import { report } from './reportCache'
 
@@ -14,7 +14,11 @@ const MOST = 25_000 // rows Google sends at once
 /** Asks Google for exactly this report, and saves the answer. For what the daily rows can't answer. */
 export async function gscReport(
   payload: Payload,
-  need: Omit<Need, 'dataset'>,
+  need: Omit<Need, 'dataset' | 'searchType'> & {
+    searchType: ReportType
+    /** Only what Google's AI answers brought. */
+    scope?: 'generativeAi'
+  },
   asked: string[],
   filters: Filter[],
 ) {
@@ -27,6 +31,7 @@ export async function gscReport(
     startDate: from,
     endDate: to,
     type: need.searchType,
+    ...(need.scope && { scope: need.scope }),
     dimensions: asked,
     dimensionFilterGroups: filters.length ? [{ filters }] : undefined,
     dataState: 'all',
@@ -64,7 +69,7 @@ export async function gscReport(
     clicks: clicks ?? 0,
     impressions: impressions ?? 0,
     ctr: ctr ?? 0,
-    position: position ?? 0,
+    position: position ?? (need.scope ? null : 0), // AI answers have none
   }))
   const dates = asked.includes('date')
     ? rows.map((row) => (row as { date?: string }).date!).sort()

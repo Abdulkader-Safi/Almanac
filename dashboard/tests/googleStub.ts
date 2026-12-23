@@ -10,6 +10,7 @@ export type Ask = {
   endDate: string
   dimensions: string[]
   type: string
+  scope?: string
   rowLimit: number
   startRow: number
   dataState: string

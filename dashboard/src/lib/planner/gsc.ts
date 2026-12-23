@@ -12,6 +12,8 @@ import { ensureDates, type Asking, type Origin } from './ensure'
 
 export type SearchType = GscRow['searchType']
 export type Dataset = GscRow['dataset']
+/** `webMultimodal` is Google Lens and Circle to Search. Asked live, never synced. */
+export type ReportType = SearchType | 'webMultimodal'
 type Dimension = 'query' | 'page' | 'country' | 'device'
 
 export const datasets: Record<Dataset, Dimension[]> = {
@@ -22,24 +24,26 @@ export const datasets: Record<Dataset, Dimension[]> = {
   device: ['device'],
   query_page: ['query', 'page'],
 }
-const names: Record<SearchType, string> = {
+const names: Record<ReportType, string> = {
   web: 'web search',
   image: 'image search',
   video: 'video search',
   news: 'the News tab',
   discover: 'Discover',
   googleNews: 'Google News',
+  webMultimodal: 'Google Lens and Circle to Search',
 }
 
 /** Google refuses these pairs. */
-export const unsupported = (searchType: SearchType, dimensions: string[]) => {
-  const refused: Partial<Record<SearchType, string[]>> = {
+export const unsupported = (searchType: ReportType, dimensions: string[]) => {
+  const refused: Partial<Record<ReportType, string[]>> = {
     discover: ['query', 'device'],
     googleNews: ['query'],
+    webMultimodal: ['query'],
   }
   return dimensions.find((dimension) => refused[searchType]?.includes(dimension))
 }
-export function mustSupport(searchType: SearchType, dimensions: string[]) {
+export function mustSupport(searchType: ReportType, dimensions: string[]) {
   const dimension = unsupported(searchType, dimensions)
   if (dimension) {
     throw new ToolError(`Google doesn't break ${names[searchType]} down by ${dimension}.`)

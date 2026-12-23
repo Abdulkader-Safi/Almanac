@@ -158,7 +158,7 @@ All Payload collections on Postgres, integer IDs, timestamps in UTC, data dates 
 **MCP tools** (Streamable HTTP at `/mcp`, any signed-in user; results are JSON with a `meta` block of `source`, `fetchedAt`, `dataThrough`, `truncated`, `nextCursor`; default 100 rows, max 1,000, under 150,000 characters):
 
 - `list_my_properties()` : the user's GSC and GA4 properties with history range.
-- `gsc_search_analytics(site_url, start_date, end_date, dimensions[], search_type, filters[], row_limit, cursor)`
+- `gsc_search_analytics(site_url, start_date, end_date, dimensions[], search_type, scope, filters[], row_limit, cursor)` (`scope` added 2026-12-23, asked for by Safi)
 - `gsc_performance_overview(site_url, start_date, end_date, search_type)`
 - `gsc_compare_periods(site_url, period_a, period_b, dimension, search_type, row_limit)`
 - `gsc_page_queries(site_url, start_date, end_date, page | query, row_limit)`

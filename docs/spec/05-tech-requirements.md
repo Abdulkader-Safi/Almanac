@@ -306,7 +306,7 @@ Shared:
 
 Search Console:
 
-- **`gsc_search_analytics(site_url, start_date, end_date, dimensions[], search_type, filters[], row_limit, cursor) -> rows`** : any mix of the six GSC dimensions with filters and regex (FR-GSC-01). Served from gsc-rows when the dimensions and filters map onto a synced dataset, else from report-cache.
+- **`gsc_search_analytics(site_url, start_date, end_date, dimensions[], search_type, scope, filters[], row_limit, cursor) -> rows`** : any mix of the six GSC dimensions with filters and regex (FR-GSC-01). Served from gsc-rows when the dimensions and filters map onto a synced dataset, else from report-cache. `scope: "generativeAi"` gives only what Google's AI answers brought, and `search_type` also takes `webMultimodal`; both always come from report-cache (added 2026-12-23).
 - **`gsc_performance_overview(site_url, start_date, end_date, search_type) -> totals, daily[]`** : from the `total` dataset (FR-GSC-02).
 - **`gsc_compare_periods(site_url, period_a, period_b, dimension, search_type, row_limit) -> rows`** : both periods with absolute and percent change (FR-GSC-03).
 - **`gsc_page_queries(site_url, start_date, end_date, page | query, row_limit) -> rows`** : queries for a page or pages for a query, from `query_page` (FR-GSC-04).
