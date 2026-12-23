@@ -4,7 +4,7 @@ How fast the live dashboard answers, before and after the speed work of 2026-12-
 
 - Before: version `46d11ca`.
 - After: version `61723f1`, the first round of changes.
-- The second round came out of that second test. It is not measured on the live site yet.
+- Second round: version `d7d4381`, made after that second test.
 
 The network changes from hour to hour: one round trip took 114 ms in the "before" run and 173 ms in the "after" run. So compare the "over the network" columns, the time on top of a small static file. Long answers need more than one round trip, so a slow network still makes them look worse.
 
@@ -48,19 +48,26 @@ What a click asks the server for, 8 times each. Sizes are before gzip.
 | GSC property, 12 months |    427 |              313 | 219 KB |   619 |              446 | 202 KB |
 | GA4 property, 28 days   |    188 |               74 |  26 KB |   263 |               90 |  26 KB |
 
-The first round did not make the Search Console property page faster on the live site.
+The first round did not make the Search Console property page faster on the live site. The second one did, in a run where the static file took 119 ms, close to the 114 of the "before" run:
+
+| Page, over the network  | Before | First round | Second round |
+| ----------------------- | -----: | ----------: | -----------: |
+| GSC property, 28 days   |    124 |         162 |           58 |
+| GSC property, 12 months |    313 |         446 |          155 |
+| GA4 property, 28 days   |     74 |          90 |           51 |
 
 ## First byte of a Search Console property
 
-The server sends nothing of a whole page until it has all the numbers, so this shows its own work best. 9 times each, version `61723f1`.
+This is for a reload or a link from outside, where the server also builds the page's HTML. It sends nothing until it has all the numbers. The times are over the network, 9 loads each, and the second round was measured twice in a row.
 
-|                 | After | Over the network | Second round | Over the network |
-| --------------- | ----: | ---------------: | -----------: | ---------------: |
-| Static file     |   119 |                0 |              |                  |
-| Sync and access |   158 |               39 |              |                  |
-| 28 days         |   267 |              148 |              |                  |
-| 3 months        |   419 |              300 |              |                  |
-| 12 months       |   486 |              367 |              |                  |
+|                 | First round | Second round | Second round, again |
+| --------------- | ----------: | -----------: | ------------------: |
+| Sync and access |          39 |           44 |                  31 |
+| 28 days         |         148 |          166 |                 104 |
+| 3 months        |         300 |          282 |                 229 |
+| 12 months       |         367 |          375 |                 309 |
+
+The two runs differ as much as the change itself, so a reload is at best a little faster.
 
 ## First round
 
@@ -83,6 +90,8 @@ On a Mac, with a made-up property of 486 days and all six search types:
 | 12 months |       87 ms |        52 ms |
 
 ## Not done
+
+A reload of a property still waits for the server to build the HTML of its long tables. Clicks inside the dashboard skip that.
 
 Brotli or zstd in place of gzip would make files smaller still. That is a setting of the web server in front of Almanac, and it mostly helps a first visit, because the browser keeps the files.
 
