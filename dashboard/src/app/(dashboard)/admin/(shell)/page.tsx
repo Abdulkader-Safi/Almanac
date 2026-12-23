@@ -57,10 +57,10 @@ export default async function OverviewPage() {
       {alerts}
       <Figures {...data} />
       <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-140 flex-1">
+        <div className="min-w-[min(100%,--spacing(140))] flex-1">
           <NotUpToDate {...data} />
         </div>
-        <div className="w-100 shrink-0">
+        <div className="w-full shrink-0 md:w-100">
           <Connections {...data} />
         </div>
       </div>
@@ -232,7 +232,7 @@ function Setup({ connections, list }: Overview) {
   const current = connected ? 1 : 0
   return (
     <div className="flex flex-wrap items-start gap-4">
-      <div className="min-w-140 flex-1">
+      <div className="min-w-[min(100%,--spacing(140))] flex-1">
         <Card>
           <CardHeader title="Set up Almanac" detail="Four steps" />
           <ol>
@@ -263,7 +263,7 @@ function Setup({ connections, list }: Overview) {
           </ol>
         </Card>
       </div>
-      <div className="flex w-100 shrink-0 flex-col gap-4">
+      <div className="flex w-full shrink-0 md:w-100 flex-col gap-4">
         <Card>
           <CardHeader title="What Google asks you to allow" />
           <ul className="flex flex-col gap-3.5 px-4 pt-1 pb-4">

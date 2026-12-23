@@ -14,6 +14,7 @@ import {
 import { getAdmin, requireAdmin } from '@/lib/admin'
 import { mailOn, mailProblem, sendTest } from '@/lib/mail'
 import { passwordLogin, type Problem } from '@/lib/passwordLogin'
+import { removeDevices } from '@/lib/push'
 import { startSession } from '@/lib/session'
 
 export type SignInState = {
@@ -76,10 +77,12 @@ export async function createFirstAdmin(
   redirect('/admin')
 }
 
-export async function signOut() {
+/** `endpoint` is this device's address for notifications, if they are on. */
+export async function signOut(endpoint?: string) {
   const user = await getAdmin()
   const payload = await getPayload({ config })
   if (user) {
+    if (endpoint) await removeDevices({ payload }, user.id, String(endpoint))
     await logoutOperation({
       collection: payload.collections.users,
       req: await createLocalReq({ user }, payload),

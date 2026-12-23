@@ -11,6 +11,7 @@ import * as migration_20261222_142604_ga4_rows from './20261222_142604_ga4_rows'
 import * as migration_20261222_144827_sync_runs from './20261222_144827_sync_runs';
 import * as migration_20261222_145105_nightly from './20261222_145105_nightly';
 import * as migration_20261222_145610_sync_asked_by from './20261222_145610_sync_asked_by';
+import * as migration_20261223_071425_push_subscriptions from './20261223_071425_push_subscriptions';
 
 export const migrations = [
   {
@@ -76,6 +77,11 @@ export const migrations = [
   {
     up: migration_20261222_145610_sync_asked_by.up,
     down: migration_20261222_145610_sync_asked_by.down,
-    name: '20261222_145610_sync_asked_by'
+    name: '20261222_145610_sync_asked_by',
+  },
+  {
+    up: migration_20261223_071425_push_subscriptions.up,
+    down: migration_20261223_071425_push_subscriptions.down,
+    name: '20261223_071425_push_subscriptions'
   },
 ];

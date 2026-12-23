@@ -658,6 +658,89 @@ test('every page passes the accessibility scan', async ({ page }) => {
   await accessible(page)
 })
 
+test('On a phone: every page fits, the bar and the edge swipe work, and no connection says so', async ({
+  browser,
+  baseURL,
+}) => {
+  test.slow()
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  const cdp = await context.newCDPSession(page)
+  // As if it was opened from the Home Screen. Chrome's own emulation doesn't know this one.
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = (query) =>
+      real(query === '(display-mode: standalone)' ? '(min-width: 0)' : query)
+  })
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+
+  const fits = async () => {
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect.soft(width, page.url()).toBe(390)
+    await accessible(page)
+  }
+  for (const path of [...adminPages, '/admin/users/new']) {
+    await page.goto(path)
+    await fits()
+    const row = page.locator('tbody a').first()
+    if (path === '/admin/audit-log' || !(await row.count())) continue
+    await page.goto((await row.getAttribute('href'))!)
+    await fits()
+  }
+
+  const bar = page.getByRole('navigation', { name: 'Main' })
+  await bar.getByRole('link', { name: 'GSC' }).tap()
+  await expect(page).toHaveURL('/admin/gsc')
+  const menu = page.getByRole('dialog', { name: 'Menu' })
+  await bar.getByRole('button', { name: 'Menu' }).tap()
+  await expect(menu.getByText(`${new URL(baseURL!).host}/mcp`)).toBeVisible()
+  await accessible(page)
+
+  const swipe = async (from: number, to: number) => {
+    const at = (x: number) => ({ touchPoints: [{ x, y: 400 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...at(from) })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...at((from + to) / 2) })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...at(to) })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  }
+  await swipe(200, 60)
+  await expect(menu).toBeHidden()
+  await swipe(100, 300) // not from the edge
+  await expect(menu).toBeHidden()
+  await swipe(5, 200)
+  await expect(menu).toBeVisible()
+  await menu.getByRole('link', { name: 'Audit log' }).tap()
+  await expect(page).toHaveURL('/admin/audit-log')
+  await expect(menu).toBeHidden()
+
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await context.setOffline(true)
+  await page.goto('/admin/users')
+  await expect(page.getByRole('heading', { name: 'No connection' })).toBeVisible()
+  await accessible(page)
+  await context.setOffline(false)
+  await page.getByRole('button', { name: 'Try again' }).tap()
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
+
+  const linked = (rel: string) =>
+    page.locator(`link[rel="${rel}"]`).evaluate((link: HTMLLinkElement) => link.href)
+  const manifest = await (await page.request.get(await linked('manifest'))).json()
+  expect(manifest).toMatchObject({ start_url: '/admin', display: 'standalone' })
+  for (const src of [
+    ...manifest.icons.map((icon: { src: string }) => icon.src),
+    await linked('apple-touch-icon'),
+  ]) {
+    expect((await page.request.get(src)).headers()['content-type'], src).toBe('image/png')
+  }
+  await context.close()
+})
+
 test('"Keep me signed in" keeps the cookie for 30 days, and only when ticked', async ({
   page,
   context,

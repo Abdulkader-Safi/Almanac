@@ -51,7 +51,7 @@ export function UserList({ users, total }: { users: Row[]; total: number }) {
             type="search"
             placeholder="Find a user"
             icon={<Search aria-hidden />}
-            className="w-70"
+            className="sm:w-70"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />

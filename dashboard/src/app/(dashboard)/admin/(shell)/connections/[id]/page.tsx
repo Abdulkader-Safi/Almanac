@@ -58,7 +58,7 @@ export default async function ConnectionPage({ params, searchParams }: Props) {
       {/^\d+$/.test(query.connected ?? '') && <ConnectedToast found={Number(query.connected)} />}
       <Notice connection={connection} />
       <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-140 flex-1 flex-col gap-4">
+        <div className="flex min-w-[min(100%,--spacing(140))] flex-1 flex-col gap-4">
           {status === 'connected' ? (
             <>
               <Source connection={connection} type="gsc" fresh={query.new} />
@@ -68,7 +68,7 @@ export default async function ConnectionPage({ params, searchParams }: Props) {
             <Stopped connection={connection} />
           )}
         </div>
-        <div className="w-90 shrink-0">
+        <div className="w-full shrink-0 md:w-90">
           <Details connection={connection} />
         </div>
       </div>

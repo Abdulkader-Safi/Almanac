@@ -11,6 +11,7 @@ import { mailOn, tellPasswordChanged, trySend } from './mail'
 import { hash } from './oauth/authorize'
 import { signOutApps } from './oauth/tokens'
 import { publicUrl } from './publicUrl'
+import { removeDevices } from './push'
 
 const HOUR = 3_600_000
 const collection = 'users'
@@ -84,6 +85,7 @@ export async function resetPassword(
     const user = result.user as unknown as { id: number; email: string; name: string; role: string }
     const args = { user: user.email, userId: user.id }
     await audit(req, user, { kind: 'admin_action', tool: 'reset_password', args })
+    await removeDevices({ payload, req }, user.id)
     if (apps) {
       await signOutApps(req, user.id)
       await audit(req, user, { kind: 'admin_action', tool: 'sign_out_apps', args })

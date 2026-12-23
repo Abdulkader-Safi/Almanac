@@ -116,7 +116,7 @@ export function EditUser({
         <Alert tone="destructive" role="alert" title={problem.error} />
       )}
       <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-140 flex-1 flex-col gap-4">
+        <div className="flex min-w-[min(100%,--spacing(140))] flex-1 flex-col gap-4">
           {account.role === 'admin' ? (
             <Card>
               <EveryProperty options={options} />
@@ -136,7 +136,7 @@ export function EditUser({
             ))
           )}
         </div>
-        <div className="flex w-90 shrink-0 flex-col gap-4">
+        <div className="flex w-full shrink-0 md:w-90 flex-col gap-4">
           <Card>
             <CardHeader title="Account" />
             <AccountFields

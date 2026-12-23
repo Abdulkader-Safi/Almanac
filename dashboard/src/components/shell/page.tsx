@@ -19,25 +19,25 @@ export function Page({
 }) {
   return (
     <>
-      <header className="border-b">
-        <div className="mx-auto flex h-14.75 max-w-page items-center gap-3 px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+      <header className="border-b max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-background max-md:pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex min-h-14.75 max-w-page items-center gap-3 px-6 max-md:flex-wrap max-md:px-4 max-md:py-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2 max-md:min-w-50">
             {parent && (
               <Link
                 href={parent.href}
                 className="flex shrink-0 items-center gap-2 rounded-sm text-title text-muted-foreground hover:text-foreground"
               >
-                {parent.label}
-                <ChevronRight aria-hidden className="size-4" />
+                <span className="max-md:sr-only">{parent.label}</span>
+                <ChevronRight aria-hidden className="size-4 max-md:size-5 max-md:rotate-180" />
               </Link>
             )}
             <h1 className="min-w-0 truncate text-title">{title}</h1>
             {badge}
           </div>
-          {aside}
+          {aside && <div className="flex items-center gap-3">{aside}</div>}
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-page flex-1 flex-col gap-4 px-6 py-4">
+      <main className="mx-auto flex w-full max-w-page flex-1 flex-col gap-4 px-6 py-4 max-md:px-4">
         {children}
       </main>
     </>

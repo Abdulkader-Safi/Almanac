@@ -7,6 +7,7 @@ import { inSyncZone } from '../jobs/nightly'
 import { mailOn, trySend, when, type Email } from './mail'
 import { propertyKey } from './propertyKey'
 import { publicUrl } from './publicUrl'
+import { pushDevices, pushToAdmins, type Push } from './push'
 import { nameOf, sourceOf, type Property } from './sync/runs'
 
 const HOUR = 3_600_000
@@ -28,17 +29,23 @@ const label = (property: Property) =>
   `${nameOf(property)} (${sourceOf(property) === 'gsc' ? 'Search Console' : 'Google Analytics'})`
 const kinds = { backfill: 'First backfill', nightly: 'Nightly sync', resync: 'Re-sync' }
 
-/** Emails every admin what broke since the last time. The worker calls it each minute. */
+/** Tells every admin what broke since the last time. The worker calls it each minute. */
 export async function sendAlerts(payload: Payload, now = new Date()) {
-  if (!mailOn()) return
+  await alertBy('alerts', mailOn(), payload, now)
+  await alertBy('push-alerts', (await pushDevices(payload)).length > 0, payload, now)
+}
+
+/** By email or by notification. Each remembers its own, so one that fails doesn't repeat the other. */
+async function alertBy(way: 'alerts' | 'push-alerts', on: boolean, payload: Payload, now: Date) {
+  if (!on) return payload.kv.delete(way) // turned on again, it starts from that moment
   const { drizzle } = payload.db
-  let told = await payload.kv.get<Told>('alerts')
+  let told = await payload.kv.get<Told>(way)
   if (!told) {
-    // Mail was just set up: what failed before isn't news. A lost connection still is.
+    // Just turned on: what failed before isn't news. A lost connection still is.
     const { rows } = await drizzle.execute(sql`select coalesce(max(id), 0) as id from audit_log`)
     const requests = Number(rows[0].id)
     told = { lost: [], syncs: now.toISOString(), requests, requestsAt: new Date(0).toISOString() }
-    await payload.kv.set('alerts', told)
+    await payload.kv.set(way, told)
   }
 
   const admins = await payload.find({
@@ -49,11 +56,15 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
   })
   const to = admins.docs.map(({ email }) => email)
   if (!to.length) return
-  /** Marks it as told only once the mail server took it, so a failure is tried again. */
-  const tell = async (email: Email | null, next: Partial<Told>) => {
-    if (email && !(await trySend(payload, to, email))) return
+  /** Marks it as told only once it was sent, so a failure is tried again. */
+  const tell = async (news: { email: Email; push: Push } | null, next: Partial<Told>) => {
+    if (news) {
+      const sent =
+        way === 'alerts' ? trySend(payload, to, news.email) : pushToAdmins(payload, news.push)
+      if (!(await sent)) return
+    }
     told = { ...told!, ...next }
-    await payload.kv.set('alerts', told)
+    await payload.kv.set(way, told)
   }
 
   const { docs: lost } = await payload.find({
@@ -82,15 +93,25 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
   if (still.length < told.lost.length) await tell(null, { lost: still })
   for (const connection of lost) {
     if (told.lost.includes(connection.id)) continue
+    const stopped = stoppedBy(connection).length
+    const propertyCount = count(stopped, 'property', 'properties')
+    const url = publicUrl(`/admin/connections/${connection.id}`)
     await tell(
       {
-        name: 'connection-lost',
-        data: {
-          googleEmail: connection.email,
-          reason: connection.lastError ?? 'Google ended this login.',
-          stoppedCount: String(stoppedBy(connection).length),
-          propertyCount: count(stoppedBy(connection).length, 'property', 'properties'),
-          connectionUrl: publicUrl(`/admin/connections/${connection.id}`),
+        push: {
+          title: 'Google connection lost',
+          body: `${connection.email}, ${propertyCount} stopped. Tap to reconnect.`,
+          url,
+        },
+        email: {
+          name: 'connection-lost',
+          data: {
+            googleEmail: connection.email,
+            reason: connection.lastError ?? 'Google ended this login.',
+            stoppedCount: String(stopped),
+            propertyCount,
+            connectionUrl: url,
+          },
         },
       },
       { lost: [...told.lost, connection.id] },
@@ -128,15 +149,23 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
     await tell(
       failed.length
         ? {
-            name: 'sync-failed',
-            data: { summary, whatNext, overviewUrl: publicUrl('/admin') },
-            rows: failed.map(({ property, source, run }) => ({
-              property: label(property),
-              kindNote: run.kind === 'nightly' ? '' : `${kinds[run.kind as keyof typeof kinds]}. `,
-              reason: String(run.error ?? 'Unknown error'),
-              lastSyncAt: when(property.lastSyncAt),
-              propertyUrl: publicUrl(`/admin/${source}/${property.id}`),
-            })),
+            push: {
+              title: `Sync failed for ${summary}`,
+              body: `${label(failed[0].property)}: ${failed[0].run.error ?? 'Unknown error'}`,
+              url: publicUrl('/admin'),
+            },
+            email: {
+              name: 'sync-failed',
+              data: { summary, whatNext, overviewUrl: publicUrl('/admin') },
+              rows: failed.map(({ property, source, run }) => ({
+                property: label(property),
+                kindNote:
+                  run.kind === 'nightly' ? '' : `${kinds[run.kind as keyof typeof kinds]}. `,
+                reason: String(run.error ?? 'Unknown error'),
+                lastSyncAt: when(property.lastSyncAt),
+                propertyUrl: publicUrl(`/admin/${source}/${property.id}`),
+              })),
+            },
           }
         : null,
       { syncs: new Date(rows[0].at as string).toISOString() },
@@ -162,23 +191,30 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
     const names = new Map(properties.map((p) => [propertyKey(p), label(p)]))
     await tell(
       {
-        name: 'requests-failed',
-        data: {
-          count: count(total, 'request', 'requests'),
-          period: from === until ? `at ${from}` : `between ${from} and ${until}`,
-          moreCount: rows.length > MOST_ROWS ? String(rows.length - MOST_ROWS) : '',
-          auditLogUrl: publicUrl('/admin/audit-log?errors=1'),
+        push: {
+          title: `${count(total, 'request', 'requests')} failed`,
+          body: `${rows[0].error ?? 'Unknown error'} Asked by ${rows[0].user_email} from ${rows[0].client_name}.`,
+          url: publicUrl('/admin/audit-log?errors=1'),
         },
-        rows: rows.slice(0, MOST_ROWS).map((row) => ({
-          reason: String(row.error ?? 'Unknown error'),
-          userEmail: String(row.user_email),
-          appName: String(row.client_name),
-          property:
-            (JSON.parse(String(row.properties)) as string[])
-              .map((key) => names.get(key) ?? key)
-              .join(', ') || 'No property',
-          timesNote: Number(row.times) > 1 ? `, ${row.times} times` : '',
-        })),
+        email: {
+          name: 'requests-failed',
+          data: {
+            count: count(total, 'request', 'requests'),
+            period: from === until ? `at ${from}` : `between ${from} and ${until}`,
+            moreCount: rows.length > MOST_ROWS ? String(rows.length - MOST_ROWS) : '',
+            auditLogUrl: publicUrl('/admin/audit-log?errors=1'),
+          },
+          rows: rows.slice(0, MOST_ROWS).map((row) => ({
+            reason: String(row.error ?? 'Unknown error'),
+            userEmail: String(row.user_email),
+            appName: String(row.client_name),
+            property:
+              (JSON.parse(String(row.properties)) as string[])
+                .map((key) => names.get(key) ?? key)
+                .join(', ') || 'No property',
+            timesNote: Number(row.times) > 1 ? `, ${row.times} times` : '',
+          })),
+        },
       },
       { requests: Math.max(...rows.map((row) => Number(row.id))), requestsAt: now.toISOString() },
     )

@@ -53,7 +53,7 @@ function Field({
 }
 
 const control =
-  'h-full min-w-0 flex-1 bg-transparent text-foreground outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground'
+  'h-full min-w-0 flex-1 bg-transparent text-foreground outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:text-muted-foreground max-md:text-[16px]' // an iPhone zooms in on anything smaller
 
 function useField({ hint, error }: FieldProps) {
   const id = useId()

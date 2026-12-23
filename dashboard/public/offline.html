@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>No connection | Almanac</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #ebefee;
+        color: #0a2121;
+        font: 15px/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      button {
+        height: 44px;
+        margin-top: 8px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 6px;
+        background: #0f4c5c;
+        color: #fff;
+        font: inherit;
+        font-weight: 500;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>No connection</h1>
+    <p>Almanac needs the internet to show your numbers.</p>
+    <button onclick="location.reload()">Try again</button>
+  </body>
+</html>

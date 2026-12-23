@@ -41,10 +41,14 @@ export function Alert({
   return (
     <div
       role={role}
-      className={cn('flex items-center gap-3 rounded-lg border px-3 py-2.5', box, className)}
+      className={cn(
+        'flex items-center gap-3 rounded-lg border px-3 py-2.5 max-md:flex-wrap',
+        box,
+        className,
+      )}
     >
       <Icon aria-hidden className={cn('size-4 shrink-0', tint)} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:min-w-3/5">
         <p className="font-semibold">{title}</p>
         {children && <div>{children}</div>}
       </div>

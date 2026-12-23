@@ -118,6 +118,15 @@ Run `docker compose up -d`, then open the menu with your name at the bottom left
 
 The emails are plain files in `dashboard/src/emails`. During development, `pnpm emails you@example.com` sends one of each with made-up content.
 
+### 7. Install it on a phone (optional)
+
+The dashboard is also an app. It needs the HTTPS address from step 4.
+
+- iPhone: open the dashboard in Safari, tap Share, then "Add to Home Screen".
+- Android or a computer: open it in Chrome and choose "Install app" in the menu with your name.
+
+Then open the menu and press "Turn on notifications". Each device has its own switch, and a first notification shows that it works. Admins hear about the same three things as by email: a lost Google connection, failed syncs and failed questions. This works without email, and there is nothing to add to `.env`. Notifications travel through the push service of the browser (Google, Apple, Mozilla or Microsoft), encrypted so that only the device can read them.
+
 ### Updating and backing up
 
 To update, pull and build again. The database changes itself on start.

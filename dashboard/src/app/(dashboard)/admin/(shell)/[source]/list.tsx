@@ -56,7 +56,7 @@ export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; pr
           type="search"
           placeholder="Find a property"
           icon={<Search aria-hidden />}
-          className="w-70"
+          className="sm:w-70"
           value={text}
           onChange={(event) => setText(event.target.value)}
         />

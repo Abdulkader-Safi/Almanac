@@ -17,6 +17,7 @@ import {
 } from './collections/history'
 import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
+import { PushSubscriptions } from './collections/pushSubscriptions'
 import { SyncRuns } from './collections/syncRuns'
 import { Users } from './collections/Users'
 import { historyColumns } from './db/columns'
@@ -53,6 +54,7 @@ export default buildConfig({
     UrlInspections,
     QuotaUsage,
     SyncRuns,
+    PushSubscriptions,
   ],
   ...(mailOn() && { email: nodemailerAdapter(smtp()) }),
   endpoints: [...googleEndpoints, ...propertyEndpoints],

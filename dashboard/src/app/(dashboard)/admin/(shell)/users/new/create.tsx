@@ -68,7 +68,7 @@ export function CreateUser({
         <Alert tone="destructive" role="alert" title={problem.error} />
       )}
       <div className="flex flex-wrap items-start gap-4">
-        <div className="w-90 shrink-0">
+        <div className="w-full shrink-0 md:w-90">
           <Card>
             <CardHeader title="Account" />
             <AccountFields
@@ -92,7 +92,7 @@ export function CreateUser({
           </Card>
         </div>
         {admin ? (
-          <div className="min-w-90 flex-1">
+          <div className="min-w-[min(100%,--spacing(90))] flex-1">
             <Card>
               <EveryProperty options={options} />
             </Card>
@@ -101,7 +101,7 @@ export function CreateUser({
           (Object.keys(titles) as Kind[]).map((kind) => {
             const on = options[kind].filter((p) => p.on)
             return (
-              <div key={kind} className="min-w-90 flex-1">
+              <div key={kind} className="min-w-[min(100%,--spacing(90))] flex-1">
                 <Card>
                   <CardHeader
                     title={titles[kind]}

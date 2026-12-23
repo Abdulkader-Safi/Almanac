@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <Radix.Title className="font-medium">{toast.message}</Radix.Title>
           </Radix.Root>
         )}
-        <Radix.Viewport className="pointer-events-none fixed right-0 bottom-0 left-58 z-50 flex justify-center p-6" />
+        <Radix.Viewport className="pointer-events-none fixed right-0 bottom-0 left-0 md:left-58 z-50 flex justify-center p-6 max-md:bottom-[calc(--spacing(14)+env(safe-area-inset-bottom))]" />
       </Radix.Provider>
     </ToastContext>
   )

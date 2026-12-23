@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/shell/sidebar'
 import { ToastProvider } from '@/components/ui/toast'
 import { requireAdmin } from '@/lib/admin'
 import { publicUrl } from '@/lib/publicUrl'
+import { pushKey } from '@/lib/push'
 import { renewalDue } from '@/lib/session'
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
@@ -26,11 +27,12 @@ export default async function ShellLayout({ children }: { children: ReactNode })
   return (
     <ToastProvider>
       {renewalDue(token) && <KeepSession />}
-      <div className="flex min-h-dvh">
+      <div className="flex min-h-dvh max-md:pb-[calc(--spacing(14)+env(safe-area-inset-bottom))]">
         <Sidebar
           id={admin.id}
           name={admin.name}
           mcpAddress={publicUrl('/mcp')}
+          pushKey={await pushKey(payload)}
           counts={{
             '/admin/connections': connections,
             '/admin/gsc': gsc,

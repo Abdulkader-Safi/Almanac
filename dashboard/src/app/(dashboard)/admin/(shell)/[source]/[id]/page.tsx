@@ -123,7 +123,7 @@ export default async function PropertyPage(props: Props) {
       {state === 'failed' && <Failed property={property} {...around} />}
       {paused && <Paused run={paused} />}
       <div className="flex flex-wrap items-start gap-4">
-        <div className="flex min-w-140 flex-1 flex-col gap-4">
+        <div className="flex min-w-[min(100%,--spacing(140))] flex-1 flex-col gap-4">
           {backfill && backfill.status !== 'queued' && <Backfill run={backfill} />}
           <Card>
             <CardHeader
@@ -141,7 +141,7 @@ export default async function PropertyPage(props: Props) {
           </Card>
           <Runs runs={runs} on={property.enabled} />
         </div>
-        <div className="flex w-90 shrink-0 flex-col gap-4">
+        <div className="flex w-full shrink-0 md:w-90 flex-col gap-4">
           <Details property={property} state={state} rows={Number(saved.rows[0].rows)} />
           <ReadThrough property={property} {...around} />
           {source === 'ga4' && property.enabled && (

@@ -375,13 +375,13 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 | First run and onboarding           | FR-AUTH-02, NFR-09                                                                 |
 | Offline or bad connection          | Out of scope for the server; history answers when Google is down (NFR-03).         |
 | Permissions per role               | FR-AUTH-01, FR-MCP-03                                                              |
-| Notifications                      | Out of scope in v1: "needs attention" shows in the dashboard.                      |
+| Notifications                      | Out of scope in v1: "needs attention" shows in the dashboard. Added on 2026-12-23, asked for by Safi: email and push notifications. |
 | Import and export                  | FR-AUDIT-04; history export is v2.                                                 |
 | Delete and restore                 | FR-USER-05; no restore, disable instead.                                           |
 | Audit log                          | FR-AUDIT-01 to FR-AUDIT-04                                                         |
 | Multi-language and RTL             | Out of scope: English only.                                                        |
 | Accessibility                      | NFR-06                                                                             |
-| Mobile layout                      | Sign-in page only (NFR-06); dashboard is desktop.                                  |
+| Mobile layout                      | Sign-in page only (NFR-06); dashboard is desktop. Added on 2026-12-23, asked for by Safi: the dashboard on a phone, installable as an app. |
 | Rate limits and quotas             | FR-SYNC-05, NFR-08, sign-in rate limit                                             |
 
 ## 11. Out of scope for MVP

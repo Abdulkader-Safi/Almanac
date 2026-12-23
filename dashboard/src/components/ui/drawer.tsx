@@ -34,7 +34,7 @@ export function DrawerContent({
       <Radix.Overlay className="fixed inset-0 z-50 bg-overlay" />
       <Radix.Content
         className={cn(
-          'fixed inset-y-0 right-0 z-50 flex w-140 max-w-full flex-col border-l bg-card text-body text-foreground shadow-dialog',
+          'fixed inset-y-0 right-0 z-50 flex w-140 max-w-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] border-l bg-card text-body text-foreground shadow-dialog',
           className,
         )}
         {...props}

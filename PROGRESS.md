@@ -132,3 +132,8 @@ Findings for M3:
 - An admin session lasts 30 days with "Keep me signed in", renewed once a day by Payload's own refresh endpoint, and one day without it (2026-12-23). It was 7 days, never renewed.
 - Reset links are saved as a hash, and Payload's public forgot and reset endpoints stay closed: only our own pages can start them (2026-12-23).
 - Alerts go out at the end of the `sync` job, so there is no new job type and no migration (2026-12-23). What was already told is kept in Payload's `payload_kv` table.
+- The dashboard works on a phone and installs as an app, and admins can turn on notifications (2026-12-23, asked for by Safi). The spec had both out of v1. Figma has no phone screens, so the layout reuses the desktop parts, with a bar at the bottom and the sidebar as a panel from the left.
+- Notifications use `web-push`, a new dependency (2026-12-23). The keys make themselves and sit in `payload_kv`, the private one encrypted with `ALMANAC_ENCRYPTION_KEY`. Devices are in a new collection, `push-subscriptions`. Almanac sends only to the push services of Google, Apple, Mozilla and Microsoft, whatever address a browser gives.
+- Email and notifications each remember what they already told, so a mail server that is down doesn't repeat the notifications (2026-12-23).
+- The service worker saves only a "No connection" page (2026-12-23). Saved copies of the dashboard would leave private numbers on the phone and show old ones.
+- Zoom is locked only in the installed app (2026-12-23). In a browser tab it stays, for people who need larger text. Android's own back gesture can't be stopped by a web page; on an iPhone the app takes the touch at the edge.

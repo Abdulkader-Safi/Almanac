@@ -15,6 +15,7 @@ import { audit } from '../lib/audit'
 import { allow, forgive, ipOf, PER_IP } from '../lib/attempts'
 import { lock } from '../lib/lock'
 import { tellPasswordChanged } from '../lib/mail'
+import { removeDevices } from '../lib/push'
 import { signOutApps } from '../lib/oauth/tokens'
 import { propertyKey } from '../lib/propertyKey'
 
@@ -110,6 +111,7 @@ async function auditChange(req: PayloadRequest, doc: Doc, before: Doc | null) {
     }
     if (newPasswords(req).delete(doc.id)) {
       await log('set_password')
+      await removeDevices({ payload: req.payload, req }, doc.id)
       void tellPasswordChanged(req.payload, doc)
     }
   }
@@ -247,8 +249,8 @@ export const Users: CollectionConfig = {
         }
         deletedEmails(req).set(id, (await wholeUser(req, id)).email)
         await lock(req, `tokens-${id}`)
-        // Their AI apps stop working. These rows can't exist without a user.
-        for (const collection of ['oauth-codes', 'oauth-tokens'] as const) {
+        // Their AI apps and notifications stop working. These rows can't exist without a user.
+        for (const collection of ['oauth-codes', 'oauth-tokens', 'push-subscriptions'] as const) {
           await req.payload.delete({ collection, where: { user: { equals: id } }, req })
         }
       },

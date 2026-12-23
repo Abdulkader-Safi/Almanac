@@ -103,7 +103,9 @@ export function AssignedRow({
         </>
       ) : (
         <>
-          <p className="font-mono text-small whitespace-nowrap text-muted-foreground">{history}</p>
+          <p className="font-mono text-small whitespace-nowrap text-muted-foreground max-sm:hidden">
+            {history}
+          </p>
           <IconButton type="button" aria-label={`Remove ${property}`} onClick={onToggle}>
             <X />
           </IconButton>
@@ -136,7 +138,7 @@ export function PickRow({
     >
       <Checkbox checked={checked} onCheckedChange={(value) => onCheckedChange(value === true)} />
       <TwoLines title={property} detail={type} />
-      <span className="font-mono text-small whitespace-nowrap text-muted-foreground">
+      <span className="font-mono text-small whitespace-nowrap text-muted-foreground max-sm:hidden">
         {history}
       </span>
     </label>

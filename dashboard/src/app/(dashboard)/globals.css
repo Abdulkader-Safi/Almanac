@@ -155,4 +155,20 @@
   body {
     @apply bg-background font-sans text-body text-foreground antialiased;
   }
+
+  /* Installed as an app: no pinch or double-tap zoom, no page moving sideways, no grey flash on a
+     tap. In a browser tab people can still zoom. */
+  @media (display-mode: standalone) {
+    html {
+      touch-action: pan-x pan-y;
+      overscroll-behavior-x: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    a,
+    button,
+    label {
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+  }
 }
