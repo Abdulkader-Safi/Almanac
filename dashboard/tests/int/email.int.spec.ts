@@ -229,7 +229,9 @@ describe('alerts', () => {
       to: [admin.email],
       subject: 'Reconnect g@example.com to Almanac',
     })
-    expect(mails[0].text).toContain('1 property stopped updating')
+    expect(mails[0].text).toContain('Properties: 1 stopped')
+    expect(mails[0].html).toContain('1 property stopped updating')
+    expect(mails[0].html + mails[0].text).not.toContain('{{')
     await set('connected')
     await sendAlerts(payload)
     await set('needs_attention')

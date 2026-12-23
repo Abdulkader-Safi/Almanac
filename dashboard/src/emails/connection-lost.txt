@@ -1,7 +1,13 @@
-Almanac lost its connection to {{googleEmail}}: {{reason}}
+Google connection lost
 
-It last worked on {{lastWorkedAt}}. {{propertyCount}} stopped updating. Saved history still answers questions.
+Almanac can't read data from this Google account anymore. Its properties won't sync until an admin reconnects it.
 
-Reconnect: {{connectionUrl}}
+Account: {{googleEmail}}
+Reason: {{reason}}
+Properties: {{stoppedCount}} stopped
 
-Sent by Almanac at {{host}}. You get this because you are an admin.
+Reconnect Google: {{connectionUrl}}
+
+Sign in to Google as {{googleEmail}} when it asks. The data Almanac already saved is still there.
+
+Sent to every Almanac admin. Only one of you needs to reconnect.

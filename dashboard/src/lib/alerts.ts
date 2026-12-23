@@ -86,6 +86,7 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
           googleEmail: connection.email,
           reason: connection.lastError ?? 'Google ended this login.',
           lastWorkedAt: when(connection.lastWorkedAt),
+          stoppedCount: String(stoppedBy(connection).length),
           propertyCount: count(stoppedBy(connection).length, 'property', 'properties'),
           connectionUrl: publicUrl(`/admin/connections/${connection.id}`),
         },

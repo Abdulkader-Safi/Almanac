@@ -34,6 +34,7 @@ const emails: Email[] = [
       googleEmail: 'marketing@shop.example',
       reason: 'Google ended this login.',
       lastWorkedAt: at,
+      stoppedCount: '12',
       propertyCount: '12 properties',
       connectionUrl: url,
     },

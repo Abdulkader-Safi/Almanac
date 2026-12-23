@@ -32,7 +32,7 @@ Almanac is a self-hosted app that lets AI apps (Claude, ChatGPT) read Google Sea
 - Subject: `Reconnect {{googleEmail}} to Almanac`
 - Content: which Google account, why, when it last worked, how many properties stopped updating, and that saved history still answers questions.
 - Button: `Reconnect`
-- Placeholders: `{{googleEmail}}`, `{{reason}}` (`Google ended this login.`), `{{lastWorkedAt}}`, `{{propertyCount}}` (`12 properties`), `{{connectionUrl}}`
+- Placeholders: `{{googleEmail}}`, `{{reason}}` (`Google ended this login.`), `{{lastWorkedAt}}`, `{{stoppedCount}}` (`12`), `{{propertyCount}}` (`12 properties`), `{{connectionUrl}}`
 
 ### 4. Sync failed
 
