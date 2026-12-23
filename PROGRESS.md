@@ -127,3 +127,4 @@ Findings for M3:
 - The load check ran on a Mac (2026-12-22): 50 properties, 50 users and 5 years, slowest answer 786 ms. NFR-01 stays unticked until the VPS is measured.
 - Each install builds its own Docker image, named after `COMPOSE_PROJECT_NAME` (2026-12-22). With one shared name, updating one install could change the other at its next restart.
 - NFR-02 and NFR-03 are ticked (2026-12-22). The tests cover encryption, access for every tool and answers without Google. The fresh install came back after a kill, and M6 showed that sync goes on where it stopped.
+- The Docker image leaves out `seed/`, like `tests/` (2026-12-23). The load check imports a test file, so the first build on the VPS failed. The fresh install of 2026-12-22 was made from a copy without the seed and missed it. Repeated from a clean copy with it: the image builds, and app, worker and Postgres start.

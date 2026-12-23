@@ -26,6 +26,7 @@ services:
   # Waits for the app to be healthy, so only the app runs migrations.
   worker:
     <<: *almanac
+    pull_policy: never # the app builds this image, no registry has it
     command: sh -c 'pnpm payload run src/worker.ts && exec pnpm payload jobs:run --all-queues --handle-schedules --cron "* * * * *"'
     depends_on:
       app: { condition: service_healthy }
