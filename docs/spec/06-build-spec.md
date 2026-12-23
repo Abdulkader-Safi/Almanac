@@ -390,7 +390,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 Don't build these even if they look easy:
 
 - Microsoft Clarity (v2).
-- A client-facing dashboard or charts. (Admins do get charts, on a Search Console property's own page. Safi asked for it on 2026-12-23. Users still ask their AI app.)
+- A client-facing dashboard or charts. (Admins do get charts, on a property's own page, for Search Console and GA4. Safi asked for it on 2026-12-23. Users still ask their AI app.)
 - Any write to Google: sitemap submit or delete, adding or removing sites.
 - Email invites. (Password reset and failure alerts by email were on this list too. Safi asked for them on 2026-12-23, see `docs/email-brief.md`.)
 - History export as CSV or JSON.

@@ -10,12 +10,25 @@ import { result } from '../result'
 import { defineTool, ToolError } from '../tool'
 import * as ga4 from './shared'
 
-type Annotation = analyticsadmin_v1alpha.Schema$GoogleAnalyticsAdminV1alphaReportingDataAnnotation
+export type Annotation =
+  analyticsadmin_v1alpha.Schema$GoogleAnalyticsAdminV1alphaReportingDataAnnotation
 const text = (date?: analyticsadmin_v1alpha.Schema$GoogleTypeDate) =>
   [
     String(date?.year).padStart(4, '0'),
     ...[date?.month, date?.day].map((n) => String(n).padStart(2, '0')),
   ].join('-')
+
+/** What Google saved, in plain fields, the newest first. */
+export const readAnnotations = (all: Annotation[]) =>
+  all
+    .map(({ title, description, annotationDate, annotationDateRange: range, systemGenerated }) => ({
+      start_date: text(annotationDate ?? range?.startDate),
+      end_date: text(annotationDate ?? range?.endDate),
+      title: title ?? null,
+      description: description ?? null,
+      by_google: Boolean(systemGenerated),
+    }))
+    .sort((a, b) => b.start_date.localeCompare(a.start_date))
 
 export const annotations = defineTool({
   name: 'ga4_annotations',
@@ -52,18 +65,9 @@ export const annotations = defineTool({
     })
     const origin = saved(found, need.signal, 'ga4')
     log.source = origin.source
-    const list = found.result.all
-      .map(
-        ({ title, description, annotationDate, annotationDateRange: range, systemGenerated }) => ({
-          start_date: text(annotationDate ?? range?.startDate),
-          end_date: text(annotationDate ?? range?.endDate),
-          title: title ?? null,
-          description: description ?? null,
-          by_google: Boolean(systemGenerated),
-        }),
-      )
-      .filter((one) => one.start_date <= to && one.end_date >= from)
-      .sort((a, b) => b.start_date.localeCompare(a.start_date))
+    const list = readAnnotations(found.result.all).filter(
+      (one) => one.start_date <= to && one.end_date >= from,
+    )
     return result({ start_date: from, end_date: to, annotations: list }, [origin])
   },
 })

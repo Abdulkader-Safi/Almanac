@@ -29,6 +29,8 @@ export type Measure = {
   name: string
   label: string
   format: Format
+  /** Its weeks show an average day, because the days don't add up. */
+  average?: boolean
   /** Counts have no halves, so neither has their scale. */
   whole?: boolean
   /** Puts 1 at the top, for positions. */

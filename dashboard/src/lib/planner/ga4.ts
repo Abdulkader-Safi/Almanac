@@ -22,7 +22,7 @@ export const ga4Datasets: Record<Ga4Dataset, string | null> = {
 }
 
 /** The saved metrics and their columns. */
-const columns = {
+export const ga4Columns = {
   activeUsers: 'active_users',
   newUsers: 'new_users',
   sessions: 'sessions',
@@ -31,10 +31,10 @@ const columns = {
   keyEvents: 'key_events',
   userEngagementDuration: 'user_engagement_duration',
 } as const
-type Metric = keyof typeof columns
-const metricNames = Object.keys(columns) as Metric[]
+export type Metric = keyof typeof ga4Columns
+export const metricNames = Object.keys(ga4Columns) as Metric[]
 /** The ones that add up over days. A person who comes back is one user, and a visit past midnight counts on both days. */
-const additive = ['newUsers', 'screenPageViews', 'keyEvents', 'userEngagementDuration']
+export const additive = ['newUsers', 'screenPageViews', 'keyEvents', 'userEngagementDuration']
 
 export type Ga4Need = Ga4Asking & { timeZone: string; from: string; to: string }
 export type Order = { field: string; desc: boolean }
@@ -57,7 +57,7 @@ export function ga4DatasetFor(
   // ponytail: a filter always asks Google. Read filtered rows from history if that gets asked a lot.
   if (dimensionFilter || metricFilter) return
   const perDay = dimensions.includes('date') || from === to
-  if (!metrics.every((name) => name in columns && (perDay || additive.includes(name)))) return
+  if (!metrics.every((name) => name in ga4Columns && (perDay || additive.includes(name)))) return
   const others = dimensions.filter((name) => name !== 'date')
   if (others.length > 1) return
   const all = Object.entries(ga4Datasets) as [Ga4Dataset, string | null][]
@@ -147,7 +147,7 @@ export async function readGa4(
   const comma = (parts: SQL[]) => sql.join(parts, sql`, `)
   const as = (name: string) => sql`${sql.identifier(name)}`
   const source = (name: string) => as(name === 'date' ? 'date' : 'value')
-  const sum = (name: string) => sql`coalesce(sum(${as(columns[name as Metric])}), 0)::float8`
+  const sum = (name: string) => sql`coalesce(sum(${as(ga4Columns[name as Metric])}), 0)::float8`
   const { rows } = await payload.db.drizzle.execute(sql`
     select ${comma([
       ...dimensions.map((name) => sql`${source(name)}::text as ${as(name)}`),
@@ -203,7 +203,7 @@ export async function ga4Report(
     dimensions.length < 2 &&
     !dimensionFilter &&
     !metricFilter &&
-    metrics.every((name) => name in columns)
+    metrics.every((name) => name in ga4Columns)
   if (!standard) return askReport(payload, need, question, ranges)
   const all = await askReport(payload, need, wide(dataset), ranges)
   // Cut off, so the rows this question is about may be missing.

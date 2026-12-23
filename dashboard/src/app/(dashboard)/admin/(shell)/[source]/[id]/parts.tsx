@@ -12,36 +12,38 @@ import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Tab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs'
 
 import { TrendChart, type Measure } from './charts'
-import type { Ranking } from './search-data'
-import { count, formats, percent, place, shortUrl, type Format, type Spot } from './words'
+import { formats, shortUrl, type Format, type Spot } from './words'
 
 type Option = { value: string; label: string }
 
 /** The choices live in the address, so a link or a reload shows the same numbers. */
-export function SearchFilters({
+export function PeriodFilters({
   path,
   days,
   type,
   periods,
-  types,
+  types = [],
 }: {
   path: string
   days: string
-  type: string
+  /** Only Search Console has these. */
+  type?: string
+  types?: Option[]
   periods: Option[]
-  types: Option[]
 }) {
   const router = useRouter()
   const [busy, start] = useTransition()
   const go = (change: object) =>
     start(() =>
-      router.push(`${path}?${new URLSearchParams({ days, type, ...change })}`, { scroll: false }),
+      router.push(`${path}?${new URLSearchParams({ days, ...(type && { type }), ...change })}`, {
+        scroll: false,
+      }),
     )
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={busy}>
       <Filter name="Period" value={days} options={periods} onChange={(days) => go({ days })} />
       {types.length > 1 && (
-        <Filter name="Search" value={type} options={types} onChange={(type) => go({ type })} />
+        <Filter name="Search" value={type!} options={types} onChange={(type) => go({ type })} />
       )}
       {busy && (
         <p role="status" className="text-muted-foreground">
@@ -87,7 +89,11 @@ export function Performance({
   const color = (name: string) => `var(--chart-${picked.indexOf(name) + 1})`
   const lines = figures
     .filter(({ name }) => on.includes(name))
-    .map((one) => ({ ...one, color: color(one.name) }))
+    .map(({ label, ...one }) => ({
+      ...one,
+      label: weekly && one.average ? `${label} a day` : label,
+      color: color(one.name),
+    }))
   const names = lines.map(({ label }, i) => (i ? label.toLowerCase() : label))
   const title = [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ')
   const [first] = lines
@@ -125,10 +131,15 @@ export function Performance({
             </button>
           )
         })}
+        {/* Closes the line under an odd number of figures. */}
+        {figures.length % 2 > 0 && <span className="border-b" />}
       </div>
       <div className="p-4">
         <h2 className="text-heading">
-          {title} per {weekly ? 'week' : 'day'}
+          {title}
+          {weekly && lines.some(({ average }) => average)
+            ? ', week by week'
+            : ` per ${weekly ? 'week' : 'day'}`}
         </h2>
         <p className="mt-0.5 mb-3 text-small text-muted-foreground">
           {lines.length === 1
@@ -178,27 +189,43 @@ export function Performance({
 
 const few = 10
 
-/** Queries or pages: the top ones, and what moved since the period before. */
+export type Ranked = { name: string; value: string; change: number; cells: string[] }
+
+/** Queries, pages or channels: the top ones, and what moved since the period before. */
 export function RankingCard({
   title,
-  by,
+  head,
   note,
+  unit,
+  columns,
   siteUrl,
-  ranking: { compared, top, rises, falls },
+  compared,
+  top,
+  rises,
+  falls,
 }: {
   title: string
-  by: 'query' | 'page'
+  /** What one row is. */
+  head: string
   note?: string
-  siteUrl: string
-  ranking: Ranking
+  /** What they are ranked by, such as "clicks". */
+  unit: string
+  /** The other columns, which a phone has no room for. */
+  columns: string[]
+  /** Given when the names are web addresses. */
+  siteUrl?: string
+  compared: boolean
+  top: Ranked[]
+  rises: Ranked[]
+  falls: Ranked[]
 }) {
   const [all, setAll] = useState(false)
   const lists = [
     { value: 'top', label: 'Top', rows: top, none: 'Nothing in this period.' },
     ...(compared
       ? [
-          { value: 'rises', label: 'More clicks', rows: rises, none: 'Nothing got more clicks.' },
-          { value: 'falls', label: 'Fewer clicks', rows: falls, none: 'Nothing lost clicks.' },
+          { value: 'rises', label: `More ${unit}`, rows: rises, none: `Nothing got more ${unit}.` },
+          { value: 'falls', label: `Fewer ${unit}`, rows: falls, none: `Nothing lost ${unit}.` },
         ]
       : []),
   ]
@@ -218,40 +245,41 @@ export function RankingCard({
             {rows.length ? (
               <Table label={`${title}: ${label}`}>
                 <TableHead>
-                  <Th>{by === 'query' ? 'Query' : 'Page'}</Th>
-                  <Th className="w-18 text-right">Clicks</Th>
+                  <Th>{head}</Th>
+                  <Th className="w-20 text-right">{unit[0].toUpperCase() + unit.slice(1)}</Th>
                   {compared && <Th className="w-20 text-right">Change</Th>}
-                  <Th className="w-26 text-right max-sm:hidden">Impressions</Th>
-                  <Th className="w-22 text-right max-sm:hidden">Click rate</Th>
-                  <Th className="w-20 text-right max-sm:hidden">Position</Th>
+                  {columns.map((column) => (
+                    <Th key={column} className="w-24 px-2 text-right last:pr-4 max-sm:hidden">
+                      {column}
+                    </Th>
+                  ))}
                 </TableHead>
                 <tbody>
-                  {(all ? rows : rows.slice(0, few)).map(({ a, change, ...row }) => (
-                    <Tr key={row[by]} compact>
-                      <Td title={row[by]}>
-                        {by === 'page' ? <PageLink url={row.page!} siteUrl={siteUrl} /> : row.query}
+                  {(all ? rows : rows.slice(0, few)).map(({ name, value, change, cells }, i) => (
+                    <Tr key={i} compact>
+                      <Td title={name}>
+                        {siteUrl ? <PageLink url={name} siteUrl={siteUrl} /> : name}
                       </Td>
-                      <Td className="text-right font-medium tabular-nums">{count(a.clicks)}</Td>
+                      <Td className="text-right font-medium tabular-nums">{value}</Td>
                       {compared && (
                         <Td>
                           <span className="flex justify-end">
-                            {change.clicks ? (
-                              <Trend change={change.clicks} unit="" />
+                            {change ? (
+                              <Trend change={change} unit="" />
                             ) : (
                               <span className="text-small text-muted-foreground">Same</span>
                             )}
                           </span>
                         </Td>
                       )}
-                      <Td className="text-right tabular-nums max-sm:hidden">
-                        {count(a.impressions)}
-                      </Td>
-                      <Td className="text-right tabular-nums max-sm:hidden">
-                        {a.impressions ? percent(a.ctr) : 'None'}
-                      </Td>
-                      <Td className="text-right tabular-nums max-sm:hidden">
-                        {a.position ? place(a.position) : 'None'}
-                      </Td>
+                      {cells.map((cell, i) => (
+                        <Td
+                          key={i}
+                          className="px-2 text-right tabular-nums last:pr-4 max-sm:hidden"
+                        >
+                          {cell}
+                        </Td>
+                      ))}
                     </Tr>
                   ))}
                 </tbody>

@@ -1,9 +1,16 @@
 export const count = (n: number) => n.toLocaleString('en')
 export const percent = (n: number) =>
   `${(n * 100).toLocaleString('en', { maximumFractionDigits: 1 })}%`
-export const place = (n: number) => n.toLocaleString('en', { maximumFractionDigits: 1 })
+export const place = (n: number) =>
+  n > 0 && n < 0.05 ? 'under 0.1' : n.toLocaleString('en', { maximumFractionDigits: 1 })
+/** Seconds as "3h 20m", "4m 5s" or "12s". */
+export function time(seconds: number) {
+  const s = Math.round(seconds)
+  if (s >= 3600) return `${count(Math.floor(s / 3600))}h ${Math.floor((s % 3600) / 60)}m`
+  return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`
+}
 /** By name, because the server can't hand a function to a chart. */
-export const formats = { count, percent, place }
+export const formats = { count, percent, place, time }
 export type Format = keyof typeof formats
 
 const write = (date: string, year?: boolean) =>

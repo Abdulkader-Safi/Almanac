@@ -46,6 +46,8 @@ import {
   stateOf,
   titles,
 } from '../data'
+import { AnalyticsView } from './analytics'
+import { loadAnalyticsData } from './analytics-data'
 import { SearchView } from './search'
 import { loadSearchData } from './search-data'
 
@@ -80,11 +82,14 @@ export default async function PropertyPage(props: Props) {
   const { view, days, type } = await props.searchParams
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
   // The sync has nothing to do with the numbers, so each view loads only its own.
-  const data =
-    'siteUrl' in property && view !== 'sync'
-      ? await loadSearchData(payload, property, { days: text(days), type: text(type) })
+  const asked = { days: text(days), type: text(type) }
+  const search =
+    'siteUrl' in property && view !== 'sync' ? await loadSearchData(payload, property, asked) : null
+  const analytics =
+    'propertyId' in property && view !== 'sync'
+      ? await loadAnalyticsData(payload, property, asked)
       : null
-  const showData = data !== null || view === 'data'
+  const showData = Boolean(search ?? analytics) || view === 'data'
   const mine = { source: { equals: source }, propertyRef: { equals: property.id } }
   const [around, { docs: runs }, saved] = await Promise.all([
     loadAround(payload, source),
@@ -137,19 +142,17 @@ export default async function PropertyPage(props: Props) {
       {state === 'failed' && <Failed property={property} {...around} />}
       {paused && <Paused run={paused} />}
       {backfill && backfill.status !== 'queued' && <Backfill run={backfill} />}
-      {source === 'gsc' && (
-        <nav aria-label="Views of this property" className="flex gap-5 border-b">
-          <View href={`${path}?view=data`} on={showData}>
-            Search data
-          </View>
-          <View href={`${path}?view=sync`} on={!showData}>
-            Sync and access
-          </View>
-        </nav>
-      )}
-      {showData ? (
-        <SearchView data={data} path={path} siteUrl={name} />
-      ) : (
+      <nav aria-label="Views of this property" className="flex gap-5 border-b">
+        <View href={`${path}?view=data`} on={showData}>
+          {source === 'gsc' ? 'Search data' : 'Analytics data'}
+        </View>
+        <View href={`${path}?view=sync`} on={!showData}>
+          Sync and access
+        </View>
+      </nav>
+      {showData && source === 'gsc' && <SearchView data={search} path={path} siteUrl={name} />}
+      {showData && source === 'ga4' && <AnalyticsView data={analytics} path={path} />}
+      {!showData && (
         <div className="flex flex-wrap items-start gap-4">
           <div className="flex min-w-[min(100%,--spacing(140))] flex-1 flex-col gap-4">
             <Card>

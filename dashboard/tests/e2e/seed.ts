@@ -4,7 +4,7 @@ import { getPayload } from 'payload'
 import { dataScopes } from '../../src/lib/google/oauth'
 import { encrypt } from '../../src/lib/secrets'
 import type { Property } from '../../src/lib/sync/runs'
-import { fillHistory, gscSizes } from '../../seed/rows'
+import { fillHistory, ga4Sizes, gscSizes } from '../../seed/rows'
 
 // The example accounts from the design. Run with `pnpm payload run`, on the e2e database only.
 if (!process.env.DATABASE_URL?.endsWith('_e2e_test')) throw new Error('Not the e2e database')
@@ -97,7 +97,7 @@ const cedar = await gsc('sc-domain:cedarandsalt.example', [[seo, full]], null)
 await gsc('https://shop.cedarandsalt.example/', [[seo, full]], null)
 const harbor = await gsc('sc-domain:harborlight.example', [[robot, full]])
 await ga4('mapleandpine.example', 331840217, anna)
-await ga4('Pine Studio', 402118856, anna)
+const pine = await ga4('Pine Studio', 402118856, anna)
 const foldGa4 = await ga4('Foldworks', 387201944, anna)
 await ga4('Notes', 331902774, anna, true, false)
 await ga4('Cedar & Salt', 298114573, seo, false)
@@ -168,8 +168,9 @@ await run('ga4', foldGa4.id, {
   error: "Google's Analytics quota for this property is used up, try again in 15 minutes.",
 })
 
-// One property with everything its page can show.
+// One property of each kind with everything its page can show.
 await fillHistory(payload, harbor as Property, 60, gscSizes)
+await fillHistory(payload, pine as Property, 60, ga4Sizes)
 const day = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString()
 const site = 'https://harborlight.example'
 const t = payload.db.tables
@@ -216,6 +217,41 @@ await payload.db.drizzle.insert(t.report_cache).values([
       { path: `${site}/old-sitemap.xml`, errors: '2', warnings: '1', lastDownloaded: day(90), contents: [] },
     ],
   }), // prettier-ignore
+])
+const ga4Names = ['activeUsers', 'newUsers', 'sessions', 'engagedSessions', 'screenPageViews', 'keyEvents', 'userEngagementDuration'] // prettier-ignore
+const analytics = { source: 'ga4', propertyRef: pine.id }
+const november = { dateStart: '2026-11-01', dateEnd: '2026-11-30', final: true }
+await payload.db.drizzle.insert(t.report_cache).values([
+  cached(
+    'report',
+    { dimensions: [], dateRanges: [{}], metrics: ga4Names.map((name) => ({ name })) },
+    {
+      metricHeaders: ga4Names.map((name) => ({ name })),
+      rows: [{ metricValues: [18204, 15011, 31877, 19002, 95631, 640, 1434465].map((n) => ({ value: String(n) })) }], // prettier-ignore
+    },
+    { ...analytics, ...november },
+  ),
+  cached(
+    'annotations',
+    {},
+    {
+      all: [
+        { title: 'New menu page', description: 'The old one redirects to it, so its views move.', annotationDate: { year: 2026, month: 12, day: 2 } }, // prettier-ignore
+        { title: 'Tag changed', annotationDate: { year: 2026, month: 11, day: 9 }, systemGenerated: true }, // prettier-ignore
+      ],
+    },
+    analytics,
+  ),
+  cached(
+    'property_details',
+    {},
+    {
+      streams: [
+        { displayName: 'Studio site', type: 'WEB_DATA_STREAM', webStreamData: { defaultUri: 'https://pine-studio.example' } }, // prettier-ignore
+      ],
+    },
+    analytics,
+  ),
 ])
 await payload.destroy()
 process.exit(0)

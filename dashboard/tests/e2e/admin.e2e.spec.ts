@@ -712,6 +712,45 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
   await expect(page.getByText('No search numbers yet')).toBeVisible()
 })
 
+test('A GA4 property shows its Analytics data, and never a sum of daily users', async ({
+  page,
+}) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.goto('/admin/ga4')
+  await page.getByRole('link', { name: 'Pine Studio' }).click()
+  await expect(page.getByText(/compared with/)).toBeVisible()
+  const figure = (name: RegExp) => page.getByRole('button', { name })
+  await expect(figure(/^Active users/)).toContainText('on an average day')
+  await expect(page.getByRole('heading', { name: 'Active users per day' })).toBeVisible()
+
+  // Four lines at most, so a fifth figure waits for a free place.
+  for (const name of [/^Sessions/, /^Views/, /^Key events/]) await figure(name).click()
+  await expect(
+    page.getByRole('heading', {
+      name: 'Active users, sessions, views and key events per day',
+    }),
+  ).toBeVisible()
+  await expect(figure(/^New users/)).toBeDisabled()
+  await figure(/^Key events/).click()
+  await expect(figure(/^New users/)).toBeEnabled()
+
+  await expect(page.getByRole('region', { name: 'Channels: Top' })).toContainText('Organic Search')
+  await expect(page.getByRole('region', { name: 'Landing pages: Top' })).toContainText('/page-1')
+  await page.getByRole('tab', { name: 'More views' }).first().click()
+  await expect(page.getByRole('region', { name: 'Channels: More views' })).toBeVisible()
+  await expect(
+    page.getByRole('application', { name: 'Views: countries' }).getByText('Kuwait'),
+  ).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Totals from Google' })).toContainText('18,204')
+  await expect(page.getByText('New menu page')).toBeVisible()
+  await expect(page.getByText('https://pine-studio.example')).toBeVisible()
+  await accessible(page)
+
+  await page.getByRole('link', { name: 'Sync and access' }).click()
+  await expect(page.getByText('Google tokens today')).toBeVisible()
+})
+
 test('every page passes the accessibility scan', async ({ page }) => {
   await page.goto('/admin')
   await accessible(page) // sign-in

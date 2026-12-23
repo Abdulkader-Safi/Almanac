@@ -3,7 +3,7 @@ import type { searchconsole_v1 } from 'googleapis/build/src/apis/searchconsole'
 import type { Payload } from 'payload'
 
 import { countryName } from '@/lib/countries'
-import { addDays, dateIn, datesFrom, daysBetween, GSC_TIME_ZONE } from '@/lib/dates'
+import { daysBetween, GSC_TIME_ZONE } from '@/lib/dates'
 import { unsupported, type Dataset, type SearchType } from '@/lib/planner/gsc'
 import {
   compareGsc,
@@ -14,15 +14,8 @@ import {
   type Metrics,
 } from '@/lib/planner/readGsc'
 
-/** Whole weeks, so that a period and the one before it have the same weekdays. */
-export const periods = [
-  { value: '7', label: 'Last 7 days' },
-  { value: '28', label: 'Last 28 days' },
-  { value: '91', label: 'Last 3 months' },
-  { value: '182', label: 'Last 6 months' },
-  { value: '364', label: 'Last 12 months' },
-  { value: '483', label: 'Last 16 months' },
-]
+import { missingIn, periodIn, savedDays, type Range } from './period'
+
 export const searchTypes: Record<SearchType, string> = {
   web: 'Web',
   image: 'Images',
@@ -32,9 +25,6 @@ export const searchTypes: Record<SearchType, string> = {
   googleNews: 'Google News',
 }
 
-type Range = { from: string; to: string }
-/** One spot on the chart: a day, or a week in the longer periods. Null where days are missing. */
-export type Point = Range & { now: Metrics | null; before: (Metrics & Range) | null }
 export type Ranking = {
   missing: number
   compared: boolean
@@ -56,32 +46,15 @@ export async function loadSearchData(
   now = new Date(),
 ) {
   const { drizzle } = payload.db
-  const { rows: saved } = await drizzle.execute(sql`
-    select dataset, date::text as date from coverage
-    where source = 'gsc' and property_ref = ${property} order by date`)
-  const dates = new Map<string, Set<string>>()
-  for (const { dataset, date } of saved as { dataset: string; date: string }[]) {
-    if (!dates.has(dataset)) dates.set(dataset, new Set())
-    dates.get(dataset)!.add(date)
-  }
+  const dates = await savedDays(payload, 'gsc', property)
   const types = (Object.keys(searchTypes) as SearchType[]).filter((t) => dates.has(`${t}:total`))
   if (!types.length) return null
   const type = types.find((one) => one === asked.type) ?? types[0]
-  const days = Number(periods.find(({ value }) => value === asked.days)?.value ?? 28)
-
-  // Google is still counting the newest two days, which would look like a fall every time.
-  const all = [...dates.get(`${type}:total`)!]
-  const settled = addDays(dateIn(GSC_TIME_ZONE, now), -2)
-  const to = all.filter((date) => date <= settled).at(-1) ?? all.at(-1)!
-  // With less history than asked for, the period is as many whole weeks as there are.
-  const step = days > 100 ? 7 : 1
-  const have = daysBetween(all[0], to) + 1
-  const length = Math.max(step, Math.min(days, Math.floor(have / step) * step))
-  const range = { from: addDays(to, 1 - length), to }
-  const before = { from: addDays(range.from, -length), to: addDays(range.from, -1) }
-
-  const missing = (dataset: string, { from, to }: Range) =>
-    datesFrom(from, to).filter((date) => !dates.get(`${type}:${dataset}`)?.has(date)).length
+  const total = dates.get(`${type}:total`)!
+  const { points, ...period } = periodIn(total, GSC_TIME_ZONE, asked.days, now)
+  const { step, range, before, compared } = period
+  const missing = (dataset: string, within = range) =>
+    missingIn(dates.get(`${type}:${dataset}`), within)
   const need = (dataset: Dataset, within: Range = range) => ({
     property,
     siteUrl,
@@ -89,28 +62,17 @@ export async function loadSearchData(
     dataset,
     ...within,
   })
-  const complete = (dataset: string) => !missing(dataset, range) && !missing(dataset, before)
 
   const spots = async (within: Range) => {
     const { rows } = await drizzle.execute(sql`
       select (${within.to}::date - date) / ${step}::int as back, ${metrics}
       from gsc_rows where ${inRange(need('total', within))} group by 1`)
-    const found = new Map((rows as (Metrics & { back: number })[]).map((row) => [row.back, row]))
-    return Array.from({ length: length / step }, (_, i) => {
-      const back = length / step - 1 - i
-      const end = addDays(within.to, -back * step)
-      const spot = { from: addDays(end, 1 - step), to: end }
-      const { clicks, impressions, ctr, position } = found.get(back) ?? nothing
-      return {
-        ...spot,
-        now: missing('total', spot) ? null : { clicks, impressions, ctr, position },
-      }
-    })
+    return new Map((rows as (Metrics & { back: number })[]).map(({ back, ...row }) => [back, row]))
   }
 
   const ranking = async (by: 'query' | 'page'): Promise<Ranking | null> => {
     if (unsupported(type, [by])) return null
-    const compared = complete(by)
+    const compared = !missing(by) && !missing(by, before)
     const list = (order: 'top' | 'rises' | 'falls', limit: number) =>
       compareGsc(payload, need(by), before, { by, order, limit })
     const [top, rises, falls] = await Promise.all([
@@ -118,13 +80,13 @@ export async function loadSearchData(
       compared ? list('rises', 25) : [],
       compared ? list('falls', 25) : [],
     ])
-    return { missing: missing(by, range), compared, top, rises, falls }
+    return { missing: missing(by), compared, top, rises, falls }
   }
   const share = async (by: 'country' | 'device', limit: number) =>
     unsupported(type, [by])
       ? null
       : {
-          missing: missing(by, range),
+          missing: missing(by),
           rows: (await readGsc(payload, need(by), { by: [by], limit })).map((row) => ({
             name: by === 'country' ? countryName(row.country!) : deviceName(row.device!),
             clicks: row.clicks,
@@ -132,12 +94,10 @@ export async function loadSearchData(
           })),
         }
 
-  const compared = complete('total')
-  const [totals, nows, befores, queries, pages, countries, devices, [named], ai, index, sitemaps] =
+  const [totals, line, queries, pages, countries, devices, [named], ai, index, sitemaps] =
     await Promise.all([
       compareGsc(payload, need('total'), before, { limit: 1 }),
-      spots(range),
-      compared ? spots(before) : [],
+      points(spots, nothing),
       ranking('query'),
       ranking('page'),
       share('country', 8),
@@ -147,25 +107,19 @@ export async function loadSearchData(
       loadIndex(payload, property),
       loadSitemaps(payload, property),
     ])
-  const points = nows.map((spot, i): Point => {
-    const { now: numbers, from, to } = befores[i] ?? {}
-    return { ...spot, before: numbers ? { ...numbers, from: from!, to: to! } : null }
-  })
   return {
     types,
     type,
-    days,
-    range,
+    ...period,
     before: compared ? before : null,
-    missing: missing('total', range),
     totals: totals[0] ?? null,
-    points,
+    points: line,
     queries,
     pages,
     countries,
     devices,
     /** Clicks Google gives a query for. It leaves out the rare ones. */
-    namedClicks: missing('query', range) ? null : (named?.clicks ?? 0),
+    namedClicks: missing('query') ? null : (named?.clicks ?? 0),
     ai,
     index,
     sitemaps,

@@ -9,9 +9,10 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Time } from '@/components/ui/time'
 
 import { plural } from '../../connections/words'
-import { ShareChart } from './charts'
-import { periods, searchTypes, type SearchData } from './search-data'
-import { PageLink, Performance, RankingCard, SearchFilters, type Figure } from './parts'
+import { Bars, Missing, moved, Saved } from './cards'
+import { periods } from './period'
+import { searchTypes, type Ranking, type SearchData } from './search-data'
+import { PageLink, Performance, RankingCard, PeriodFilters, type Figure } from './parts'
 import { count, dates, percent, place, reasons, shortUrl, spotsOf } from './words'
 
 /** Everything saved about a Search Console property, the main numbers first. */
@@ -37,7 +38,7 @@ export function SearchView({
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <SearchFilters
+        <PeriodFilters
           path={path}
           days={String(data.days)}
           type={data.type}
@@ -65,44 +66,47 @@ export function SearchView({
           ctr: impressions ? ctr : null,
           position: impressions ? position : null,
         }))}
-        weekly={data.points[0].from !== data.points[0].to}
+        weekly={data.step > 1}
       />
       <div className="grid items-start gap-4 xl:grid-cols-2 *:min-w-0">
         {queries && (
-          <Saved title="Queries" missing={queries.missing} days={data.points}>
+          <Saved title="Queries" missing={queries.missing} days={data.length}>
             <RankingCard
               title="Queries"
-              by="query"
-              siteUrl={siteUrl}
+              head="Query"
+              unit="clicks"
+              columns={columns}
               note={
                 totals && namedClicks !== null && namedClicks < totals.a.clicks
                   ? `Google names the search behind ${count(namedClicks)} of ${count(totals.a.clicks)} clicks`
                   : 'What people searched for'
               }
-              ranking={queries}
+              {...ranked(queries, 'query')}
             />
           </Saved>
         )}
         {pages && (
-          <Saved title="Pages" missing={pages.missing} days={data.points}>
+          <Saved title="Pages" missing={pages.missing} days={data.length}>
             <RankingCard
               title="Pages"
-              by="page"
+              head="Page"
+              unit="clicks"
+              columns={columns}
               siteUrl={siteUrl}
               note="Where they landed"
-              ranking={pages}
+              {...ranked(pages, 'page')}
             />
           </Saved>
         )}
         {countries && (
-          <Saved title="Countries" missing={countries.missing} days={data.points}>
-            <Bars title="Countries" rows={countries.rows} />
+          <Saved title="Countries" missing={countries.missing} days={data.length}>
+            <Bars title="Countries" by="Clicks" rows={countries.rows.map(share)} />
           </Saved>
         )}
         <div className="flex flex-col gap-4">
           {devices && (
-            <Saved title="Devices" missing={devices.missing} days={data.points}>
-              <Bars title="Devices" rows={devices.rows} />
+            <Saved title="Devices" missing={devices.missing} days={data.length}>
+              <Bars title="Devices" by="Clicks" rows={devices.rows.map(share)} />
             </Saved>
           )}
           <AiResults ai={data.ai} siteUrl={siteUrl} />
@@ -118,10 +122,6 @@ function figuresOf(totals: SearchData['totals'], compared: boolean): Figure[] {
   const now = totals?.a ?? { clicks: 0, impressions: 0, ctr: 0, position: 0 }
   const then = compared ? totals?.b : undefined
   const round = (n: number) => Math.round(n * 10) / 10
-  const moved = (now: number, then?: number) => {
-    if (then === undefined) return {}
-    return then ? { change: Math.round(((now - then) / then) * 100) } : { note: 'none before' }
-  }
   const both = then && now.impressions > 0 && then.impressions > 0
   const figures: Figure[] = [
     {
@@ -167,66 +167,28 @@ function figuresOf(totals: SearchData['totals'], compared: boolean): Figure[] {
   return figures
 }
 
-/** Says when a part has no saved days, or only some, instead of showing numbers that look complete. */
-function Saved({
-  title,
-  missing,
-  days,
-  children,
-}: {
-  title: string
-  missing: number
-  days: SearchData['points']
-  children: ReactNode
-}) {
-  const all = days.length * (days[0].from === days[0].to ? 1 : 7)
-  if (!missing) return children
-  if (missing >= all) {
-    return (
-      <Card>
-        <CardHeader title={title} />
-        <p className="px-4 pb-4 text-muted-foreground">Not saved yet for these dates.</p>
-      </Card>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      {children}
-      <p className="text-small text-muted-foreground">
-        {title}: {all - missing} of {all} days saved, so the real numbers are higher.
-      </p>
-    </div>
-  )
+const columns = ['Impressions', 'Click rate', 'Position']
+const ranked = ({ compared, ...lists }: Ranking, by: 'query' | 'page') => {
+  const rows = (list: Ranking['top']) =>
+    list.map(({ a, change, ...row }) => ({
+      name: row[by]!,
+      value: count(a.clicks),
+      change: change.clicks,
+      cells: [
+        count(a.impressions),
+        a.impressions ? percent(a.ctr) : 'None',
+        a.position ? place(a.position) : 'None',
+      ],
+    }))
+  return { compared, top: rows(lists.top), rises: rows(lists.rises), falls: rows(lists.falls) }
 }
 
-function Bars({
-  title,
-  rows,
-}: {
-  title: string
-  rows: NonNullable<SearchData['devices']>['rows']
-}) {
-  return (
-    <Card>
-      <CardHeader title={title} detail="By clicks" />
-      <div className="px-4 pt-1 pb-4">
-        {rows.length ? (
-          <ShareChart
-            title={`Clicks: ${title.toLowerCase()}`}
-            rows={rows.map(({ name, clicks, impressions }) => ({
-              name,
-              value: clicks,
-              text: count(clicks),
-              detail: `${count(clicks)} clicks from ${count(impressions)} impressions`,
-            }))}
-          />
-        ) : (
-          <p className="text-muted-foreground">Nothing in this period.</p>
-        )}
-      </div>
-    </Card>
-  )
-}
+const share = ({ name, clicks, impressions }: NonNullable<SearchData['devices']>['rows'][0]) => ({
+  name,
+  value: clicks,
+  text: count(clicks),
+  detail: `${count(clicks)} clicks from ${count(impressions)} impressions`,
+})
 
 /** One big figure and the words that explain it. */
 const Lead = ({ value, children }: { value: string; children: ReactNode }) => (
@@ -234,13 +196,6 @@ const Lead = ({ value, children }: { value: string; children: ReactNode }) => (
     <span className="mr-2 text-figure">{value}</span>
     <span className="text-muted-foreground">{children}</span>
   </p>
-)
-
-const Missing = ({ title, children }: { title: string; children: ReactNode }) => (
-  <Card>
-    <CardHeader title={title} />
-    <p className="px-4 pb-4 text-muted-foreground">{children}</p>
-  </Card>
 )
 
 function AiResults({ ai, siteUrl }: { ai: SearchData['ai']; siteUrl: string }) {
