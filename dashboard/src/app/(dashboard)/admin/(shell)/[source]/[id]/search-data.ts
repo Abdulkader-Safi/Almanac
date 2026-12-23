@@ -74,7 +74,11 @@ export async function loadSearchData(
     if (unsupported(type, [by])) return null
     const compared = !missing(by) && !missing(by, before)
     const order = compared ? (['top', 'rises', 'falls'] as const) : (['top'] as const)
-    const rows = await compareGsc(payload, need(by), before, { by, order: [...order], limit: MOST })
+    const rows = await compareGsc(payload, need(by), compared ? before : null, {
+      by,
+      order: [...order],
+      limit: MOST,
+    })
     return { missing: missing(by), compared, rows }
   }
   const share = async (by: 'country' | 'device', limit: number) =>
@@ -91,7 +95,7 @@ export async function loadSearchData(
 
   const [totals, line, queries, pages, countries, devices, [named], ai, index, sitemaps] =
     await Promise.all([
-      compareGsc(payload, need('total'), before, { limit: 1 }),
+      compareGsc(payload, need('total'), compared ? before : null, { limit: 1 }),
       points(spots, nothing),
       ranking('query'),
       ranking('page'),

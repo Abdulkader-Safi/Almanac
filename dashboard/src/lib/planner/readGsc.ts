@@ -106,7 +106,8 @@ type Order = keyof typeof orders
 export async function compareGsc(
   payload: Payload,
   need: Need,
-  other: { from: string; to: string },
+  /** Null when there is nothing to compare with, which counts as zeros. */
+  other: { from: string; to: string } | null,
   {
     by,
     order = 'change',
@@ -119,7 +120,7 @@ export async function compareGsc(
     select ${name} as name, ${metrics} from gsc_rows where ${inRange({ ...need, ...range })} group by 1`
   const lists = [order].flat()
   const { rows } = await payload.db.drizzle.execute(sql`
-    with a as (${grouped(need)}), b as (${grouped(other)}), both_periods as (
+    with a as (${grouped(need)}), b as (${other ? grouped(other) : sql`select * from a limit 0`}), both_periods as (
       select coalesce(a.name, b.name) as name,
         coalesce(a.clicks, 0) as a_clicks, coalesce(b.clicks, 0) as b_clicks,
         coalesce(a.impressions, 0) as a_impressions, coalesce(b.impressions, 0) as b_impressions,

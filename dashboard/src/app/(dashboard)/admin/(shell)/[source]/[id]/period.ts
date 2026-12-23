@@ -19,15 +19,16 @@ export type Point<T> = Range & { now: T | null; before: (T & Range) | null }
 
 /** The saved days of each dataset of a property, oldest first. */
 export async function savedDays(payload: Payload, source: 'gsc' | 'ga4', property: number) {
+  // One row per dataset: six search types over 16 months are 17,000 dates, and all else waits for them.
   const { rows } = await payload.db.drizzle.execute(sql`
-    select dataset, date::text as date from coverage
-    where source = ${source} and property_ref = ${property} order by date`)
-  const days = new Map<string, Set<string>>()
-  for (const { dataset, date } of rows as { dataset: string; date: string }[]) {
-    if (!days.has(dataset)) days.set(dataset, new Set())
-    days.get(dataset)!.add(date)
-  }
-  return days
+    select dataset, string_agg(date::text, ',' order by date) as dates from coverage
+    where source = ${source} and property_ref = ${property} group by dataset`)
+  return new Map(
+    (rows as { dataset: string; dates: string }[]).map((row) => [
+      row.dataset,
+      new Set(row.dates.split(',')),
+    ]),
+  )
 }
 
 export const missingIn = (saved: Set<string> | undefined, { from, to }: Range) =>

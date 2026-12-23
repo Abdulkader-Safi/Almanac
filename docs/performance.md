@@ -2,43 +2,23 @@
 
 How fast the live dashboard answers, before and after the speed work of 2026-12-23. All times are in milliseconds, the middle one of several runs, measured in Chrome while signed in.
 
-- Before: version `46d11ca`, measured on 2026-12-23.
-- After: filled in once the new version is deployed.
+- Before: version `46d11ca`.
+- After: version `61723f1`, the first round of changes.
+- The second round came out of that second test. It is not measured on the live site yet.
 
-The same test ran several times that afternoon. One round trip to the server took 114 ms in the best runs and about 240 ms in others, with the same code, so a run only counts next to its own "static file" row. The numbers below are from the quietest run.
-
-## Asking for a page
-
-What a click asks the server for, 8 times each. "Over the network" is the time on top of the static file: the server's own work, plus sending the answer.
-
-| Page                    | Before | Over the network | Size before | After | Over the network | Size after |
-| ----------------------- | -----: | ---------------: | ----------: | ----: | ---------------: | ---------: |
-| Static file             |    114 |                0 |        4 KB |       |                  |            |
-| Overview                |    181 |               67 |       18 KB |       |                  |            |
-| Connections             |    140 |               26 |       12 KB |       |                  |            |
-| GSC list                |    150 |               36 |       12 KB |       |                  |            |
-| GA4 list                |    132 |               18 |       11 KB |       |                  |            |
-| Users                   |    135 |               21 |        9 KB |       |                  |            |
-| Audit log               |    140 |               26 |       27 KB |       |                  |            |
-| GSC property, 28 days   |    238 |              124 |       75 KB |       |                  |            |
-| GSC property, 12 months |    427 |              313 |      219 KB |       |                  |            |
-| GA4 property, 28 days   |    188 |               74 |       26 KB |       |                  |            |
-
-Sizes are before gzip.
+The network changes from hour to hour: one round trip took 114 ms in the "before" run and 173 ms in the "after" run. So compare the "over the network" columns, the time on top of a small static file. Long answers need more than one round trip, so a slow network still makes them look worse.
 
 ## Clicking in the menu
 
-From the click until the new page shows, 5 times each.
+From the click until the new page shows, 5 times each. "Pointed at first" means the mouse was on the link for 200 ms before the click.
 
 | To             | Before | Before, pointed at first | After | After, pointed at first |
 | -------------- | -----: | -----------------------: | ----: | ----------------------: |
-| GSC properties |    164 |                      163 |       |                         |
-| Users          |    159 |                      157 |       |                         |
-| Audit log      |    176 |                      174 |       |                         |
-| Connections    |    159 |                      147 |       |                         |
-| Overview       |    162 |                      193 |       |                         |
-
-"Pointed at first" means the mouse was on the link for 200 ms before the click.
+| GSC properties |    164 |                      163 |   194 |                      30 |
+| Users          |    159 |                      157 |   195 |                      12 |
+| Audit log      |    176 |                      174 |   229 |                      21 |
+| Connections    |    159 |                      147 |   160 |                      20 |
+| Overview       |    162 |                      193 |   175 |                      23 |
 
 ## Loading a whole page
 
@@ -47,41 +27,68 @@ A reload with files in the browser's cache, 3 times each. "Quiet" is when the la
 | Page         |        | First byte | First paint | Quiet | Requests | Loaded ahead |
 | ------------ | ------ | ---------: | ----------: | ----: | -------: | -----------: |
 | GSC list     | Before |        175 |         248 | 1,294 |       46 |           25 |
-|              | After  |            |             |       |          |              |
+|              | After  |        198 |         256 |   455 |       21 |            0 |
 | GSC property | Before |        289 |         416 | 1,022 |       35 |           14 |
-|              | After  |            |             |       |          |              |
+|              | After  |        387 |         468 |   784 |       21 |            0 |
 
-## What was slow
+## Asking for a page
 
-1. Most of the time is distance. One round trip costs more than the server's work on every page but the two longest.
-2. A Search Console property's page read the same rows three times, for the top, rising and falling lists, then sent the lists separately although they mostly hold the same names.
-3. Next asked the server twice about every link in view. These pages have no static part, so the answers were empty: 25 requests on the GSC list, and the click still had to wait for the real page.
-4. Database connections closed after 10 idle seconds, less than it takes to read a page, so the next click opened up to 10 new ones.
+What a click asks the server for, 8 times each. Sizes are before gzip.
 
-## What changed
+| Page                    | Before | Over the network |   Size | After | Over the network |   Size |
+| ----------------------- | -----: | ---------------: | -----: | ----: | ---------------: | -----: |
+| Static file             |    114 |                0 |   4 KB |   173 |                0 |   4 KB |
+| Overview                |    181 |               67 |  18 KB |   218 |               45 |  18 KB |
+| Connections             |    140 |               26 |  12 KB |   208 |               35 |  12 KB |
+| GSC list                |    150 |               36 |  12 KB |   207 |               34 |  12 KB |
+| GA4 list                |    132 |               18 |  11 KB |   205 |               32 |  11 KB |
+| Users                   |    135 |               21 |   9 KB |   194 |               21 |   9 KB |
+| Audit log               |    140 |               26 |  27 KB |   225 |               52 |  27 KB |
+| GSC property, 28 days   |    238 |              124 |  75 KB |   335 |              162 |  74 KB |
+| GSC property, 12 months |    427 |              313 | 219 KB |   619 |              446 | 202 KB |
+| GA4 property, 28 days   |    188 |               74 |  26 KB |   263 |               90 |  26 KB |
 
-1. One query gives all three lists, sent as one. The property page also asks for its numbers, users and sync runs at the same time.
-2. A link loads its page when the mouse, a finger or the keyboard reaches it. A page loaded ahead is used for 30 seconds at most.
-3. Idle database connections stay open for 10 minutes.
+The first round did not make the Search Console property page faster on the live site.
 
-Measured on a Mac, on a made-up property with 800 days, 1,970 queries and 570 pages:
+## First byte of a Search Console property
 
-|                                 |      Before |        After |
-| ------------------------------- | ----------: | -----------: |
-| 28 days, answer                 |       43 ms |        35 ms |
-| 28 days, gzipped                |       58 KB |        25 KB |
-| 12 months, answer               |      157 ms |        88 ms |
-| 12 months, time in queries      |      556 ms |       144 ms |
-| 12 months, gzipped              |       82 KB |        30 KB |
-| Overview, after 11 idle seconds | 35 to 49 ms | not measured |
+The server sends nothing of a whole page until it has all the numbers, so this shows its own work best. 9 times each, version `61723f1`.
+
+|                 | After | Over the network | Second round | Over the network |
+| --------------- | ----: | ---------------: | -----------: | ---------------: |
+| Static file     |   119 |                0 |              |                  |
+| Sync and access |   158 |               39 |              |                  |
+| 28 days         |   267 |              148 |              |                  |
+| 3 months        |   419 |              300 |              |                  |
+| 12 months       |   486 |              367 |              |                  |
+
+## First round
+
+1. A link loads its page when the mouse, a finger or the keyboard reaches it, and a page loaded ahead is used for 30 seconds at most. Next used to ask the server twice about every link in view. These pages have no static part, so the answers were empty.
+2. The top, rising and falling lists of a property come from one query and are sent as one list. It used to be three queries. This helps where there is a period before to compare with. Over 12 months the live property has none.
+3. Idle database connections stay open for 10 minutes. They closed after 10 seconds, less than it takes to read a page.
+
+## Second round
+
+1. A property page first reads which days are saved, and everything else waits for that. It fetched one row per day and dataset, 17,000 for six search types over 16 months. It fetches one row per dataset now.
+2. Without a period before to compare with, the lists no longer read that period anyway.
+3. The number of saved rows is only counted on the sync tab, which shows it.
+
+On a Mac, with a made-up property of 486 days and all six search types:
+
+|           | First round | Second round |
+| --------- | ----------: | -----------: |
+| 28 days   |       51 ms |        33 ms |
+| 3 months  |       67 ms |        50 ms |
+| 12 months |       87 ms |        52 ms |
 
 ## Not done
 
-Brotli or zstd in place of gzip would make files smaller still. That is a setting of the web server in front of Almanac, and it only helps a first visit much, because the browser keeps the files.
+Brotli or zstd in place of gzip would make files smaller still. That is a setting of the web server in front of Almanac, and it mostly helps a first visit, because the browser keeps the files.
 
 ## Running it again
 
-Open `/admin` on a desktop-wide window, signed in, and wait until it is quiet. Paste this in the console and leave the tab in front for about a minute. It only reads pages.
+Open `/admin` on a desktop-wide window, signed in, and wait until it is quiet. Paste this in the console and leave the tab in front for about two minutes. It only reads pages.
 
 ```js
 window.speed = (async () => {
@@ -132,7 +139,7 @@ window.speed = (async () => {
     }
   }
   for (let round = 0; round < 10; round++) {
-    const point = round % 2; // every other round points at the link first, as a mouse does
+    const point = round > 4; // the last five rounds point at the link first, as a mouse does
     for (const path of [
       "/admin/gsc",
       "/admin/users",
@@ -200,4 +207,28 @@ console.log({
   requests: files.length + 1,
   ahead: files.filter((file) => file.name.includes("_rsc")).length,
 });
+```
+
+For the first byte of a property, open its page and paste this.
+
+```js
+const path = location.pathname;
+const views = [
+  "/icon-192.png",
+  `${path}?view=sync`,
+  path,
+  `${path}?days=91`,
+  `${path}?days=364`,
+];
+const times = {};
+for (let i = 0; i < 9; i++) {
+  for (const view of views) {
+    const from = performance.now();
+    const answer = await fetch(view, { cache: "no-store" });
+    (times[view] ??= []).push(performance.now() - from);
+    await answer.arrayBuffer();
+  }
+}
+for (const view of views)
+  console.log(view, Math.round(times[view].sort((a, b) => a - b)[4]));
 ```

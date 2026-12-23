@@ -89,19 +89,21 @@ export default async function PropertyPage(props: Props) {
   // The sync has nothing to do with the numbers, so each view loads only its own.
   const asked = { days: text(days), type: text(type) }
   const mine = { source: { equals: source }, propertyRef: { equals: property.id } }
-  const [search, analytics, around, { docs: runs }, saved] = await Promise.all([
+  const [search, analytics, around, { docs: runs }] = await Promise.all([
     'siteUrl' in property && view !== 'sync' ? loadSearchData(payload, property, asked) : null,
     'propertyId' in property && view !== 'sync'
       ? loadAnalyticsData(payload, property, asked)
       : null,
     loadAround(payload, source),
     payload.find({ collection: 'sync-runs', where: mine, sort: '-id', pagination: false }),
-    // Coverage knows how many rows each date has, so the big tables stay out of it.
-    payload.db.drizzle.execute(sql`
-      select coalesce(sum(row_count), 0)::int as rows from coverage
-      where source = ${source} and property_ref = ${property.id}`),
   ])
   const showData = Boolean(search ?? analytics) || view === 'data'
+  // Coverage knows how many rows each date has, so the big tables stay out of it.
+  const saved = showData
+    ? null
+    : await payload.db.drizzle.execute(sql`
+        select coalesce(sum(row_count), 0)::int as rows from coverage
+        where source = ${source} and property_ref = ${property.id}`)
   const unfinished = runs.filter((run) => active.includes(run.status))
   const state = stateOf(property, unfinished)
   const backfill = unfinished.find((run) => run.kind === 'backfill')
@@ -175,7 +177,7 @@ export default async function PropertyPage(props: Props) {
             <Runs runs={runs} on={property.enabled} />
           </div>
           <div className="flex w-full shrink-0 md:w-90 flex-col gap-4">
-            <Details property={property} state={state} rows={Number(saved.rows[0].rows)} />
+            <Details property={property} state={state} rows={Number(saved?.rows[0].rows)} />
             <ReadThrough property={property} {...around} />
             {source === 'ga4' && property.enabled && (
               <Tokens used={await tokensUsed(payload, property.id)} paused={Boolean(paused)} />
