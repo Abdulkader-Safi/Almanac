@@ -4,7 +4,14 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { sendNotification } from 'web-push'
 
 import { sendAlerts } from '@/lib/alerts'
-import { addDevice, isMyDevice, pushKey, removeDevices, subscription } from '@/lib/push'
+import {
+  addDevice,
+  isMyDevice,
+  pushKey,
+  pushToAdmins,
+  removeDevices,
+  subscription,
+} from '@/lib/push'
 import type { User } from '@/payload-types'
 
 vi.mock('web-push', async (original) => ({
@@ -137,6 +144,13 @@ it('tries again when no device answers, and drops one that is gone', async () =>
   send.mockRejectedValueOnce({ statusCode: 410 })
   await sendAlerts(payload)
   expect(await devices()).toBe(0)
+})
+
+it('cuts a long message, so the push service takes it', async () => {
+  await addDevice(payload, admin.id, device('phone'))
+  sent()
+  await pushToAdmins(payload, { title: '界'.repeat(5000), body: '界'.repeat(5000), url: '/admin' })
+  expect(Buffer.byteLength(String(send.mock.calls[0][1]))).toBeLessThan(3000)
 })
 
 it('stops for a new password, a disabled account and a lost admin role', async () => {

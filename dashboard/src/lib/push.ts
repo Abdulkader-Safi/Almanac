@@ -51,9 +51,15 @@ async function sendTo(
   push: Push,
 ) {
   const { endpoint, p256dh, auth } = device
+  // Push services refuse more than 4 KB, and an app's name or an error can be any length.
+  const text = JSON.stringify({
+    ...push,
+    title: push.title.slice(0, 100),
+    body: push.body.slice(0, 300),
+  })
   try {
     const { publicKey, privateKey } = await keys(payload)
-    await sendNotification({ endpoint, keys: { p256dh, auth } }, JSON.stringify(push), {
+    await sendNotification({ endpoint, keys: { p256dh, auth } }, text, {
       vapidDetails: {
         subject: `https://${new URL(publicUrl('/')).host}`,
         publicKey,

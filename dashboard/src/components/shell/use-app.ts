@@ -20,12 +20,19 @@ const mySubscription = async () => {
   const worker = await navigator.serviceWorker?.getRegistration('/')
   return worker?.pushManager?.getSubscription()
 }
-/** The address of this device at its push service, for signing out. */
-export const myEndpoint = () =>
-  mySubscription().then(
-    (sub) => sub?.endpoint,
-    () => undefined,
-  )
+/**
+ * For signing out. Ends the subscription in the browser itself, so it also works when the session is
+ * already over. Answers with its address, for the server to forget.
+ */
+export async function leaveDevice() {
+  try {
+    const sub = await mySubscription()
+    await sub?.unsubscribe()
+    return sub?.endpoint
+  } catch {
+    return undefined
+  }
+}
 
 async function look(): Promise<State> {
   if (!('serviceWorker' in navigator)) return 'unsupported'
