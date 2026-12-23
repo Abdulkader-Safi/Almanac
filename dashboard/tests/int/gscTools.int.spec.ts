@@ -5,11 +5,16 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { datesFrom } from '@/lib/dates'
 import { disconnect } from '@/lib/google/connections'
+import { fetchPublic } from '@/lib/oauth/fetchPublic'
 
 import { googleSays, gscProperty, stubGoogle, wipeGoogle, type Ask } from '../googleStub'
 import { ask, closeAll, connect, signIn } from '../mcpClient'
 
 vi.mock('node:timers/promises', () => ({ setTimeout: async () => {} }))
+vi.mock('@/lib/oauth/fetchPublic', async (original) => ({
+  ...(await original<object>()),
+  fetchPublic: vi.fn(),
+}))
 
 type Hit = { query: string; page: string; country: string; clicks: number; impressions: number; position: number } // prettier-ignore
 const site_url = 'sc-domain:cedar.example'
@@ -586,6 +591,89 @@ describe('URL inspection', () => {
     expect(steps).toHaveLength(6)
     expect(steps.at(-1)).toBe(1)
     expect(asked).toHaveLength(1 + 3 + 3) // the one that is down is tried three times
+  })
+
+  describe('of a whole sitemap', () => {
+    const sitemap_url = url('sitemap.xml')
+    const status = (args = {}) => answer('gsc_index_status', { sitemap_url, ...args })
+    const lists = (...names: string[]) =>
+      vi
+        .mocked(fetchPublic)
+        .mockResolvedValue(
+          Buffer.from(names.map((name) => `<url><loc>${url(name)}</loc></url>`).join('')),
+        )
+
+    it('gives totals for each reason and the pages with problems first', async () => {
+      lists('good', 'hidden', 'copy', 'rich')
+      const first = await status()
+      expect(first).toMatchObject({
+        meta: { source: 'google', nextCursor: null },
+        summary: {
+          listed: 4,
+          inspected: 4,
+          indexed: 3,
+          not_indexed: 1,
+          remaining: 0,
+          reasons: [{ pages: 3 }, { reason: 'Excluded by noindex', pages: 1 }],
+        },
+      })
+      expect(first.rows[0]).toMatchObject({
+        url: url('hidden'),
+        problems: ['Excluded by noindex', 'Blocked by noindex'],
+      })
+      expect(first.rows.at(-1).url).toBe(url('good'))
+      expect(asked).toHaveLength(4)
+
+      vi.setSystemTime(new Date('2026-12-26T20:00:00Z'))
+      const again = await status()
+      expect(again).toEqual({ ...first, meta: { ...first.meta, source: 'history' } })
+      expect(asked).toHaveLength(4)
+      vi.setSystemTime(new Date('2026-12-30T20:00:00Z'))
+      await status()
+      expect(asked).toHaveLength(8)
+    })
+
+    it('goes on where the last call stopped, and pages without new inspections', async () => {
+      lists('good', 'hidden', 'down')
+      const first = await status({ row_limit: 1 })
+      expect(first.summary).toMatchObject({ inspected: 2, remaining: 1 })
+      expect(first.summary.failed).toMatchObject([{ url: url('down') }])
+      const before = asked.length
+      const second = await status({ row_limit: 1, cursor: first.meta.nextCursor })
+      expect(second.rows).toMatchObject([{ url: url('good') }])
+      expect(asked).toHaveLength(before)
+      pages.down = pages.good
+      expect((await status()).summary).toMatchObject({ inspected: 3, remaining: 0, failed: [] })
+      expect(asked).toHaveLength(before + 1)
+      delete pages.down
+    })
+
+    it('gives what it has when the inspections of the day are used up', async () => {
+      lists('good', 'hidden')
+      await answer('gsc_inspect_url', { url: url('good') })
+      await payload.db.drizzle.execute('update quota_usage set units = 2000')
+      const { meta, summary } = await status()
+      expect(summary).toMatchObject({ inspected: 1, remaining: 1 })
+      expect(meta.notes[0]).toContain('used up')
+    })
+
+    it('stops when nothing works', async () => {
+      lists(...Array.from({ length: 60 }, (_, i) => `down${i}`))
+      down = googleSays(403)
+      await expect(status()).rejects.toThrow()
+      expect(asked.length).toBeLessThan(35)
+    })
+
+    it('finds the sitemaps itself, and says when there is none to read', async () => {
+      asked = stubGoogle(({ url }) => (url.endsWith('/sitemaps') ? { sitemap: [{ path: sitemap_url }] } : { inspectionResult: pages.good })) // prettier-ignore
+      lists('good')
+      expect((await answer('gsc_index_status')).summary.listed).toBe(1)
+      expect(vi.mocked(fetchPublic).mock.lastCall![0]).toBe(sitemap_url)
+      vi.mocked(fetchPublic).mockRejectedValue(new Error('Status 403'))
+      await expect(answer('gsc_index_status')).rejects.toThrow("couldn't read the sitemap")
+      const other = answer('gsc_index_status', { sitemap_url: 'https://other.example/sitemap.xml' })
+      await expect(other).rejects.toThrow("isn't part of the property")
+    })
   })
 
   it("doesn't spend an inspection on a URL of another site", async () => {

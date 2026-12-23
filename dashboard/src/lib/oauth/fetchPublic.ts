@@ -46,13 +46,24 @@ const publicOnly: LookupFunction = (hostname, options, done) =>
     else done(null, found[0].address, found[0].family)
   })
 
-const MAX_BYTES = 64 * 1024
+/** An answer with another status than 200. `location` is where a redirect points. */
+export class StatusError extends Error {
+  constructor(
+    readonly status: number,
+    readonly location?: string,
+  ) {
+    super(`Status ${status}`)
+  }
+}
 
 /**
- * GETs a JSON document whose address a stranger gave us. HTTPS on port 443, a public host by name,
- * no redirects, 5 seconds, 64 KB. Throws on anything else.
+ * GETs a document whose address a stranger gave us. HTTPS on port 443, a public host by name, no
+ * redirects, and nothing over `maxBytes`. Throws on anything else.
  */
-export function fetchPublicJson(address: string): Promise<unknown> {
+export function fetchPublic(
+  address: string,
+  { accept, maxBytes, signal }: { accept: string; maxBytes: number; signal: AbortSignal },
+): Promise<Buffer> {
   const url = new URL(address)
   if (url.protocol !== 'https:' || url.port || isIP(url.hostname.replace(/[[\]]/g, ''))) {
     return Promise.reject(new Error('Not a public HTTPS address'))
@@ -63,29 +74,36 @@ export function fetchPublicJson(address: string): Promise<unknown> {
       {
         agent: false,
         lookup: publicOnly,
-        headers: { accept: 'application/json', 'user-agent': 'Almanac' },
-        signal: AbortSignal.timeout(5000),
+        headers: { accept, 'user-agent': 'Almanac' },
+        signal,
       },
       (res) => {
-        if (res.statusCode !== 200) return req.destroy(new Error(`Status ${res.statusCode}`))
+        if (res.statusCode !== 200) {
+          return req.destroy(new StatusError(res.statusCode ?? 0, res.headers.location))
+        }
         const chunks: Buffer[] = []
         let size = 0
         res.on('data', (chunk: Buffer) => {
           size += chunk.length
-          if (size > MAX_BYTES) req.destroy(new Error('Too large'))
+          if (size > maxBytes) req.destroy(new Error('Too large'))
           else chunks.push(chunk)
         })
         res.on('error', reject)
-        res.on('end', () => {
-          try {
-            resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
-          } catch (error) {
-            reject(error)
-          }
-        })
+        res.on('end', () => resolve(Buffer.concat(chunks)))
       },
     )
     req.on('error', reject)
     req.end()
   })
+}
+
+/** The same for a JSON document, in 5 seconds and 64 KB. */
+export async function fetchPublicJson(address: string): Promise<unknown> {
+  const signal = AbortSignal.timeout(5_000)
+  const text = await fetchPublic(address, {
+    accept: 'application/json',
+    maxBytes: 64 * 1024,
+    signal,
+  })
+  return JSON.parse(text.toString('utf8'))
 }

@@ -19,7 +19,7 @@ Everything in the first version is built and tested on real Google accounts. It 
 - "Is this URL indexed, and when did Google last crawl it?"
 - "Show me sessions by channel for the last 28 days."
 
-Behind those are 16 tools: ten for Search Console, five for Analytics, and `list_my_properties`, which tells the assistant what the signed-in person can reach.
+Behind those are 17 tools: eleven for Search Console, five for Analytics, and `list_my_properties`, which tells the assistant what the signed-in person can reach.
 
 ## How it runs
 

@@ -13,16 +13,16 @@ const AT_ONCE = 5
 const BATCH_TIME_LIMIT = 45_000
 
 /** Google counts a refused URL against the 2,000 a day too, so catch the obvious ones here. */
-function belongs({ siteUrl, propertyType }: GscProperty, url: string) {
+export function belongs({ siteUrl, propertyType }: GscProperty, url: string) {
   if (propertyType === 'url_prefix') return url.startsWith(siteUrl)
   if (propertyType !== 'domain') return true
   const domain = siteUrl.replace('sc-domain:', '')
   const { hostname } = new URL(url)
   return hostname === domain || hostname.endsWith(`.${domain}`)
 }
-const outside = "This URL isn't part of the property."
+export const outside = "This URL isn't part of the property."
 
-function plain(url: string, { result: found, fetchedAt }: Inspection) {
+export function plain(url: string, { result: found, fetchedAt }: Inspection) {
   const index = found.indexStatusResult ?? {}
   const rich = found.richResultsResult
   const mobile = found.mobileUsabilityResult?.verdict
@@ -62,7 +62,7 @@ function plain(url: string, { result: found, fetchedAt }: Inspection) {
 type Page = ReturnType<typeof plain>
 
 /** What is wrong with a page, in words. Empty when Google has it as it should. */
-function problemsOf(page: Page) {
+export function problemsOf(page: Page) {
   const found: string[] = []
   if (page.verdict !== 'PASS') found.push(page.coverage ?? 'Google has no verdict')
   if (page.robots_txt === 'DISALLOWED') found.push('Blocked by robots.txt')

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { askGsc } from '@/lib/planner/askGsc'
 import { reasonOf } from '@/lib/planner/ensure'
 import { report } from '@/lib/planner/reportCache'
+import type { GscProperty } from '@/payload-types'
 
 import { result } from '../result'
 import { defineTool, ToolError } from '../tool'
@@ -25,6 +26,20 @@ const plain = (sitemap: searchconsole_v1.Schema$WmxSitemap) => ({
   })),
 })
 
+/** The sitemaps Search Console knows for a property, asked once a day. */
+export const knownSitemaps = (
+  { payload }: gsc.Context,
+  property: GscProperty,
+  need: ReturnType<typeof gsc.needFor>,
+) =>
+  report(payload, { source: 'gsc', propertyRef: property.id, kind: 'sitemaps', request: {} }, () =>
+    askGsc(payload, need, 'gsc', (api, options) =>
+      api.sitemaps.list({ siteUrl: property.siteUrl }, options),
+    ),
+  ).catch((error) => {
+    throw new ToolError(reasonOf(error, need.signal))
+  })
+
 export const listSitemaps = defineTool({
   name: 'gsc_list_sitemaps',
   title: 'List sitemaps',
@@ -34,14 +49,7 @@ export const listSitemaps = defineTool({
   run: async (args, context) => {
     const property = await gsc.gscProperty(context, args.site_url)
     const need = gsc.needFor(context, property)
-    const what = { source: 'gsc', propertyRef: property.id, kind: 'sitemaps', request: {} } as const
-    const found = await report(context.payload, what, () =>
-      askGsc(context.payload, need, 'gsc', (api, options) =>
-        api.sitemaps.list({ siteUrl: property.siteUrl }, options),
-      ),
-    ).catch((error) => {
-      throw new ToolError(reasonOf(error, need.signal))
-    })
+    const found = await knownSitemaps(context, property, need)
     const origin = gsc.saved(found, need.signal)
     context.log.source = origin.source
     return result({ sitemaps: (found.result.sitemap ?? []).map(plain) }, [origin])

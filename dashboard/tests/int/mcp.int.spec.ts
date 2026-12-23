@@ -162,6 +162,7 @@ const about: Record<string, object> = {
   gsc_sitemap_details: { site_url, sitemap_url: 'https://cedar.example/sitemap.xml' },
   gsc_inspect_url: { site_url, url: 'https://cedar.example/' },
   gsc_inspect_urls: { site_url, urls: ['https://cedar.example/'] },
+  gsc_index_status: { site_url },
   ga4_run_report: { property_id, metrics: ['sessions'] },
   ga4_realtime: { property_id },
   ga4_property_details: { property_id },

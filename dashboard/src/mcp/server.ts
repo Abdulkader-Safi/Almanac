@@ -14,6 +14,7 @@ import { ga4PropertyDetails } from './ga4/propertyDetails'
 import { realtime } from './ga4/realtime'
 import { runReport } from './ga4/runReport'
 import { comparePeriods } from './gsc/comparePeriods'
+import { indexStatus } from './gsc/indexStatus'
 import { inspectUrl, inspectUrls } from './gsc/inspectUrls'
 import { pageQueries } from './gsc/pageQueries'
 import { performanceOverview } from './gsc/performanceOverview'
@@ -36,6 +37,7 @@ export const tools: Tool[] = [
   sitemapDetails,
   inspectUrl,
   inspectUrls,
+  indexStatus,
   runReport,
   realtime,
   ga4PropertyDetails,

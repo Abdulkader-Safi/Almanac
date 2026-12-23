@@ -166,6 +166,7 @@ All Payload collections on Postgres, integer IDs, timestamps in UTC, data dates 
 - `gsc_property_details(site_url)`
 - `gsc_list_sitemaps(site_url)` and `gsc_sitemap_details(site_url, sitemap_url)`
 - `gsc_inspect_url(site_url, url)` and `gsc_inspect_urls(site_url, urls[])` (max 20)
+- `gsc_index_status(site_url, sitemap_url, max_age_days, row_limit, cursor)` (added 2026-12-23, asked for by Safi)
 - `ga4_property_details(property_id)`
 - `ga4_metadata(property_id)`
 - `ga4_run_report(property_id, dimensions[], metrics[], date_ranges[], dimension_filter, metric_filter, order_bys[], limit, cursor)`

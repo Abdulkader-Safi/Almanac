@@ -315,6 +315,7 @@ Search Console:
 - **`gsc_list_sitemaps(site_url) -> sitemaps[]`** and **`gsc_sitemap_details(site_url, sitemap_url) -> sitemap`** : report-cache, 24 hours (FR-GSC-05).
 - **`gsc_inspect_url(site_url, url) -> inspection`** : url-inspections, 24 hours (FR-GSC-06). Refuses when the property's daily inspection count would pass 2,000.
 - **`gsc_inspect_urls(site_url, urls[]) -> inspections[], summary`** : up to 20 URLs, problems summarised (FR-GSC-07). Long-running: reports progress per URL.
+- **`gsc_index_status(site_url, sitemap_url, max_age_days, row_limit, cursor) -> summary, rows`** : the index status of every page in a sitemap, with totals for each reason (added 2026-12-23). Reads the sitemap from the site itself, public HTTPS addresses only. One call inspects for 35 seconds, 25 pages at once, and the next one goes on from there. Inspections up to 7 days old count.
 
 Google Analytics:
 
