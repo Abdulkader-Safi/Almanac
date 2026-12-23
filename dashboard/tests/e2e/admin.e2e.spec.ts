@@ -711,8 +711,10 @@ test('email: a test, and a forgotten password', async ({ page }) => {
     await sendTest()
     await expect(page.getByText('Test email sent, check your inbox').first()).toBeVisible()
     expect(mailbox.mails[0]).toContain(`To: ${owner.email}`)
-    expect(mailbox.mails[0]).toContain('Subject: Almanac can send email')
-    expect((await page.request.get('/email-logo.png')).status()).toBe(200)
+    expect(mailbox.mails[0]).toContain('Subject: Almanac test email')
+    expect(mailbox.mails[0]).toContain('Server: 127.0.0.1\nFrom: almanac@example.com')
+    expect(mailbox.mails[0]).not.toContain('{{')
+    expect((await page.request.get('/email-logo-reversed.png')).status()).toBe(200)
 
     await page.context().clearCookies()
     await page.goto('/admin/sign-in')

@@ -5,8 +5,9 @@ import type { GoogleConnection } from '@/payload-types'
 
 import { inSyncZone } from '../jobs/nightly'
 import { mailOn, trySend, when, type Email } from './mail'
+import { propertyKey } from './propertyKey'
 import { publicUrl } from './publicUrl'
-import { nameOf, type Property } from './sync/runs'
+import { nameOf, sourceOf, type Property } from './sync/runs'
 
 const HOUR = 3_600_000
 const MOST_ROWS = 10
@@ -23,6 +24,8 @@ type Told = {
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const label = (property: Property) =>
+  `${nameOf(property)} (${sourceOf(property) === 'gsc' ? 'Search Console' : 'Google Analytics'})`
 const kinds = { backfill: 'First backfill', nightly: 'Nightly sync', resync: 'Re-sync' }
 
 /** Emails every admin what broke since the last time. The worker calls it each minute. */
@@ -85,7 +88,6 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
         data: {
           googleEmail: connection.email,
           reason: connection.lastError ?? 'Google ended this login.',
-          lastWorkedAt: when(connection.lastWorkedAt),
           stoppedCount: String(stoppedBy(connection).length),
           propertyCount: count(stoppedBy(connection).length, 'property', 'properties'),
           connectionUrl: publicUrl(`/admin/connections/${connection.id}`),
@@ -118,7 +120,7 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
       const run = rows.find((r) => r.source === source && Number(r.id) === property.id)
       return run ? [{ property, source, run }] : []
     })
-    const summary = failed.length === 1 ? nameOf(failed[0].property) : `${failed.length} properties`
+    const summary = `${failed.length} of ${count(properties.length, 'property', 'properties')}`
     // The night covers the last 10 days. Older dates wait for the button on the property's page.
     const whatNext = failed.every(({ run }) => run.kind === 'nightly')
       ? 'It will try again at the next nightly sync.'
@@ -129,9 +131,7 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
             name: 'sync-failed',
             data: { summary, whatNext, overviewUrl: publicUrl('/admin') },
             rows: failed.map(({ property, source, run }) => ({
-              property: nameOf(property),
-              source: source === 'gsc' ? 'Search Console' : 'Analytics',
-              kind: kinds[run.kind as keyof typeof kinds],
+              property: label(property),
               kindNote: run.kind === 'nightly' ? '' : `${kinds[run.kind as keyof typeof kinds]}. `,
               reason: String(run.error ?? 'Unknown error'),
               lastSyncAt: when(property.lastSyncAt),
@@ -159,9 +159,7 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
       inSyncZone(new Date(Math.max(...dates('last')))).time,
     ]
     const total = rows.reduce((sum, row) => sum + Number(row.times), 0)
-    const names = new Map(
-      properties.map((p) => ['siteUrl' in p ? p.siteUrl : p.propertyId, nameOf(p)]),
-    )
+    const names = new Map(properties.map((p) => [propertyKey(p), label(p)]))
     await tell(
       {
         name: 'requests-failed',
@@ -169,7 +167,7 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
           count: count(total, 'request', 'requests'),
           period: from === until ? `at ${from}` : `between ${from} and ${until}`,
           moreCount: rows.length > MOST_ROWS ? String(rows.length - MOST_ROWS) : '',
-          auditLogUrl: publicUrl('/admin/audit-log'),
+          auditLogUrl: publicUrl('/admin/audit-log?errors=1'),
         },
         rows: rows.slice(0, MOST_ROWS).map((row) => ({
           reason: String(row.error ?? 'Unknown error'),

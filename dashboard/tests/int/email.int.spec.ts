@@ -4,7 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { sendAlerts } from '@/lib/alerts'
-import { mailProblem, render } from '@/lib/mail'
+import { mailProblem, render, when } from '@/lib/mail'
 import { emailResetLink, linkWorks, resetPassword } from '@/lib/resetPassword'
 import { claimsOf, renewalDue } from '@/lib/session'
 import type { User } from '@/payload-types'
@@ -180,6 +180,11 @@ describe('the files', () => {
     expect(html).not.toContain('more in the request log')
     expect(html + text).not.toMatch(/row:|more:start/)
   })
+  it('write a date in full, with its time zone', () => {
+    vi.stubEnv('ALMANAC_SYNC_TZ', 'Asia/Kuwait')
+    expect(when('2026-12-23T07:06:00Z')).toBe('December 23, 2026 at 10:06 AM (Kuwait time)')
+    vi.unstubAllEnvs()
+  })
   it('explain a refused login without the password', () => {
     expect(mailProblem({ code: 'EAUTH', response: '535 no' })).toContain('SMTP_PASSWORD')
   })
@@ -252,7 +257,7 @@ describe('alerts', () => {
     expect(mails).toHaveLength(1)
     expect(mails[0]).toMatchObject({
       to: [admin.email],
-      subject: 'Reconnect g@example.com to Almanac',
+      subject: 'Google connection lost: g@example.com',
     })
     expect(mails[0].text).toContain('Properties: 1 stopped')
     expect(mails[0].html).toContain('1 property stopped updating')
@@ -289,16 +294,17 @@ describe('alerts', () => {
     await sendAlerts(payload)
     await sendAlerts(payload)
     expect(mails).toHaveLength(1)
-    expect(mails[0].subject).toBe('Sync failed for 2 properties')
+    expect(mails[0].subject).toBe('Sync failed for 2 of 3 properties')
     expect(mails[0].text).toContain('Refused')
+    expect(mails[0].text).toContain('https://a.example/ (Search Console)')
     expect(mails[0].text).not.toContain('fine.example')
     expect(mails[0].text).toContain('It will try again at the next nightly sync.')
-    expect(mails[0].html.match(/Last good sync: Never/g)).toHaveLength(2)
+    expect(mails[0].html.match(/Last good sync: never/g)).toHaveLength(2)
     expect(mails[0].html + mails[0].text).not.toMatch(/\{\{|row:/)
 
     await run(a.id, { kind: 'backfill' })
     await sendAlerts(payload)
-    expect(mails[1].subject).toBe('Sync failed for https://a.example/')
+    expect(mails[1].subject).toBe('Sync failed for 1 of 3 properties')
     expect(mails[1].text).toContain('press "Try again"')
     expect(mails[1].text).toContain('First backfill. Last good sync')
   })

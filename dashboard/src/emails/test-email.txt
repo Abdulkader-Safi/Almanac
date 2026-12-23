@@ -1,5 +1,9 @@
-Your mail settings work. This was sent on {{sentAt}}.
+Your email setup works
 
-{{email}} will get an email when a Google connection is lost, a sync fails or a request fails.
+This is a test from Almanac. It reached you, so SMTP is set up correctly and Almanac can send its emails.
 
-Sent by Almanac at {{host}}.
+Server: {{smtpHost}}
+From: {{fromAddress}}
+Sent: {{sentAt}}
+
+You got this because you sent a test email from Almanac.

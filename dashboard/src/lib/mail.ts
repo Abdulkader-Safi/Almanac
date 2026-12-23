@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { Payload } from 'payload'
 
-import { zone } from '../jobs/nightly'
+import { inSyncZone, zone } from '../jobs/nightly'
 import { publicUrl } from './publicUrl'
 
 const env = process.env
@@ -60,9 +60,7 @@ export async function render({ name, data, rows = [] }: Email) {
   const all = {
     ...data,
     homeUrl: publicUrl('/'),
-    logoUrl: publicUrl('/email-logo.png'),
     logoReversedUrl: publicUrl('/email-logo-reversed.png'), // for a dark background, 35 x 32
-    host: new URL(publicUrl('/')).host,
   }
   const read = (type: string) =>
     readFile(path.join(process.cwd(), 'src/emails', `${name}.${type}`), 'utf8')
@@ -111,15 +109,23 @@ export async function trySend(payload: Payload, to: string | string[], email: Em
   }
 }
 
-/** "23 Dec 2026, 10:42" on the clock of the sync's time zone. */
-export const when = (at: string | Date | null | undefined) =>
-  at
-    ? new Date(at).toLocaleString('en-GB', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: zone(),
-      })
-    : 'Never'
+/** "December 23, 2026 at 10:42 AM (Kuwait time)", on the clock of the nightly sync. */
+export function when(at: string | Date | null | undefined) {
+  if (!at) return 'never'
+  const date = new Date(at)
+  const text = date.toLocaleString('en-US', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: zone(),
+  })
+  return `${text.replace(/\s/g, ' ')} (${inSyncZone(date).place} time)` // Node puts a rare space before AM
+}
+
+export const sendTest = (payload: Payload, to: string) =>
+  send(payload, to, {
+    name: 'test-email',
+    data: { smtpHost: env.SMTP_HOST!, fromAddress: sender()!, sentAt: when(new Date()) },
+  })
 
 export async function tellPasswordChanged(
   payload: Payload,

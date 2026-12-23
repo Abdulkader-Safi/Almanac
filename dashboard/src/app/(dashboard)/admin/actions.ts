@@ -12,7 +12,7 @@ import {
 } from 'payload'
 
 import { getAdmin, requireAdmin } from '@/lib/admin'
-import { mailOn, mailProblem, send, when } from '@/lib/mail'
+import { mailOn, mailProblem, sendTest } from '@/lib/mail'
 import { passwordLogin, type Problem } from '@/lib/passwordLogin'
 import { startSession } from '@/lib/session'
 
@@ -94,8 +94,7 @@ export async function sendTestEmail() {
   const { email } = await requireAdmin()
   if (!mailOn()) return "Email isn't set up. Add the SMTP settings to .env and start Almanac again."
   try {
-    const data = { email, sentAt: when(new Date()) }
-    await send(await getPayload({ config }), email, { name: 'test-email', data })
+    await sendTest(await getPayload({ config }), email)
     return null
   } catch (error) {
     return mailProblem(error)

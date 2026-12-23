@@ -11,8 +11,8 @@ if (!to || !mailOn()) {
   process.exit(1)
 }
 const url = 'https://almanac.example.com/admin'
-const at = '23 Dec 2026, 10:42'
-const sync = { source: 'Search Console', lastSyncAt: at, propertyUrl: url }
+const at = 'December 23, 2026 at 10:42 AM (Kuwait time)'
+const sync = { lastSyncAt: at, propertyUrl: url }
 const request = { appName: 'Claude', userEmail: 'noor@shop.example' }
 const emails: Email[] = [
   {
@@ -33,7 +33,6 @@ const emails: Email[] = [
     data: {
       googleEmail: 'marketing@shop.example',
       reason: 'Google ended this login.',
-      lastWorkedAt: at,
       stoppedCount: '12',
       propertyCount: '12 properties',
       connectionUrl: url,
@@ -42,7 +41,7 @@ const emails: Email[] = [
   {
     name: 'sync-failed',
     data: {
-      summary: '3 properties',
+      summary: '3 of 20 properties',
       whatNext:
         'The nightly sync tries only the last 10 days again. For a first backfill or a re-sync, open the property and press "Try again".',
       overviewUrl: url,
@@ -50,24 +49,20 @@ const emails: Email[] = [
     rows: [
       {
         ...sync,
-        property: 'sc-domain:shop.example',
-        kind: 'Nightly sync',
+        property: 'sc-domain:shop.example (Search Console)',
         reason: "The Search Console API didn't answer. Try again in a few minutes.",
       },
       {
         ...sync,
-        property: 'Shop',
-        source: 'Analytics',
-        kind: 'First backfill',
+        property: 'Shop (Google Analytics)',
         kindNote: 'First backfill. ',
-        lastSyncAt: 'Never',
+        lastSyncAt: 'never',
         reason:
           "Google doesn't allow reports about this property through its API. That is how it treats its demo properties.",
       },
       {
         ...sync,
-        property: 'https://a-rather-long-address.shop.example/products/',
-        kind: 'Re-sync',
+        property: 'https://a-rather-long-address.shop.example/products/ (Search Console)',
         kindNote: 'Re-sync. ',
         reason: 'Google refused access to the Search Console API.',
       },
@@ -85,18 +80,21 @@ const emails: Email[] = [
       {
         ...request,
         reason: 'Google took too long to answer.',
-        property: 'sc-domain:shop.example',
+        property: 'sc-domain:shop.example (Search Console)',
         timesNote: ', 6 times',
       },
       {
         ...request,
         appName: 'ChatGPT',
         reason: "The Google Analytics API didn't answer. Try again in a few minutes.",
-        property: 'Shop',
+        property: 'Shop (Google Analytics)',
       },
     ],
   },
-  { name: 'test-email', data: { email: to, sentAt: at } },
+  {
+    name: 'test-email',
+    data: { smtpHost: 'smtp.example.com', fromAddress: 'almanac@example.com', sentAt: at },
+  },
 ]
 const payload = await getPayload({ config })
 try {
