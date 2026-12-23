@@ -58,3 +58,19 @@ it('stops following a redirect that goes round in circles', async () => {
   expect((await read(`${site}/x.xml`)).failed).toHaveLength(1)
   expect(vi.mocked(fetchPublic).mock.calls.length).toBeLessThan(20)
 })
+
+it('reads 50 files of a huge index, quickly, and says that there is more', async () => {
+  const many = Array.from({ length: 200_000 }, (_, i) => `<loc>${site}/${i}.xml</loc>`)
+  files = { [`${site}/index.xml`]: `<sitemapindex>${many.join('')}</sitemapindex>` }
+  vi.mocked(fetchPublic).mockClear()
+  const started = performance.now()
+  expect((await read(`${site}/index.xml`)).cut).toBe(true)
+  expect(performance.now() - started).toBeLessThan(2_000)
+  expect(fetchPublic).toHaveBeenCalledTimes(50)
+})
+
+it('stops at 50,000 pages, and says that there are more', async () => {
+  files = { [`${site}/big.xml`]: list(...Array.from({ length: 60_000 }, (_, i) => `${site}/${i}`)) }
+  const { pages, cut } = await read(`${site}/big.xml`)
+  expect([pages.length, cut]).toEqual([50_000, true])
+})

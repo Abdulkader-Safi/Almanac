@@ -15,9 +15,11 @@ const decode = (text: string) =>
 /** The addresses in a sitemap, or in an index of sitemaps. */
 export function readSitemap(xml: string) {
   // Up to the next "<" and no further, so a broken file can't make this slow.
-  const urls = [...xml.matchAll(/<loc>(?:\s*<!\[CDATA\[)?([^<]*)/g)].map(([, text]) =>
-    decode(text.replace(/\]\]>\s*$/, '').trim()),
-  )
+  const urls: string[] = []
+  for (const [, text] of xml.matchAll(/<loc>(?:\s*<!\[CDATA\[)?([^<]*)/g)) {
+    urls.push(decode(text.replace(/\]\]>\s*$/, '').trim()))
+    if (urls.length > MAX_URLS) break // one over, so that the caller can tell
+  }
   return { isIndex: /<sitemapindex[\s>]/.test(xml), urls }
 }
 
@@ -37,11 +39,11 @@ async function download(address: string, signal: AbortSignal, hops = 3): Promise
 
 /** Every page in these sitemaps, each once, also through an index. `failed` are files that didn't open. */
 export async function pagesOf(sitemaps: string[], signal: AbortSignal) {
-  const files = [...new Set(sitemaps)]
+  const files = new Set(sitemaps)
   const pages = new Set<string>()
   const failed: { sitemap: string; error: string }[] = []
   let read = 0
-  // The list grows while it is read: an index adds its sitemaps at the end.
+  // The set grows while it is read: an index adds its sitemaps at the end, to one over the limit.
   for (const file of files) {
     if (read === MAX_FILES || pages.size >= MAX_URLS) break
     read++
@@ -50,7 +52,7 @@ export async function pagesOf(sitemaps: string[], signal: AbortSignal) {
       for (const url of urls) {
         if (!URL.canParse(url)) continue
         if (!isIndex) pages.add(url)
-        else if (!files.includes(url)) files.push(url)
+        else if (files.size <= MAX_FILES) files.add(url)
       }
     } catch (error) {
       failed.push({ sitemap: file, error: error instanceof Error ? error.message : 'unknown' })
@@ -59,6 +61,6 @@ export async function pagesOf(sitemaps: string[], signal: AbortSignal) {
   return {
     pages: [...pages].slice(0, MAX_URLS),
     failed,
-    cut: read < files.length || pages.size > MAX_URLS,
+    cut: read < files.size || pages.size > MAX_URLS,
   }
 }
