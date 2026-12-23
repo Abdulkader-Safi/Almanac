@@ -391,7 +391,7 @@ Don't build these even if they look easy:
 - Microsoft Clarity (v2).
 - A client-facing dashboard or charts.
 - Any write to Google: sitemap submit or delete, adding or removing sites.
-- Email of any kind: invites, password reset, alerts.
+- Email invites. (Password reset and failure alerts by email were on this list too. Safi asked for them on 2026-12-23, see `docs/email-brief.md`.)
 - History export as CSV or JSON.
 - Other sources: Google Ads, Bing Webmaster Tools, Umami.
 - Several agencies on one install.
