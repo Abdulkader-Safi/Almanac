@@ -105,11 +105,36 @@ describe('forgotten password', () => {
     expect(mails).toHaveLength(1)
     await payload.update({ collection: 'users', id: member.id, data: { disabled: false } })
     await signIn(member.email, password) // unchanged
+    expect(await linkWorks(payload, token)).toBe(false) // not even when enabled again
 
+    await emailResetLink(payload, member.email)
+    const late = tokenIn(mails[1])
+    expect(await linkWorks(payload, late)).toBe(true)
     await payload.db.drizzle.execute(
       `update users set reset_password_expiration = now() - interval '1 minute'`,
     )
-    expect(await linkWorks(payload, token)).toBe(false)
+    expect(await linkWorks(payload, late)).toBe(false)
+  })
+
+  it('ends an open link when the password or the email changes, and only then', async () => {
+    const link = async (email: string) => {
+      mails.length = 0
+      await emailResetLink(payload, email)
+      return tokenIn(mails[0])
+    }
+    const change = (data: Partial<User>) =>
+      payload.update({ collection: 'users', id: member.id, data, user: admin })
+    const first = await link(member.email)
+    await change({ name: 'Renamed' })
+    expect(await linkWorks(payload, first)).toBe(true)
+    await change({ password: 'set by an admin' })
+    expect(await linkWorks(payload, first)).toBe(false)
+    const second = await link(member.email)
+    await change({ email: 'moved@example.com' })
+    expect(await linkWorks(payload, second)).toBe(false)
+    await expect(
+      resetPassword(payload, { token: second, password: 'other', apps: false }),
+    ).rejects.toMatchObject({ name: 'APIError' })
   })
 
   it('is closed on the API', async () => {

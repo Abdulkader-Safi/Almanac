@@ -205,8 +205,16 @@ export const Users: CollectionConfig = {
               throw new ValidationError({ errors: [{ message: onlyAdmin, path }] })
             }
           }
-          if (Boolean(after.disabled) === Boolean(originalDoc.disabled)) return data
-          return { ...data, disabledAt: after.disabled ? new Date().toISOString() : null }
+          const switched = Boolean(after.disabled) !== Boolean(originalDoc.disabled)
+          return {
+            ...data,
+            ...(switched && { disabledAt: after.disabled ? new Date().toISOString() : null }),
+            // A password link sent before any of these must not open the account afterwards.
+            ...((data.password || switched || after.email !== originalDoc.email) && {
+              resetPasswordToken: null,
+              resetPasswordExpiration: null,
+            }),
+          }
         }
         // Payload checks for an empty table before it writes, so two first-admin forms sent at the
         // same moment would both pass. The lock makes the second wait and then see the first.
