@@ -11,57 +11,68 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart'
 
-import { count } from './search-words'
-
-const Solid = () => <span aria-hidden className="w-4 shrink-0 border-t-2 border-chart-1" />
-const Dashed = () => (
-  <span aria-hidden className="w-4 shrink-0 border-t-2 border-dashed border-muted-foreground" />
-)
-const lines = {
-  value: { label: 'This period', color: 'var(--chart-1)', icon: Solid },
-  before: { label: 'Period before', color: 'var(--muted-foreground)', icon: Dashed },
-} satisfies ChartConfig
+import { formats, type Format, type Spot } from './words'
 
 // Recharts writes its own grey on the labels, too dim on a dark card.
 const tick = { fill: 'var(--muted-foreground)' }
-/** This period first in the legend. The hover box follows the order of the lines. */
-const thisFirst = ({ dataKey }: { dataKey?: unknown }) => (dataKey === 'value' ? 0 : 1)
 
-export type ChartPoint = {
-  label: string
-  /** Shorter, for under the chart. */
-  tick: string
-  value: number | null
-  beforeLabel?: string
-  before: number | null
-}
+const Key = ({ color, dashed }: { color: string; dashed?: boolean }) => (
+  <span
+    aria-hidden
+    className="w-4 shrink-0 border-t-2"
+    style={{ borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }}
+  />
+)
+const beforeColor = 'var(--muted-foreground)'
 
-/**
- * One measure over time, with the period before as a dashed line. Missing days are a gap.
- * `best: 'low'` puts 1 at the top, for positions.
- */
-export function TrendChart({
-  name,
-  points,
-  format,
-  whole,
-  best = 'high',
-}: {
+export type Measure = {
   name: string
-  points: ChartPoint[]
-  format: (value: number) => string
+  label: string
+  format: Format
   /** Counts have no halves, so neither has their scale. */
   whole?: boolean
-  best?: 'high' | 'low'
+  /** Puts 1 at the top, for positions. */
+  low?: boolean
+}
+/**
+ * Up to four measures over time, each on its own scale, because clicks and impressions are nowhere
+ * near each other. One alone also gets the period before as a dashed line. Two have their scales at
+ * the sides. With more there is no room for scales, and the hover box has the numbers.
+ */
+export function TrendChart({
+  lines,
+  spots,
+}: {
+  lines: (Measure & { color: string })[]
+  spots: Spot[]
 }) {
-  const compared = points.some(({ before }) => before !== null)
-  const low = best === 'low'
+  const [first] = lines
+  const alone = lines.length === 1
+  const compared = alone && spots.some(({ before }) => before[first.name] != null)
+  const side = (i: number) => (lines.length === 2 ? [' (left)', ' (right)'][i] : '')
+  const config: ChartConfig = Object.fromEntries(
+    lines.map(({ name, label, color }, i) => [
+      name,
+      { label: alone ? 'This period' : label + side(i), color },
+    ]),
+  )
+  config.before = { label: 'Period before', color: beforeColor }
+  const order = [...lines.map(({ name }) => name), 'before']
+  const data = spots.map((spot) => ({
+    ...spot.now,
+    before: spot.before[first.name] ?? null,
+    spot,
+  }))
   return (
-    <ChartContainer config={lines} className="aspect-auto h-65 w-full">
-      <LineChart data={points} aria-label={`${name} over time`} margin={{ top: 8, right: 8 }}>
-        <CartesianGrid vertical={false} />
+    <ChartContainer config={config} className="aspect-auto h-65 w-full">
+      <LineChart
+        data={data}
+        aria-label={`${lines.map(({ label }) => label).join(', ')} over time`}
+        margin={{ top: 8, right: 8, left: lines.length > 2 ? 8 : 0 }}
+      >
+        <CartesianGrid vertical={false} yAxisId={first.name} />
         <XAxis
-          dataKey="tick"
+          dataKey="spot.tick"
           tick={tick}
           tickLine={false}
           axisLine={false}
@@ -69,34 +80,42 @@ export function TrendChart({
           minTickGap={64} // wide enough that a month is not named twice
           interval="preserveStartEnd"
         />
-        <YAxis
-          width="auto"
-          tick={tick}
-          tickLine={false}
-          axisLine={false}
-          domain={[low ? 1 : 0, 'auto']}
-          reversed={low}
-          allowDecimals={!whole}
-          // The scale can round down to 0, and no result has position 0.
-          tickFormatter={(value: number) => (low && value < 1 ? '' : format(value))}
-        />
+        {lines.map(({ name, format, whole, low }, i) => (
+          <YAxis
+            key={name}
+            yAxisId={name}
+            hide={lines.length > 2}
+            orientation={i ? 'right' : 'left'}
+            width="auto"
+            tick={tick}
+            tickLine={false}
+            axisLine={false}
+            domain={[low ? 1 : 0, 'auto']}
+            reversed={low}
+            allowDecimals={!whole}
+            // The scale can round down to 0, and no result has position 0.
+            tickFormatter={(value: number) => (low && value < 1 ? '' : formats[format](value))}
+          />
+        ))}
         <ChartTooltip
           filterNull={false}
           content={
             <ChartTooltipContent
-              hideLabel
-              formatter={(value, line, _item, _index, payload) => {
-                const point = payload as unknown as ChartPoint
-                const before = line === 'before'
-                if (before && !point.beforeLabel) return null
+              hideLabel={alone}
+              labelFormatter={(_, payload) => (payload[0]?.payload as { spot: Spot }).spot.label}
+              formatter={(value, name, _item, _index, payload) => {
+                const { spot } = payload as unknown as { spot: Spot }
+                const before = name === 'before'
+                if (before && !spot.beforeLabel) return null
+                const line = lines.find((one) => one.name === name) ?? first
                 return (
                   <span className="flex items-center gap-2 whitespace-nowrap">
-                    {before ? <Dashed /> : <Solid />}
+                    <Key color={before ? beforeColor : line.color} dashed={before} />
                     <span className="font-semibold tabular-nums">
-                      {typeof value === 'number' ? format(value) : 'None'}
+                      {typeof value === 'number' ? formats[line.format](value) : 'None'}
                     </span>
                     <span className="text-muted-foreground">
-                      {before ? point.beforeLabel : point.label}
+                      {before ? spot.beforeLabel : alone ? spot.label : line.label}
                     </span>
                   </span>
                 )
@@ -104,36 +123,41 @@ export function TrendChart({
             />
           }
         />
-        {compared && (
+        {(compared || !alone) && (
           <ChartLegend
             verticalAlign="top"
             align="left"
-            itemSorter={thisFirst}
-            content={<ChartLegendContent className="justify-start" />}
+            itemSorter={({ dataKey }) => order.indexOf(String(dataKey))}
+            content={<ChartLegendContent className="flex-wrap justify-start gap-y-1" />}
           />
         )}
-        <Line
-          dataKey="value"
-          stroke="var(--color-value)"
-          strokeWidth={2}
-          // A day between two missing ones has no line, so it gets a dot.
-          dot={({ index = 0, cx, cy, value }) =>
-            value != null &&
-            points[index - 1]?.value == null &&
-            points[index + 1]?.value == null ? (
-              <circle key={index} cx={cx} cy={cy} r={3} fill="var(--color-value)" />
-            ) : (
-              <g key={index} />
-            )
-          }
-          activeDot={{ r: 5, stroke: 'var(--card)', strokeWidth: 2 }}
-          isAnimationActive={false}
-        />
+        {lines.map(({ name, color }) => (
+          <Line
+            key={name}
+            yAxisId={name}
+            dataKey={name}
+            stroke={color}
+            strokeWidth={2}
+            // A day between two missing ones has no line, so it gets a dot.
+            dot={({ index = 0, cx, cy, value }) =>
+              value != null &&
+              spots[index - 1]?.now[name] == null &&
+              spots[index + 1]?.now[name] == null ? (
+                <circle key={index} cx={cx} cy={cy} r={3} fill={color} />
+              ) : (
+                <g key={index} />
+              )
+            }
+            activeDot={{ r: 5, stroke: 'var(--card)', strokeWidth: 2 }}
+            isAnimationActive={false}
+          />
+        ))}
         {compared && (
           <Line
+            yAxisId={first.name}
             dataKey="before"
             zIndex={399} // under this period's line, which is at 400
-            stroke="var(--color-before)"
+            stroke={beforeColor}
             strokeWidth={1.5}
             strokeDasharray="4 4"
             dot={false}
@@ -146,21 +170,22 @@ export function TrendChart({
   )
 }
 
-export type Share = { name: string; clicks: number; impressions: number }
+/** `text` is the value as people read it, `detail` a sentence with everything there is to say. */
+export type Share = { name: string; value: number; text: string; detail: string }
 
-/** Clicks by name, the most first. */
+/** One number by name, the most first. */
 export function ShareChart({ title, rows }: { title: string; rows: Share[] }) {
   return (
     <>
       <ChartContainer
-        config={{ clicks: { label: 'Clicks', color: 'var(--chart-1)' } }}
+        config={{ value: { color: 'var(--chart-1)' } }}
         className="aspect-auto w-full"
         style={{ height: rows.length * 36 }}
       >
         <BarChart
           data={rows}
           layout="vertical"
-          aria-label={`Clicks: ${title.toLowerCase()}`}
+          aria-label={title}
           margin={{ top: 0, bottom: 0, left: 0, right: 56 }}
         >
           <XAxis type="number" hide />
@@ -177,11 +202,10 @@ export function ShareChart({ title, rows }: { title: string; rows: Share[] }) {
               <ChartTooltipContent
                 hideLabel
                 formatter={(_value, _name, _item, _index, payload) => {
-                  const { name, clicks, impressions } = payload as unknown as Share
+                  const { name, detail } = payload as unknown as Share
                   return (
                     <span className="whitespace-nowrap">
-                      <span className="font-semibold">{count(clicks)}</span> clicks from{' '}
-                      {count(impressions)} impressions, {name}
+                      <span className="font-semibold">{name}</span>: {detail}
                     </span>
                   )
                 }}
@@ -189,26 +213,25 @@ export function ShareChart({ title, rows }: { title: string; rows: Share[] }) {
             }
           />
           <Bar
-            dataKey="clicks"
-            fill="var(--color-clicks)"
+            dataKey="value"
+            fill="var(--color-value)"
             barSize={16}
             radius={[0, 4, 4, 0]}
             isAnimationActive={false}
           >
             <LabelList
-              dataKey="clicks"
+              dataKey="text"
               position="right"
               offset={8}
               className="fill-foreground font-medium"
-              formatter={(value) => count(Number(value))}
             />
           </Bar>
         </BarChart>
       </ChartContainer>
       <ul className="sr-only">
-        {rows.map(({ name, clicks, impressions }) => (
+        {rows.map(({ name, detail }) => (
           <li key={name}>
-            {name}: {count(clicks)} clicks from {count(impressions)} impressions
+            {name}: {detail}
           </li>
         ))}
       </ul>

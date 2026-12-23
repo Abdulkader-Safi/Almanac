@@ -2,6 +2,9 @@ export const count = (n: number) => n.toLocaleString('en')
 export const percent = (n: number) =>
   `${(n * 100).toLocaleString('en', { maximumFractionDigits: 1 })}%`
 export const place = (n: number) => n.toLocaleString('en', { maximumFractionDigits: 1 })
+/** By name, because the server can't hand a function to a chart. */
+export const formats = { count, percent, place }
+export type Format = keyof typeof formats
 
 const write = (date: string, year?: boolean) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
@@ -21,6 +24,35 @@ export const month = (date: string) =>
 /** "24 Nov to 21 Dec", with the year at the end when asked, and at both when they differ. */
 export const dates = ({ from, to }: { from: string; to: string }, year?: boolean) =>
   `${write(from, year && from.slice(0, 4) !== to.slice(0, 4))} to ${write(to, year)}`
+
+type Range = { from: string; to: string }
+type Numbers = Record<string, number | null>
+/** One day or week on the chart. Null where a number is missing, which leaves a gap. */
+export type Spot = {
+  label: string
+  /** Shorter, for under the chart. */
+  tick: string
+  now: Numbers
+  before: Numbers
+  beforeLabel?: string
+}
+
+/** Names the days or weeks of a chart, and reads their numbers. */
+export function spotsOf<T>(
+  points: (Range & { now: T | null; before: (T & Range) | null })[],
+  read: (numbers: T) => Numbers,
+): Spot[] {
+  const weekly = points[0].from !== points[0].to
+  const long = points.length > 40 && weekly // so the same day and month can come up twice
+  const name = (range: Range) => (weekly ? dates(range, long) : day(range.to))
+  return points.map(({ now, before, ...range }) => ({
+    label: name(range),
+    tick: long ? month(range.from) : day(range.from),
+    now: now ? read(now) : {},
+    before: before ? read(before) : {},
+    beforeLabel: before ? name(before) : undefined,
+  }))
+}
 
 /** An address without the parts that are the same on every row: only the path, on the site's own domain. */
 export function shortUrl(url: string, siteUrl?: string) {

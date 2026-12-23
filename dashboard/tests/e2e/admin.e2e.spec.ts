@@ -650,19 +650,33 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
   await expect(page.getByText(/compared with/)).toBeVisible()
   await accessible(page)
 
-  // Each figure switches the chart, and the arrow keys read it day by day.
+  // Each figure switches its line on or off, the last one stays, and the arrow keys read them all.
   await expect(page.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
-  await page.getByRole('tab', { name: /Average position/ }).click()
-  await expect(page.getByRole('heading', { name: 'Average position per day' })).toBeVisible()
-  const chart = page.getByRole('application', { name: 'Average position over time' })
+  const figure = (name: RegExp) => page.getByRole('button', { name })
+  await figure(/^Clicks/).press('Enter')
+  await expect(figure(/^Clicks/)).toHaveAttribute('aria-pressed', 'true')
+  await figure(/^Average position/).click()
+  await expect(
+    page.getByRole('heading', { name: 'Clicks and average position per day' }),
+  ).toBeVisible()
+  const chart = page.getByRole('application', { name: 'Clicks, Average position over time' })
   const reading = page.locator('.recharts-tooltip-wrapper:visible')
   await chart.focus()
   await page.keyboard.press('ArrowRight')
   const first = await reading.first().innerText()
   await page.keyboard.press('ArrowRight')
   await expect(reading.first()).not.toHaveText(first)
+  await expect(reading.first()).toContainText('Clicks')
+  await expect(reading.first()).toContainText('Average position')
   await page.getByText('Show as a table').click()
-  await expect(page.getByRole('region', { name: 'Average position as a table' })).toBeVisible()
+  const numbers = page.getByRole('region', { name: 'Clicks and average position as a table' })
+  await expect(numbers.getByRole('columnheader')).toHaveText(['Day', 'Clicks', 'Average position'])
+  await figure(/^Clicks/).click()
+  await expect(page.getByRole('heading', { name: 'Average position per day' })).toBeVisible()
+  await expect(page.getByText('Period before').first()).toBeVisible()
+  await figure(/^Clicks/).click()
+  await figure(/^Impressions/).click()
+  await figure(/^Click rate/).click()
 
   const queries = page.getByRole('region', { name: 'Queries: Top' }).getByRole('row')
   await expect(queries).toHaveCount(11)

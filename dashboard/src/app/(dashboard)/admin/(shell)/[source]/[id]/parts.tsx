@@ -1,5 +1,6 @@
 'use client'
 
+import { Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
@@ -9,11 +10,10 @@ import { Filter } from '@/components/ui/menu'
 import { Stat, Trend } from '@/components/ui/stat'
 import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Tab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs'
-import { Tabs as Radix } from 'radix-ui'
 
-import { TrendChart, type ChartPoint } from './charts'
-import type { Point, Ranking } from './search-data'
-import { count, dates, day, month, percent, place, shortUrl } from './search-words'
+import { TrendChart, type Measure } from './charts'
+import type { Ranking } from './search-data'
+import { count, formats, percent, place, shortUrl, type Format, type Spot } from './words'
 
 type Option = { value: string; label: string }
 
@@ -52,103 +52,126 @@ export function SearchFilters({
   )
 }
 
-type Name = 'clicks' | 'impressions' | 'ctr' | 'position'
-export type Figure = { name: Name; value: string; change?: number; unit?: string; note?: string }
-const measures = {
-  clicks: { label: 'Clicks', help: 'Visits that came from Google', format: count },
-  impressions: { label: 'Impressions', help: 'Times Google showed the site', format: count },
-  ctr: { label: 'Click rate', help: 'Clicks for every 100 impressions', format: percent },
-  position: { label: 'Average position', help: '1 is the top of the results', format: place },
+export type Figure = Measure & {
+  help: string
+  value: string
+  change?: number
+  unit?: string
+  note?: string
 }
+const most = 4 // colours, and lines anyone can still tell apart
 
-/** The four figures. Each is also the switch for the chart under them. */
-export function Performance({ figures, points }: { figures: Figure[]; points: Point[] }) {
-  const weekly = points[0].from !== points[0].to
-  const long = points.length > 40 && weekly // so the same day and month can come up twice
+/** The figures. Each is also a switch for its line in the chart under them. */
+export function Performance({
+  figures,
+  spots,
+  weekly,
+}: {
+  figures: Figure[]
+  spots: Spot[]
+  weekly: boolean
+}) {
+  // The place in this list is the colour, so a line keeps its own when another one goes.
+  const [picked, setPicked] = useState<(string | null)[]>([figures[0].name])
+  const on = picked.filter((name) => figures.some((one) => one.name === name))
+  const toggle = (name: string) => {
+    if (on.includes(name)) {
+      if (on.length > 1) setPicked(picked.map((one) => (one === name ? null : one)))
+      return
+    }
+    const free = picked.findIndex((one) => !on.includes(one))
+    if (on.length < most) {
+      setPicked(free < 0 ? [...picked, name] : picked.map((one, i) => (i === free ? name : one)))
+    }
+  }
+  const color = (name: string) => `var(--chart-${picked.indexOf(name) + 1})`
+  const lines = figures
+    .filter(({ name }) => on.includes(name))
+    .map((one) => ({ ...one, color: color(one.name) }))
+  const names = lines.map(({ label }, i) => (i ? label.toLowerCase() : label))
+  const title = [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ')
+  const [first] = lines
+  const compared = lines.length === 1 && spots.some(({ before }) => before[first.name] != null)
+  const write = (value: number | null | undefined, format: Format) =>
+    value == null ? 'None' : formats[format](value)
   return (
     <Card>
-      <Radix.Root defaultValue="clicks">
-        <Radix.List
-          aria-label="What the chart shows"
-          className="-mr-px grid grid-cols-2 xl:grid-cols-4"
-        >
-          {figures.map(({ name, ...figure }) => (
-            <Radix.Trigger
-              key={name}
-              value={name}
-              className="flex cursor-pointer flex-col justify-start border-r border-b border-b-border pb-2 text-left -outline-offset-2 hover:bg-muted data-[state=active]:shadow-[inset_0_3px_var(--primary)]"
-            >
-              <Stat label={measures[name].label} {...figure} />
-              <span className="block px-4 pb-1 text-small text-muted-foreground">
-                {measures[name].help}
-              </span>
-            </Radix.Trigger>
-          ))}
-        </Radix.List>
-        {figures.map(({ name }) => {
-          const { label, format } = measures[name]
-          // Without impressions there is no rate and no position.
-          const read = (numbers: Point['now'] | Point['before']) =>
-            !numbers || ((name === 'ctr' || name === 'position') && !numbers.impressions)
-              ? null
-              : numbers[name]
-          const chart = points.map((point): ChartPoint => ({
-            label: weekly ? dates(point, long) : day(point.to),
-            tick: long ? month(point.from) : day(point.from),
-            value: read(point.now),
-            beforeLabel: point.before
-              ? weekly
-                ? dates(point.before, long)
-                : day(point.before.to)
-              : undefined,
-            before: read(point.before),
-          }))
-          const compared = chart.some(({ before }) => before != null)
+      <div
+        role="group"
+        aria-label="What the chart shows"
+        className="-mr-px grid grid-cols-2 xl:grid-cols-4"
+      >
+        {figures.map(({ name, label, help, value, change, unit, note }) => {
+          const shown = on.includes(name)
           return (
-            <Radix.Content key={name} value={name} tabIndex={-1} className="p-4">
-              <h2 className="mb-3 text-heading">
-                {label} per {weekly ? 'week' : 'day'}
-              </h2>
-              <TrendChart
-                name={label}
-                points={chart}
-                format={format}
-                whole={name === 'clicks' || name === 'impressions'}
-                best={name === 'position' ? 'low' : 'high'}
-              />
-              <details className="mt-4">
-                <summary className="w-fit cursor-pointer text-small text-muted-foreground hover:text-foreground">
-                  Show as a table
-                </summary>
-                <div className="mt-2 max-h-80 overflow-y-auto rounded-md border">
-                  <Table label={`${label} as a table`}>
-                    <TableHead>
-                      <Th>{weekly ? 'Week' : 'Day'}</Th>
-                      <Th className="text-right">{label}</Th>
-                      {compared && <Th className="text-right">Period before</Th>}
-                    </TableHead>
-                    <tbody>
-                      {chart.map((point, i) => (
-                        <Tr key={points[i].to} compact>
-                          <Td>{point.label}</Td>
-                          <Td className="text-right tabular-nums">
-                            {point.value === null ? 'None' : format(point.value)}
-                          </Td>
-                          {compared && (
-                            <Td className="text-right tabular-nums">
-                              {point.before == null ? 'None' : format(point.before)}
-                            </Td>
-                          )}
-                        </Tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              </details>
-            </Radix.Content>
+            <button
+              key={name}
+              type="button"
+              aria-pressed={shown}
+              aria-disabled={shown ? on.length === 1 : on.length === most}
+              onClick={() => toggle(name)}
+              className="relative flex cursor-pointer flex-col justify-start border-r border-b pb-2 text-left -outline-offset-2 hover:bg-muted aria-disabled:cursor-default"
+              style={shown ? { boxShadow: `inset 0 3px ${color(name)}` } : undefined}
+            >
+              <Stat label={label} value={value} change={change} unit={unit} note={note} />
+              <span className="block px-4 pb-1 text-small text-muted-foreground">{help}</span>
+              <span
+                aria-hidden
+                className="absolute top-3.5 right-3.5 grid size-4 place-items-center rounded-sm border border-input text-card"
+                style={shown ? { background: color(name), borderColor: color(name) } : undefined}
+              >
+                {shown && <Check className="size-3" strokeWidth={3} />}
+              </span>
+            </button>
           )
         })}
-      </Radix.Root>
+      </div>
+      <div className="p-4">
+        <h2 className="text-heading">
+          {title} per {weekly ? 'week' : 'day'}
+        </h2>
+        <p className="mt-0.5 mb-3 text-small text-muted-foreground">
+          {lines.length === 1
+            ? 'Pick more figures above to see them together.'
+            : 'Each line has its own scale, so compare their shapes. Point at the chart for the numbers.'}
+        </p>
+        <TrendChart lines={lines} spots={spots} />
+        <details className="mt-4">
+          <summary className="w-fit cursor-pointer text-small text-muted-foreground hover:text-foreground">
+            Show as a table
+          </summary>
+          <div className="mt-2 max-h-80 overflow-y-auto rounded-md border">
+            <Table label={`${title} as a table`}>
+              <TableHead>
+                <Th>{weekly ? 'Week' : 'Day'}</Th>
+                {lines.map(({ name, label }) => (
+                  <Th key={name} className="text-right">
+                    {label}
+                  </Th>
+                ))}
+                {compared && <Th className="text-right">Period before</Th>}
+              </TableHead>
+              <tbody>
+                {spots.map(({ label, now, before }) => (
+                  <Tr key={label} compact>
+                    <Td>{label}</Td>
+                    {lines.map(({ name, format }) => (
+                      <Td key={name} className="text-right tabular-nums">
+                        {write(now[name], format)}
+                      </Td>
+                    ))}
+                    {compared && (
+                      <Td className="text-right tabular-nums">
+                        {write(before[first.name], first.format)}
+                      </Td>
+                    )}
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </details>
+      </div>
     </Card>
   )
 }

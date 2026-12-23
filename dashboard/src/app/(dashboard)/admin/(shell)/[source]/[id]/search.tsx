@@ -9,10 +9,10 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Time } from '@/components/ui/time'
 
 import { plural } from '../../connections/words'
-import { ShareChart, type Share } from './charts'
+import { ShareChart } from './charts'
 import { periods, searchTypes, type SearchData } from './search-data'
-import { PageLink, Performance, RankingCard, SearchFilters, type Figure } from './search-parts'
-import { count, dates, percent, place, reasons, shortUrl } from './search-words'
+import { PageLink, Performance, RankingCard, SearchFilters, type Figure } from './parts'
+import { count, dates, percent, place, reasons, shortUrl, spotsOf } from './words'
 
 /** Everything saved about a Search Console property, the main numbers first. */
 export function SearchView({
@@ -56,7 +56,17 @@ export function SearchView({
           The numbers below leave them out, and the chart has a gap there.
         </Alert>
       )}
-      <Performance figures={figuresOf(totals, Boolean(before))} points={data.points} />
+      <Performance
+        figures={figuresOf(totals, Boolean(before))}
+        spots={spotsOf(data.points, ({ clicks, impressions, ctr, position }) => ({
+          clicks,
+          impressions,
+          // Without impressions there is no rate and no position.
+          ctr: impressions ? ctr : null,
+          position: impressions ? position : null,
+        }))}
+        weekly={data.points[0].from !== data.points[0].to}
+      />
       <div className="grid items-start gap-4 xl:grid-cols-2 *:min-w-0">
         {queries && (
           <Saved title="Queries" missing={queries.missing} days={data.points}>
@@ -114,14 +124,29 @@ function figuresOf(totals: SearchData['totals'], compared: boolean): Figure[] {
   }
   const both = then && now.impressions > 0 && then.impressions > 0
   const figures: Figure[] = [
-    { name: 'clicks', value: count(now.clicks), ...moved(now.clicks, then?.clicks) },
+    {
+      name: 'clicks',
+      label: 'Clicks',
+      help: 'Visits that came from Google',
+      format: 'count',
+      whole: true,
+      value: count(now.clicks),
+      ...moved(now.clicks, then?.clicks),
+    },
     {
       name: 'impressions',
+      label: 'Impressions',
+      help: 'Times Google showed the site',
+      format: 'count',
+      whole: true,
       value: count(now.impressions),
       ...moved(now.impressions, then?.impressions),
     },
     {
       name: 'ctr',
+      label: 'Click rate',
+      help: 'Clicks for every 100 impressions',
+      format: 'percent',
       value: now.impressions ? percent(now.ctr) : 'None',
       ...(both && { change: round((now.ctr - then.ctr) * 100), unit: ' points' }),
     },
@@ -130,6 +155,10 @@ function figuresOf(totals: SearchData['totals'], compared: boolean): Figure[] {
   if (now.position) {
     figures.push({
       name: 'position',
+      label: 'Average position',
+      help: '1 is the top of the results',
+      format: 'place',
+      low: true,
       value: place(now.position),
       ...(both &&
         then.position && { change: round(then.position - now.position), unit: ' places' }),
@@ -170,13 +199,27 @@ function Saved({
   )
 }
 
-function Bars({ title, rows }: { title: string; rows: Share[] }) {
+function Bars({
+  title,
+  rows,
+}: {
+  title: string
+  rows: NonNullable<SearchData['devices']>['rows']
+}) {
   return (
     <Card>
       <CardHeader title={title} detail="By clicks" />
       <div className="px-4 pt-1 pb-4">
         {rows.length ? (
-          <ShareChart title={title} rows={rows} />
+          <ShareChart
+            title={`Clicks: ${title.toLowerCase()}`}
+            rows={rows.map(({ name, clicks, impressions }) => ({
+              name,
+              value: clicks,
+              text: count(clicks),
+              detail: `${count(clicks)} clicks from ${count(impressions)} impressions`,
+            }))}
+          />
         ) : (
           <p className="text-muted-foreground">Nothing in this period.</p>
         )}

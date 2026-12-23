@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { shortUrl } from '@/app/(dashboard)/admin/(shell)/[source]/[id]/search-words'
+import { shortUrl } from '@/app/(dashboard)/admin/(shell)/[source]/[id]/words'
 import { countryName } from '@/lib/countries'
 
 it("writes out Google's country codes", () => {

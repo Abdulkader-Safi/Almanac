@@ -31,6 +31,9 @@
   --overlay: #0a1a1966;
   --chart-1: #0f4c5c;
   --chart-2: #c08417;
+  /* 3 and 4 are not in Figma. Checked for contrast and colour blindness next to 1 and 2. */
+  --chart-3: #6d5bd0;
+  --chart-4: #d6457f;
   --chart-soft: #dce9ec;
   --brand-ink: #0f4c5c;
   --brand-paper: #f3f6f5;
@@ -64,6 +67,8 @@
   --overlay: #000000a6;
   --chart-1: #7cc4d2;
   --chart-2: #f0be62;
+  --chart-3: #9a7cf0;
+  --chart-4: #f0708f;
   --chart-soft: #17353c;
   --brand-ink: #0f4c5c;
   --brand-paper: #f3f6f5;
@@ -100,6 +105,8 @@
   --color-overlay: var(--overlay);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
   --color-chart-soft: var(--chart-soft);
   --color-brand-ink: var(--brand-ink);
   --color-brand-paper: var(--brand-paper);
