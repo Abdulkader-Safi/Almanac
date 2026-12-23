@@ -2,16 +2,16 @@
 
 Milestone status, decisions, and deviations from [the build spec](docs/spec/06-build-spec.md). Task detail is on the board in `docs/Almanac-Todo/`.
 
-| Milestone | Status |
-| --- | --- |
-| M0 de-risk | done (2026-12-22) |
-| M1 foundation | done (2026-12-22) |
-| M2 Google connections | done (2026-12-22), with one check skipped |
-| M3 user accounts and MCP access | done (2026-12-22), real AI apps to be tried after the deploy |
+| Milestone                                | Status                                                          |
+| ---------------------------------------- | --------------------------------------------------------------- |
+| M0 de-risk                               | done (2026-12-22)                                               |
+| M1 foundation                            | done (2026-12-22)                                               |
+| M2 Google connections                    | done (2026-12-22), with one check skipped                       |
+| M3 user accounts and MCP access          | done (2026-12-22), real AI apps to be tried after the deploy    |
 | M4 history core and Search Console tools | built, waiting for the check against the Search Console screens |
-| M5 Google Analytics tools | built, waiting for the check against the GA4 screens |
-| M6 sync | built, waiting for the first real night at 03:00 |
-| M7 audit and deploy | done |
+| M5 Google Analytics tools                | built, waiting for the check against the GA4 screens            |
+| M6 sync                                  | built, waiting for the first real night at 03:00                |
+| M7 audit and deploy                      | done                                                            |
 
 ## M0 results
 

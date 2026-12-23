@@ -135,23 +135,23 @@ Almanac-MCP/
 
 All Payload collections on Postgres, integer IDs, timestamps in UTC, data dates as plain `date` in the source's reporting time zone (GSC: Pacific Time; GA4: the property's time zone). Absent text dimensions are `''`, never NULL. Full field tables are in Stage 5.
 
-| Collection | Key fields and rules |
-|------------|----------------------|
-| users (auth) | email, name, role (`admin`, `user`), disabled, gscProperties and ga4Properties (hasMany relationships). Only admins open `/admin`. |
-| google-connections | kind (`oauth`, `service_account`), email, secret (encrypted, read access false), scopes, status (`connected`, `needs_attention`, `disconnected`), lastError, lastCheckedAt, addedBy. |
-| gsc-properties | siteUrl (unique), propertyType, enabled, access (array of connection and permission level), activeConnection, historyFrom, historyTo, backfillStatus, backfillProgress, lastSyncAt, lastError. |
-| ga4-properties | same, with propertyId (unique), displayName, accountName, timeZone, currencyCode. |
-| gsc-rows | property, searchType (six values), dataset (`total`, `query`, `page`, `country`, `device`, `query_page`), date, query, page, country, device, clicks, impressions, ctr, position. Unique (property, searchType, dataset, date, query, page, country, device). |
-| ga4-rows | property, dataset (`total`, `channel`, `source_medium`, `landing_page`, `country`, `device`), date, value, activeUsers, newUsers, sessions, engagedSessions, screenPageViews, keyEvents, userEngagementDuration. Unique (property, dataset, date, value). |
-| coverage | source, propertyRef, dataset (e.g. `web:query_page`), date, fetchedAt, rowCount, truncated. Unique (source, propertyRef, dataset, date). Records fetched days even when Google returned nothing. |
-| report-cache | source, propertyRef, kind (`report`, `metadata`, `sitemaps`, `sitemap`, `property_details`, `annotations`), requestHash, request, dateStart, dateEnd, result, fetchedAt, final. Unique (source, propertyRef, requestHash). |
-| url-inspections | property, url, verdict, coverageState, lastCrawlTime, result, fetchedAt. Fresh for 24 hours, kept forever. |
-| sync-runs | source, propertyRef, kind (`backfill`, `nightly`, `resync`, `connection_check`), dateStart, dateEnd, status (`queued`, `running`, `done`, `failed`, `paused_quota`), progress, googleCalls, error, startedAt, finishedAt. Pruned after 90 days. |
-| quota-usage | source (`gsc`, `ga4`, `gsc_inspect`), propertyRef, day (Pacific), hour, units, syncUnits. Unique (source, propertyRef, day, hour). |
-| oauth-clients | clientId, registration (`dcr`, `cimd`), clientName, redirectUris, metadata, lastUsedAt. |
-| oauth-codes | codeHash, client, user, redirectUri, codeChallenge, resource, expiresAt (60 s), usedAt. |
-| oauth-tokens | tokenHash, type (`access` 1 h, `refresh` 30 days), client, user, familyId, expiresAt, revokedAt, lastUsedAt. |
-| audit-log | at, kind (`mcp_call`, `admin_action`, `sign_in`), user, userEmail, clientName, tool, properties, args, source (`history`, `google`, `mixed`, `none`), googleCalls, resultChars, durationMs, outcome (`ok`, `denied`, `error`), error. Read-only for everyone, kept forever. |
+| Collection         | Key fields and rules                                                                                                                                                                                                                                                        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| users (auth)       | email, name, role (`admin`, `user`), disabled, gscProperties and ga4Properties (hasMany relationships). Only admins open `/admin`.                                                                                                                                          |
+| google-connections | kind (`oauth`, `service_account`), email, secret (encrypted, read access false), scopes, status (`connected`, `needs_attention`, `disconnected`), lastError, lastCheckedAt, addedBy.                                                                                        |
+| gsc-properties     | siteUrl (unique), propertyType, enabled, access (array of connection and permission level), activeConnection, historyFrom, historyTo, backfillStatus, backfillProgress, lastSyncAt, lastError.                                                                              |
+| ga4-properties     | same, with propertyId (unique), displayName, accountName, timeZone, currencyCode.                                                                                                                                                                                           |
+| gsc-rows           | property, searchType (six values), dataset (`total`, `query`, `page`, `country`, `device`, `query_page`), date, query, page, country, device, clicks, impressions, ctr, position. Unique (property, searchType, dataset, date, query, page, country, device).               |
+| ga4-rows           | property, dataset (`total`, `channel`, `source_medium`, `landing_page`, `country`, `device`), date, value, activeUsers, newUsers, sessions, engagedSessions, screenPageViews, keyEvents, userEngagementDuration. Unique (property, dataset, date, value).                   |
+| coverage           | source, propertyRef, dataset (e.g. `web:query_page`), date, fetchedAt, rowCount, truncated. Unique (source, propertyRef, dataset, date). Records fetched days even when Google returned nothing.                                                                            |
+| report-cache       | source, propertyRef, kind (`report`, `metadata`, `sitemaps`, `sitemap`, `property_details`, `annotations`), requestHash, request, dateStart, dateEnd, result, fetchedAt, final. Unique (source, propertyRef, requestHash).                                                  |
+| url-inspections    | property, url, verdict, coverageState, lastCrawlTime, result, fetchedAt. Fresh for 24 hours, kept forever.                                                                                                                                                                  |
+| sync-runs          | source, propertyRef, kind (`backfill`, `nightly`, `resync`, `connection_check`), dateStart, dateEnd, status (`queued`, `running`, `done`, `failed`, `paused_quota`), progress, googleCalls, error, startedAt, finishedAt. Pruned after 90 days.                             |
+| quota-usage        | source (`gsc`, `ga4`, `gsc_inspect`), propertyRef, day (Pacific), hour, units, syncUnits. Unique (source, propertyRef, day, hour).                                                                                                                                          |
+| oauth-clients      | clientId, registration (`dcr`, `cimd`), clientName, redirectUris, metadata, lastUsedAt.                                                                                                                                                                                     |
+| oauth-codes        | codeHash, client, user, redirectUri, codeChallenge, resource, expiresAt (60 s), usedAt.                                                                                                                                                                                     |
+| oauth-tokens       | tokenHash, type (`access` 1 h, `refresh` 30 days), client, user, familyId, expiresAt, revokedAt, lastUsedAt.                                                                                                                                                                |
+| audit-log          | at, kind (`mcp_call`, `admin_action`, `sign_in`), user, userEmail, clientName, tool, properties, args, source (`history`, `google`, `mixed`, `none`), googleCalls, resultChars, durationMs, outcome (`ok`, `denied`, `error`), error. Read-only for everyone, kept forever. |
 
 ## 6. API and command surface
 
@@ -196,21 +196,27 @@ Dates accept `YYYY-MM-DD`, `today`, `yesterday` and `NdaysAgo`, resolved in the 
 ## 7. Screens
 
 #### MCP sign-in page (`/oauth/authorize`)
+
 Almanac name, "<client name> wants to read your analytics through Almanac", email, password, sign-in button. States: wrong password; disabled account; rate limited (10 failures per email per 15 minutes); broken request. Phone width, WCAG 2.2 AA.
 
 #### Admin, Google connections
+
 list (email, kind, status badge, property counts, last checked), "Connect Google account", "Add service account", refresh properties, disconnect with confirm. Empty: "No Google accounts connected. Connect one to see your properties." Needs attention: red badge, error, "Reconnect".
 
 #### Admin, GSC properties and GA4 properties
+
 list (name, enabled toggle, history range, backfill progress bar, last sync, error); edit view with sync panel (recent sync-runs, re-sync a date range with confirm) and the connections that reach it. Empty: connect an account first. Backfill progress polls every 5 seconds.
 
 #### Admin, Users
+
 Payload list and edit, property pickers showing only enabled properties, disabled toggle, password field, delete with confirm. Empty: "No users yet. Create one and assign properties."
 
 #### Admin, Audit log
+
 read-only list (time, user, client, tool, properties, source, outcome), filters (user, property, tool, date range, errors only), "Export CSV". Empty: "No calls yet."
 
 #### First run
+
 Payload's "create first user", forced to role `admin`.
 
 ## 8. Build plan (milestones)
@@ -220,12 +226,15 @@ Payload's "create first user", forced to role `admin`.
 Three throwaway spikes in a `spikes/` branch, one per top risk. Record results in `PROGRESS.md`.
 
 #### M0-A: MCP OAuth with real clients
+
 Minimal OAuth server (DCR and CIMD, PKCE, password sign-in against a hard-coded test user) and one `whoami` tool on `mcp-handler` 2.6 under Next 16 and Node 26, deployed behind HTTPS (a tunnel is fine). Connect from Claude web, Claude iOS, Claude Code and ChatGPT.
 
 #### M0-B: GSC backfill volume
+
 Using Safi's existing Google login, backfill 16 months of abdulkadersafi.com: all six search types, all six datasets, month-sized requests with the `date` dimension, paging at 25,000 rows. Time it, count calls, note quota errors. Check whether `googleNews` accepts the `query` dimension.
 
 #### M0-C: bulk writes
+
 Define `gsc-rows` as a Payload collection with its unique index, upsert 1 million generated rows through `payload.db.drizzle` in batches, then query a 28-day range grouped by page.
 
 Exit criteria. A: all four clients connect, call `whoami`, and survive a token refresh. B: backfill finishes, with time and call count recorded. C: 1 million rows upsert in under 10 minutes and the 28-day query returns in under 1 second. **Fallbacks:** A fails for one client, test with `oidc-provider` before going further. B too slow or quota-bound, cut `query_page` to web search only and record it in Stage 3. C too slow, move metric tables to raw SQL tables created in a Payload migration and record it in Stage 4.
@@ -362,28 +371,28 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 
 ## 10. Standard states
 
-| Item                               | Covered by                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| Undo and redo                      | Out of scope: nothing to edit beyond admin settings, which are reversible by hand. |
-| Empty states                       | NFR-07, FR-MCP-04                                                                  |
-| Loading and progress               | FR-PROP-03; Payload defaults elsewhere                                             |
-| Error states and messages          | FR-MCP-07, FR-GOOG-06, FR-PROP-03                                                  |
-| Confirm before destructive actions | FR-USER-05, NFR-07                                                                 |
-| Autosave                           | Out of scope: forms save on submit.                                                |
-| Search and filter                  | FR-AUDIT-02; Payload list search                                                   |
-| Keyboard shortcuts                 | Out of scope: Payload defaults.                                                    |
-| Settings that persist              | Env vars and database (Stage 5 env list)                                           |
-| First run and onboarding           | FR-AUTH-02, NFR-09                                                                 |
-| Offline or bad connection          | Out of scope for the server; history answers when Google is down (NFR-03).         |
-| Permissions per role               | FR-AUTH-01, FR-MCP-03                                                              |
-| Notifications                      | Out of scope in v1: "needs attention" shows in the dashboard. Added on 2026-12-23, asked for by Safi: email and push notifications. |
-| Import and export                  | FR-AUDIT-04; history export is v2.                                                 |
-| Delete and restore                 | FR-USER-05; no restore, disable instead.                                           |
-| Audit log                          | FR-AUDIT-01 to FR-AUDIT-04                                                         |
-| Multi-language and RTL             | Out of scope: English only.                                                        |
-| Accessibility                      | NFR-06                                                                             |
+| Item                               | Covered by                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Undo and redo                      | Out of scope: nothing to edit beyond admin settings, which are reversible by hand.                                                         |
+| Empty states                       | NFR-07, FR-MCP-04                                                                                                                          |
+| Loading and progress               | FR-PROP-03; Payload defaults elsewhere                                                                                                     |
+| Error states and messages          | FR-MCP-07, FR-GOOG-06, FR-PROP-03                                                                                                          |
+| Confirm before destructive actions | FR-USER-05, NFR-07                                                                                                                         |
+| Autosave                           | Out of scope: forms save on submit.                                                                                                        |
+| Search and filter                  | FR-AUDIT-02; Payload list search                                                                                                           |
+| Keyboard shortcuts                 | Out of scope: Payload defaults.                                                                                                            |
+| Settings that persist              | Env vars and database (Stage 5 env list)                                                                                                   |
+| First run and onboarding           | FR-AUTH-02, NFR-09                                                                                                                         |
+| Offline or bad connection          | Out of scope for the server; history answers when Google is down (NFR-03).                                                                 |
+| Permissions per role               | FR-AUTH-01, FR-MCP-03                                                                                                                      |
+| Notifications                      | Out of scope in v1: "needs attention" shows in the dashboard. Added on 2026-12-23, asked for by Safi: email and push notifications.        |
+| Import and export                  | FR-AUDIT-04; history export is v2.                                                                                                         |
+| Delete and restore                 | FR-USER-05; no restore, disable instead.                                                                                                   |
+| Audit log                          | FR-AUDIT-01 to FR-AUDIT-04                                                                                                                 |
+| Multi-language and RTL             | Out of scope: English only.                                                                                                                |
+| Accessibility                      | NFR-06                                                                                                                                     |
 | Mobile layout                      | Sign-in page only (NFR-06); dashboard is desktop. Added on 2026-12-23, asked for by Safi: the dashboard on a phone, installable as an app. |
-| Rate limits and quotas             | FR-SYNC-05, NFR-08, sign-in rate limit                                             |
+| Rate limits and quotas             | FR-SYNC-05, NFR-08, sign-in rate limit                                                                                                     |
 
 ## 11. Out of scope for MVP
 

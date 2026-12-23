@@ -94,6 +94,7 @@ Client user:
 ---
 
 ### Open questions
+
 None.
 
 ### Assumptions confirmed
