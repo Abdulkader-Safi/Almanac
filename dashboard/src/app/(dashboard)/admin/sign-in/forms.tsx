@@ -1,9 +1,11 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 
 import { createFirstAdmin, signIn } from '../actions'
@@ -45,6 +47,15 @@ export function SignInForm() {
         required
         error={state.problem === 'wrong'}
       />
+      <div className="flex items-center justify-between gap-4">
+        <label className="flex cursor-pointer items-center gap-2">
+          <Checkbox name="keep" defaultChecked={state.keep ?? true} />
+          Keep me signed in
+        </label>
+        <Link href="/forgot-password" className="text-primary hover:underline">
+          Forgot password?
+        </Link>
+      </div>
       <Button size="lg" disabled={pending}>
         Sign in
       </Button>

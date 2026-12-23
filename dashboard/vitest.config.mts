@@ -9,6 +9,7 @@ process.env.DATABASE_URL = url.href
 process.env.PAYLOAD_SECRET ??= 'test-secret'
 process.env.ALMANAC_ENCRYPTION_KEY = Buffer.alloc(32).toString('base64')
 process.env.ALMANAC_ADMIN_EMAIL = process.env.ALMANAC_ADMIN_PASSWORD = ''
+process.env.SMTP_HOST = '' // a test never sends real mail
 
 export default defineConfig({
   plugins: [tsconfigPaths()],

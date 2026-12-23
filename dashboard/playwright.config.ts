@@ -16,6 +16,10 @@ const env = {
   ALMANAC_PUBLIC_URL: `http://localhost:${port}`,
   GOOGLE_OAUTH_CLIENT_ID: '', // no test talks to Google
   GOOGLE_OAUTH_CLIENT_SECRET: '',
+  SMTP_HOST: '127.0.0.1', // tests/e2e/mailbox.ts, so no real mail goes out
+  SMTP_PORT: '3125',
+  SMTP_USER: '',
+  SMTP_FROM: 'almanac@example.com',
 }
 
 export default defineConfig({

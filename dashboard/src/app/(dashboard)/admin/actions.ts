@@ -8,16 +8,18 @@ import {
   getPayload,
   logoutOperation,
   registerFirstUserOperation,
-  type Payload,
   type ValidationError,
 } from 'payload'
 
-import { getAdmin } from '@/lib/admin'
+import { getAdmin, requireAdmin } from '@/lib/admin'
+import { mailOn, mailProblem, send, when } from '@/lib/mail'
 import { passwordLogin, type Problem } from '@/lib/passwordLogin'
+import { startSession } from '@/lib/session'
 
 export type SignInState = {
   problem?: Problem | 'not-admin'
   email?: string
+  keep?: boolean
 }
 
 export type CreateAdminState = {
@@ -34,24 +36,14 @@ const text = (form: FormData, name: string) => {
 // Not instanceof: the production build bundles Payload more than once, so the class can differ.
 const nameOf = (error: unknown) => (error instanceof Error ? error.name : '')
 
-async function startSession(payload: Payload, token: string) {
-  const { cookies: options, tokenExpiration } = payload.collections.users.config.auth
-  ;(await cookies()).set(`${payload.config.cookiePrefix}-token`, token, {
-    httpOnly: true,
-    maxAge: tokenExpiration,
-    path: '/',
-    sameSite: 'lax',
-    secure: Boolean(options.secure),
-  })
-}
-
 export async function signIn(_: SignInState, form: FormData): Promise<SignInState> {
   const payload = await getPayload({ config })
+  const keep = form.get('keep') === 'on'
   const result = await passwordLogin(payload, form)
-  if ('problem' in result) return result
+  if ('problem' in result) return { ...result, keep }
   const { email, token, user } = result
-  if (user.role !== 'admin' || !token) return { problem: 'not-admin', email }
-  await startSession(payload, token)
+  if (user.role !== 'admin' || !token) return { problem: 'not-admin', email, keep }
+  await startSession(payload, token, keep)
   redirect('/admin')
 }
 
@@ -72,7 +64,7 @@ export async function createFirstAdmin(
       data: { ...data, role: 'admin' },
       req: await createLocalReq({}, payload),
     })
-    if (token) await startSession(payload, token)
+    if (token) await startSession(payload, token, true)
   } catch (error) {
     if (nameOf(error) === 'ValidationError') {
       const { errors: list } = (error as ValidationError).data
@@ -95,4 +87,17 @@ export async function signOut() {
   }
   ;(await cookies()).delete(`${payload.config.cookiePrefix}-token`)
   redirect('/admin/sign-in')
+}
+
+/** Sends a test to the admin who asks. Answers with what went wrong, or null. */
+export async function sendTestEmail() {
+  const { email } = await requireAdmin()
+  if (!mailOn()) return "Email isn't set up. Add the SMTP settings to .env and start Almanac again."
+  try {
+    const data = { email, sentAt: when(new Date()) }
+    await send(await getPayload({ config }), email, { name: 'test-email', data })
+    return null
+  } catch (error) {
+    return mailProblem(error)
+  }
 }

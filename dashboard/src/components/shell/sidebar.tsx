@@ -7,19 +7,22 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Mail,
   Search,
   UserRound,
   Users,
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { startTransition } from 'react'
+import { startTransition, useState } from 'react'
 
-import { signOut } from '@/app/(dashboard)/admin/actions'
+import { sendTestEmail, signOut } from '@/app/(dashboard)/admin/actions'
 import { LogoLockup } from '@/components/brand/logo'
+import { Alert } from '@/components/ui/alert'
 import { Avatar } from '@/components/ui/avatar'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
+import { useToast } from '@/components/ui/toast'
 import { cn } from '@/lib/utils'
 
 const items = [
@@ -44,6 +47,14 @@ export function Sidebar({
   counts: Record<string, number>
 }) {
   const pathname = usePathname()
+  const toast = useToast()
+  const [mailProblem, setMailProblem] = useState<string | null>(null)
+  const testEmail = async () => {
+    setMailProblem(null)
+    const problem = await sendTestEmail().catch(() => 'Almanac did not answer. Try again.')
+    if (problem) setMailProblem(problem)
+    else toast('Test email sent, check your inbox')
+  }
   return (
     <aside className="sticky top-0 flex h-dvh w-58 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar px-3 pt-3.5 pb-3">
       <Link href="/admin" className="self-start rounded-md px-1.5">
@@ -83,6 +94,11 @@ export function Sidebar({
         <CopyButton value={mcpAddress} />
       </div>
 
+      {mailProblem && (
+        <Alert role="alert" tone="destructive" title="Test email failed" className="wrap-anywhere">
+          {mailProblem}
+        </Alert>
+      )}
       <div className="border-t pt-2.5">
         <Menu>
           <MenuTrigger className="flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 text-left">
@@ -99,6 +115,10 @@ export function Sidebar({
                 <UserRound aria-hidden />
                 Your account
               </Link>
+            </MenuItem>
+            <MenuItem onSelect={testEmail}>
+              <Mail aria-hidden />
+              Send test email
             </MenuItem>
             <MenuItem onSelect={() => startTransition(signOut)}>
               <LogOut aria-hidden />

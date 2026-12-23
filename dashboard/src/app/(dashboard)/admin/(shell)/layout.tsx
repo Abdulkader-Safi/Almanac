@@ -1,15 +1,19 @@
 import config from '@payload-config'
+import { cookies } from 'next/headers'
 import { getPayload, type CollectionSlug } from 'payload'
 import type { ReactNode } from 'react'
 
+import { KeepSession } from '@/components/shell/keep-session'
 import { Sidebar } from '@/components/shell/sidebar'
 import { ToastProvider } from '@/components/ui/toast'
 import { requireAdmin } from '@/lib/admin'
 import { publicUrl } from '@/lib/publicUrl'
+import { renewalDue } from '@/lib/session'
 
 export default async function ShellLayout({ children }: { children: ReactNode }) {
   const admin = await requireAdmin()
   const payload = await getPayload({ config })
+  const token = (await cookies()).get(`${payload.config.cookiePrefix}-token`)?.value
   const count = async (collection: CollectionSlug) =>
     (await payload.count({ collection })).totalDocs
   const [connections, gsc, ga4, users] = await Promise.all([
@@ -21,6 +25,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
 
   return (
     <ToastProvider>
+      {renewalDue(token) && <KeepSession />}
       <div className="flex min-h-dvh">
         <Sidebar
           id={admin.id}

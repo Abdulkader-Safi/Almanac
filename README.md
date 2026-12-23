@@ -101,6 +101,23 @@ Change `3000` if you set `ALMANAC_PORT`. Another reverse proxy works too, as lon
 
 A Google service account works in place of step 2. Create one in the same Google Cloud project, make a JSON key for it, and give its email address access in Search Console and Analytics (Viewer is enough). Then upload the key under "Google connections".
 
+### 6. Turn on email (optional)
+
+With mail settings, Almanac emails a link to people who forgot their password. It also tells every admin when a Google connection is lost, a sync fails or a question fails. Without them it sends nothing, and an admin sets new passwords by hand.
+
+For Gmail, turn on 2-Step Verification, make an [app password](https://myaccount.google.com/apppasswords) and fill in `.env`:
+
+```sh
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=you@gmail.com
+SMTP_PASSWORD=   # the app password, without its spaces
+```
+
+Run `docker compose up -d`, then open the menu with your name at the bottom left of the dashboard and choose "Send test email".
+
+The emails are plain files in `dashboard/src/emails`. During development, `pnpm emails you@example.com` sends one of each with made-up content.
+
 ### Updating and backing up
 
 To update, pull and build again. The database changes itself on start.

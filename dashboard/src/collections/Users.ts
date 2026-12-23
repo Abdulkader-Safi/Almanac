@@ -14,6 +14,7 @@ import { isAdmin } from '../access/isAdmin'
 import { audit } from '../lib/audit'
 import { allow, forgive, ipOf, PER_IP } from '../lib/attempts'
 import { lock } from '../lib/lock'
+import { tellPasswordChanged } from '../lib/mail'
 import { signOutApps } from '../lib/oauth/tokens'
 import { propertyKey } from '../lib/propertyKey'
 
@@ -107,7 +108,10 @@ async function auditChange(req: PayloadRequest, doc: Doc, before: Doc | null) {
     if (Boolean(before.disabled) !== Boolean(doc.disabled)) {
       await log(doc.disabled ? 'disable_user' : 'enable_user')
     }
-    if (newPasswords(req).delete(doc.id)) await log('set_password')
+    if (newPasswords(req).delete(doc.id)) {
+      await log('set_password')
+      void tellPasswordChanged(req.payload, doc)
+    }
   }
 
   const lists = async (from: Doc | null, to: Doc | null) => {
@@ -157,7 +161,8 @@ export const Users: CollectionConfig = {
   slug: 'users',
   auth: {
     // Every request re-reads the user row, so a long session still ends when the admin is disabled.
-    tokenExpiration: 7 * 24 * 60 * 60,
+    // `startSession` makes it a day without "Keep me signed in".
+    tokenExpiration: 30 * 24 * 60 * 60,
     // The limit is in the beforeOperation hook. Payload's own lock is for accounts that exist and runs
     // on another clock, so with both on, a stranger could tell a real email from a made-up one.
     maxLoginAttempts: Number.MAX_SAFE_INTEGER,
@@ -181,9 +186,9 @@ export const Users: CollectionConfig = {
           }
           await hashForNobody(req, args.data)
         }
-        // Admins reset passwords by hand. With no mailer, Payload would print the reset link to the log.
-        if (operation === 'forgotPassword') {
-          throw new APIError('Ask your admin to reset your password.', 403, null, true)
+        // Only through `lib/resetPassword.ts`, which limits the tries and writes the email.
+        if (/^(forgot|reset)Password$/.test(operation) && !req.context.byEmail) {
+          throw new APIError('Use the "Forgot password?" page.', 403, null, true)
         }
       },
     ],
@@ -252,6 +257,7 @@ export const Users: CollectionConfig = {
     // `context.app` is the AI app they are signing in to.
     afterLogin: [
       ({ req, user }) =>
+        !req.context.byEmail && // `resetPassword` writes its own entry
         audit(req, user, {
           kind: 'sign_in',
           tool: 'sign_in',

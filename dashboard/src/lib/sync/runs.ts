@@ -17,6 +17,8 @@ export type Source = SyncRun['source']
 type Req = Partial<PayloadRequest> & { payload: Payload }
 
 export const sourceOf = (property: Property): Source => ('siteUrl' in property ? 'gsc' : 'ga4')
+export const nameOf = (property: Property) =>
+  'siteUrl' in property ? property.siteUrl : property.displayName
 /** The time zone a property's dates are in. Pacific is Google's own fallback for GA4. */
 export const zoneOf = (property: Property) =>
   ('siteUrl' in property ? null : property.timeZone) || GSC_TIME_ZONE

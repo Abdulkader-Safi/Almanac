@@ -129,3 +129,6 @@ Findings for M3:
 - NFR-02 and NFR-03 are ticked (2026-12-22). The tests cover encryption, access for every tool and answers without Google. The fresh install came back after a kill, and M6 showed that sync goes on where it stopped.
 - The Docker image leaves out `seed/`, like `tests/` (2026-12-23). The load check imports a test file, so the first build on the VPS failed. The fresh install of 2026-12-22 was made from a copy without the seed and missed it. Repeated from a clean copy with it: the image builds, and app, worker and Postgres start.
 - Email is in scope for password resets and failure alerts (2026-12-23, asked for by Safi). The spec had it out of v1. It is sent over SMTP with settings from `.env`, and an install without them works as before. The designs come from Safi, from `docs/email-brief.md`.
+- An admin session lasts 30 days with "Keep me signed in", renewed once a day by Payload's own refresh endpoint, and one day without it (2026-12-23). It was 7 days, never renewed.
+- Reset links are saved as a hash, and Payload's public forgot and reset endpoints stay closed: only our own pages can start them (2026-12-23).
+- Alerts go out at the end of the `sync` job, so there is no new job type and no migration (2026-12-23). What was already told is kept in Payload's `payload_kv` table.

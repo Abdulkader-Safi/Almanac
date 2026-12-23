@@ -1,0 +1,14 @@
+{{count}} failed {{period}}.
+
+<!-- row:start -->{{reason}}
+{{userEmail}} in {{appName}}, {{tool}}
+{{property}}
+{{times}}, last on {{lastAt}}
+
+<!-- row:end -->
+<!-- more:start -->And {{moreCount}} more in the audit log.
+<!-- more:end -->
+
+Open the audit log: {{auditLogUrl}}
+
+Sent by Almanac at {{host}}. You get this because you are an admin.

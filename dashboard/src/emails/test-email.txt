@@ -1,0 +1,5 @@
+Your mail settings work. This was sent on {{sentAt}}.
+
+{{email}} will get an email when a Google connection is lost, a sync fails or a request fails.
+
+Sent by Almanac at {{host}}.

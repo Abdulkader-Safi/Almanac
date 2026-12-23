@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Reconnect {{googleEmail}} to Almanac</title>
+</head>
+<body style="margin:0;padding:24px;background:#ebefee;color:#10201f;font:15px/1.5 'Libre Franklin',Arial,sans-serif">
+<div style="display:none">{{propertyCount}} stopped updating.</div>
+<table role="presentation" align="center" width="100%" style="max-width:600px;background:#ffffff;border-radius:10px"><tr><td style="padding:24px">
+<p style="margin:0 0 20px"><img src="{{logoUrl}}" width="32" height="32" alt="Almanac" style="vertical-align:middle"> <b>almanac</b></p>
+<p style="margin:0 0 12px">Almanac lost its connection to {{googleEmail}}: {{reason}}</p>
+<p style="margin:0 0 12px">It last worked on {{lastWorkedAt}}. {{propertyCount}} stopped updating. Saved history still answers questions.</p>
+<p style="margin:24px 0"><a href="{{connectionUrl}}" style="display:inline-block;padding:12px 20px;border-radius:6px;background:#0f4c5c;color:#ffffff;text-decoration:none">Reconnect</a></p>
+<p style="margin:24px 0 0;color:#546462;font-size:13px">Sent by Almanac at {{host}}. You get this because you are an admin.</p>
+</td></tr></table>
+</body>
+</html>

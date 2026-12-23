@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
+import { openMailbox } from './mailbox'
+
 const password = 'correct horse'
 const owner = { name: 'Owner', email: 'owner@example.com' }
 const second = { name: 'Second Admin', email: 'second@example.com' }
@@ -654,6 +656,95 @@ test('every page passes the accessibility scan', async ({ page }) => {
   }
   await page.goto('/admin/users/new')
   await accessible(page)
+})
+
+test('"Keep me signed in" keeps the cookie for 30 days, and only when ticked', async ({
+  page,
+  context,
+}) => {
+  const days = async () => {
+    const { value, expires } = (await context.cookies()).find((c) => c.name.endsWith('-token'))!
+    const { iat, exp } = JSON.parse(Buffer.from(value.split('.')[1], 'base64url').toString())
+    return { cookie: expires < 0 ? null : Math.round((expires - iat) / 86_400), iat, exp }
+  }
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  const kept = await days()
+  expect(kept.cookie).toBe(30)
+  expect(kept.exp - kept.iat).toBe(30 * 86_400)
+
+  // What the dashboard asks for once a day.
+  await page.waitForTimeout(1100) // tokens count in whole seconds
+  expect(
+    await page.evaluate(() =>
+      fetch('/api/users/refresh-token', { method: 'POST' }).then((r) => r.status),
+    ),
+  ).toBe(200)
+  expect((await days()).exp).toBeGreaterThan(kept.exp)
+  await page.goto('/admin/users')
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
+
+  await context.clearCookies()
+  await page.goto('/admin/sign-in')
+  await page.getByLabel('Keep me signed in').click()
+  await page.getByLabel('Email').fill(owner.email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(overview(page)).toBeVisible()
+  const session = await days()
+  expect(session.cookie).toBeNull()
+  expect(session.exp - session.iat).toBe(86_400)
+})
+
+test('email: a test, and a forgotten password', async ({ page }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  const sendTest = async () => {
+    await page.getByRole('button', { name: /Admin$/ }).click()
+    await page.getByRole('menuitem', { name: 'Send test email' }).click()
+  }
+  await sendTest() // the mail server isn't running yet
+  await expect(page.getByText("couldn't reach the mail server at 127.0.0.1")).toBeVisible()
+
+  const mailbox = openMailbox()
+  try {
+    await sendTest()
+    await expect(page.getByText('Test email sent, check your inbox').first()).toBeVisible()
+    expect(mailbox.mails[0]).toContain(`To: ${owner.email}`)
+    expect(mailbox.mails[0]).toContain('Subject: Almanac can send email')
+    expect((await page.request.get('/email-logo.png')).status()).toBe(200)
+
+    await page.context().clearCookies()
+    await page.goto('/admin/sign-in')
+    await page.getByRole('link', { name: 'Forgot password?' }).click()
+    await accessible(page)
+    await page.getByLabel('Email').fill('nobody@example.com')
+    await page.getByRole('button', { name: 'Email me a link' }).click()
+    await expect(page.getByText('If nobody@example.com has an account')).toBeVisible()
+
+    await page.goto('/forgot-password')
+    await page.getByLabel('Email').fill(owner.email)
+    await page.getByRole('button', { name: 'Email me a link' }).click()
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible()
+    await expect.poll(() => mailbox.mails.length).toBe(2) // none to nobody@example.com
+    const link = /http:\/\/localhost:\d+(\/reset-password\?token=\w+)/.exec(mailbox.mails[1])![1]
+
+    await page.goto(link)
+    await accessible(page)
+    await page.getByLabel('New password').fill(password)
+    await page.getByRole('button', { name: 'Save password' }).click()
+    await expect(overview(page)).toBeVisible()
+    await expect.poll(() => mailbox.mails.length).toBe(3)
+    expect(mailbox.mails[2]).toContain('Subject: Your Almanac password was changed')
+
+    await page.goto(link)
+    await expect(
+      page.getByRole('heading', { name: "This link doesn't work any more" }),
+    ).toBeVisible()
+    await accessible(page)
+  } finally {
+    mailbox.close()
+  }
 })
 
 test('ten wrong passwords lock the account', async ({ page }) => {

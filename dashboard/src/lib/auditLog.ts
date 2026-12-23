@@ -146,6 +146,7 @@ const sentences: Record<string, (names: Names) => string> = {
   disable_user: ({ whom }) => `disabled ${whom}`,
   enable_user: ({ whom }) => `enabled ${whom}`,
   set_password: ({ whom }) => `set a new password for ${whom}`,
+  reset_password: () => 'chose a new password through an email link',
   sign_out_apps: ({ whom }) => `signed ${whom} out of their AI apps`,
   delete_user: ({ whom }) => `deleted ${whom}`,
   assign_property: ({ whom, properties }) => `assigned ${list.format(properties)} to ${whom}`,

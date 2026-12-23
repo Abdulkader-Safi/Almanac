@@ -1,0 +1,7 @@
+Almanac lost its connection to {{googleEmail}}: {{reason}}
+
+It last worked on {{lastWorkedAt}}. {{propertyCount}} stopped updating. Saved history still answers questions.
+
+Reconnect: {{connectionUrl}}
+
+Sent by Almanac at {{host}}. You get this because you are an admin.

@@ -5,7 +5,7 @@ import { queueNightly } from '../lib/sync/runs'
 
 const cron = () => process.env.ALMANAC_SYNC_CRON || '0 3 * * *'
 
-const zone = () => process.env.ALMANAC_SYNC_TZ || 'Asia/Kuwait'
+export const zone = () => process.env.ALMANAC_SYNC_TZ || 'Asia/Kuwait'
 
 /** "11:00" and "Kuwait": a moment on the clock of the sync's time zone. */
 export const inSyncZone = (at: Date) => ({

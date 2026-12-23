@@ -1,0 +1,13 @@
+The sync failed for {{summary}}.
+
+<!-- row:start -->{{property}} ({{source}})
+{{reason}}
+{{kind}}. Last synced: {{lastSyncAt}}
+{{propertyUrl}}
+
+<!-- row:end -->
+Saved history still answers questions.
+
+Open Almanac: {{overviewUrl}}
+
+Sent by Almanac at {{host}}. You get this because you are an admin.

@@ -48,6 +48,10 @@ export function SignInForm({ request }: { request: string }) {
         disabled={locked}
         error={problem === 'wrong'}
       />
+      {/* In a new tab: this page holds what the AI app asked for. */}
+      <a href="/forgot-password" target="_blank" className="self-end text-primary hover:underline">
+        Forgot password?
+      </a>
       <Button size="lg" disabled={pending || locked}>
         Sign in
       </Button>

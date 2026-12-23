@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
@@ -25,6 +26,7 @@ import { checkConnectionsTask } from './jobs/checkConnections'
 import { cleanup } from './jobs/cleanup'
 import { nightly } from './jobs/nightly'
 import { sync } from './jobs/sync'
+import { mailOn, smtp } from './lib/mail'
 import { encryptionKey } from './lib/secrets'
 import { seedAdmin } from './lib/seedAdmin'
 
@@ -52,6 +54,7 @@ export default buildConfig({
     QuotaUsage,
     SyncRuns,
   ],
+  ...(mailOn() && { email: nodemailerAdapter(smtp()) }),
   endpoints: [...googleEndpoints, ...propertyEndpoints],
   graphQL: { disable: true },
   i18n: {

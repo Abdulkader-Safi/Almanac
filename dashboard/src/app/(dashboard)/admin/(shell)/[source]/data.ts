@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { active, sourceOf, type Property, type Source } from '@/lib/sync/runs'
+import { active, nameOf, sourceOf, type Property, type Source } from '@/lib/sync/runs'
 import { months } from '@/lib/sync/work'
 import type { GoogleConnection, SyncRun, User } from '@/payload-types'
 
@@ -31,8 +31,7 @@ export function monthsDone(run: Pick<SyncRun, 'dateStart' | 'dateEnd' | 'progres
   return { all, done }
 }
 
-export const nameOf = (property: Property) =>
-  'siteUrl' in property ? property.siteUrl : property.displayName
+export { nameOf }
 export const historyOf = ({ historyFrom, historyTo }: Property) =>
   historyFrom && historyTo ? `${historyFrom} to ${historyTo}` : null
 

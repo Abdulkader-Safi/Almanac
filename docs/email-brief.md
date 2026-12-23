@@ -98,7 +98,7 @@ Three layouts cover all six: a message with a button (1, 2 and 6), a single aler
 
 - One complete HTML file per email, with table layout and inline CSS. A `<style>` block may hold only the phone and dark mode rules.
 - At most 600px wide, and readable at 320px.
-- No JavaScript, forms, SVG, background images or outside files. The logo is the only image: `<img src="{{logoUrl}}" width="32" height="32" alt="Almanac">`. The app hosts it as a PNG.
+- No JavaScript, forms, SVG, background images or outside files. The logo is the only image: `<img src="{{logoUrl}}" width="32" height="32" alt="Almanac">`. The app hosts it as a PNG. On a dark background use `{{logoReversedUrl}}`, 35 by 32. Link the logo to `{{homeUrl}}`.
 - The email must make sense with images turned off.
 - Text contrast of at least 4.5 to 1 in light and dark.
 - Keep placeholders exactly as written here, in double braces.
