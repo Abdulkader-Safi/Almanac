@@ -36,6 +36,9 @@ const accessible = async (page: Page) => {
     .analyze()
   expect.soft(violations.map(({ id, nodes }) => [id, ...nodes.map(({ html }) => html)])).toEqual([])
 }
+/** A toast is there twice for a moment: on screen, and in the line screen readers get. */
+const toasted = (page: Page, message: string | RegExp) =>
+  expect(page.getByText(message).first()).toBeVisible()
 const overview = (page: Page) => page.getByRole('heading', { name: 'Overview' })
 
 async function expectRefusedEverywhere(page: Page) {
@@ -559,7 +562,7 @@ test('an MCP client connects by itself: register, sign in, ask, refresh, lose ac
     .split('\r\n')
   expect(csv).toHaveLength(matches + 1)
   expect(csv.slice(1).every((line) => line.includes('disable_user'))).toBe(true)
-  await expect(admin.getByText(/almanac-audit-.*csv downloaded/).first()).toBeVisible()
+  await toasted(admin, /almanac-audit-.*csv downloaded/)
 
   await admin.getByRole('switch', { name: 'Errors and denied only' }).click()
   await expect(admin.getByRole('heading', { name: 'Nothing matches' })).toBeVisible()
@@ -607,7 +610,7 @@ test('Properties: every sync state, a re-sync and a retry', async ({ page }) => 
   await expect(dialog.getByRole('button', { name: 'Re-sync', exact: true })).toBeDisabled()
   await dialog.getByLabel('From').fill(to)
   await dialog.getByRole('button', { name: 'Re-sync 1 day' }).click()
-  await expect(page.getByText('Re-sync started')).toBeVisible()
+  await toasted(page, 'Re-sync started')
   await expect(rows.nth(1)).toContainText('Queued')
   await expect(rows.nth(1)).toContainText(`Asked for by ${owner.name}`)
 
@@ -619,7 +622,7 @@ test('Properties: every sync state, a re-sync and a retry', async ({ page }) => 
   await page.goto('/admin/gsc')
   await page.getByRole('link', { name: 'https://journal.foldworks.example/' }).click()
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByText('Sync started')).toBeVisible()
+  await toasted(page, 'Sync started')
   await expect(rows.nth(1)).toContainText('Queued')
 
   // Switched off, and a GA4 property that waits for its quota.
@@ -792,7 +795,7 @@ test('email: a test, and a forgotten password', async ({ page }) => {
   const mailbox = openMailbox()
   try {
     await sendTest()
-    await expect(page.getByText('Test email sent, check your inbox').first()).toBeVisible()
+    await toasted(page, 'Test email sent, check your inbox')
     expect(mailbox.mails[0]).toContain(`To: ${owner.email}`)
     expect(mailbox.mails[0]).toContain('Subject: Almanac test email')
     expect(mailbox.mails[0]).toContain('Server: 127.0.0.1\nFrom: almanac@example.com')
