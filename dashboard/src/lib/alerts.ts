@@ -146,11 +146,11 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
   async function failedRequests() {
     if (now.getTime() - Date.parse(told!.requestsAt) < HOUR) return
     const { rows } = await drizzle.execute(sql`
-      select user_email, client_name, tool, error, coalesce(properties::text, '[]') as properties,
+      select user_email, client_name, error, coalesce(properties::text, '[]') as properties,
         count(*)::int as times, min(at) as first, max(at) as last, max(id) as id
       from audit_log
       where kind = 'mcp_call' and outcome = 'error' and id > ${told!.requests}
-      group by 1, 2, 3, 4, 5
+      group by 1, 2, 3, 4
       order by times desc, last desc`)
     if (!rows.length) return
     const dates = (key: string) => rows.map((row) => new Date(row[key] as string).getTime())
@@ -179,9 +179,7 @@ export async function sendAlerts(payload: Payload, now = new Date()) {
             (JSON.parse(String(row.properties)) as string[])
               .map((key) => names.get(key) ?? key)
               .join(', ') || 'No property',
-          tool: String(row.tool),
-          times: count(Number(row.times), 'time', 'times'),
-          lastAt: when(row.last as string),
+          timesNote: Number(row.times) > 1 ? `, ${row.times} times` : '',
         })),
       },
       { requests: Math.max(...rows.map((row) => Number(row.id))), requestsAt: now.toISOString() },

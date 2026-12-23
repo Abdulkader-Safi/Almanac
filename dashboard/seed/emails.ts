@@ -13,7 +13,7 @@ if (!to || !mailOn()) {
 const url = 'https://almanac.example.com/admin'
 const at = '23 Dec 2026, 10:42'
 const sync = { source: 'Search Console', lastSyncAt: at, propertyUrl: url }
-const request = { appName: 'Claude', userEmail: 'noor@shop.example', lastAt: at }
+const request = { appName: 'Claude', userEmail: 'noor@shop.example' }
 const emails: Email[] = [
   {
     name: 'reset-password',
@@ -86,16 +86,13 @@ const emails: Email[] = [
         ...request,
         reason: 'Google took too long to answer.',
         property: 'sc-domain:shop.example',
-        tool: 'gsc_search_analytics',
-        times: '6 times',
+        timesNote: ', 6 times',
       },
       {
         ...request,
         appName: 'ChatGPT',
         reason: "The Google Analytics API didn't answer. Try again in a few minutes.",
         property: 'Shop',
-        tool: 'ga4_run_report',
-        times: '1 time',
       },
     ],
   },

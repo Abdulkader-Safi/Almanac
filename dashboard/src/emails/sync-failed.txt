@@ -2,8 +2,7 @@ Sync failed
 
 Almanac couldn't get new data for the properties below. {{whatNext}}
 
-<!-- row:start -->
-{{property}}
+<!-- row:start -->{{property}}
 {{reason}}
 {{kindNote}}Last good sync: {{lastSyncAt}}
 {{propertyUrl}}

@@ -5,7 +5,7 @@ priority: "medium"
 assignee: "claude"
 dueDate: null
 created: "2026-12-23T06:52:15.000Z"
-modified: "2026-12-23T07:05:41.000Z"
+modified: "2026-12-23T07:06:32.000Z"
 labels: ["m8", "email", "sync"]
 order: 47
 ---
@@ -15,7 +15,7 @@ order: 47
 Designs 3, 4 and 5 in `docs/email-brief.md`, sent by the worker to every admin who isn't disabled. Needs [[Send email and reset passwords]].
 
 > [!warning]
-> The code is done and tested against a stand-in mail server. Needs Safi: the design for requests failed. A plain version is sent until then.
+> The code and the designs are done, and tested against a stand-in mail server. Needs Safi: the SMTP lines in `.env` on the VPS. Then a real failure shows whether the alerts arrive.
 
 ## Done when
 

@@ -1,14 +1,15 @@
-{{count}} failed {{period}}.
+Requests failed
+
+People asked Almanac for data from their AI apps and didn't get an answer. Here is what went wrong.
 
 <!-- row:start -->{{reason}}
-{{userEmail}} in {{appName}}, {{tool}}
 {{property}}
-{{times}}, last on {{lastAt}}
+Asked by {{userEmail}} from {{appName}}{{timesNote}}
 
 <!-- row:end -->
-<!-- more:start -->And {{moreCount}} more in the audit log.
+<!-- more:start -->And {{moreCount}} more in the request log.
+
 <!-- more:end -->
+Open request log: {{auditLogUrl}}
 
-Open the audit log: {{auditLogUrl}}
-
-Sent by Almanac at {{host}}. You get this because you are an admin.
+Sent to every Almanac admin.

@@ -54,7 +54,7 @@ Real reasons, to test the layout with short and long text:
 - Content: the period, then a list. The same failure repeated is one row with a count. Each row has the reason first, then who asked, from which AI app, about which property, with which tool, and when it last happened. At most 10 rows, then "and 4 more in the audit log".
 - Button: `Open the audit log`
 - Placeholders: `{{count}}`, `{{period}}` (`between 09:00 and 10:00`), `{{moreCount}}`, `{{auditLogUrl}}`
-- In each row: `{{reason}}`, `{{userEmail}}`, `{{appName}}` (`Claude`), `{{property}}`, `{{tool}}` (`gsc_search_analytics`), `{{times}}` (`6 times`), `{{lastAt}}`
+- In each row: `{{reason}}`, `{{userEmail}}`, `{{appName}}` (`Claude`), `{{property}}`, `{{timesNote}}` (`, 6 times`, empty for one)
 
 ### 6. Test email
 
