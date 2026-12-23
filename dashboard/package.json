@@ -23,6 +23,7 @@
     "@payloadcms/next": "3.97.0",
     "@payloadcms/ui": "3.97.0",
     "@tailwindcss/postcss": "4.3.5",
+    "@tanstack/react-table": "9.3.5",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "croner": "10.0.1",

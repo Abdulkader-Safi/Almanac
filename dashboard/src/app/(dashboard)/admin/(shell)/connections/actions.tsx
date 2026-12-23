@@ -8,11 +8,11 @@ import { useEffect, useOptimistic, useState, useTransition, type ComponentProps 
 import { Alert } from '@/components/ui/alert'
 import { Button, IconButton } from '@/components/ui/button'
 import { CardHeader } from '@/components/ui/card'
+import { DataTable, type Column } from '@/components/ui/data-table'
 import { TwoLines } from '@/components/ui/card-rows'
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { Switch } from '@/components/ui/switch'
-import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { useToast } from '@/components/ui/toast'
 import { Upload } from '@/components/ui/upload'
 import { api } from '@/lib/api'
@@ -270,6 +270,13 @@ export function AddServiceAccount({
   )
 }
 
+const propertyColumns: Column[] = [
+  { head: 'On', width: 'w-14' },
+  { head: 'Property' },
+  { head: 'Permission in Google', width: 'w-44' },
+  { head: 'Read through', width: 'w-56', cell: 'text-muted-foreground' },
+]
+
 /** Properties one connection can read. A switch turns the property on or off everywhere, at once. */
 export function Properties({
   title,
@@ -334,32 +341,33 @@ export function Properties({
         }
       />
       {error && <Alert tone="destructive" role="alert" className="mx-4 mb-3" title={error} />}
-      <Table className="min-w-160">
-        <TableHead>
-          <Th className="w-14">On</Th>
-          <Th>Property</Th>
-          <Th className="w-44">Permission in Google</Th>
-          <Th className="w-56">Read through</Th>
-        </TableHead>
-        <tbody>
-          {sorted.map((p) => (
-            <Tr key={p.key}>
-              <Td>
+      <DataTable
+        className="min-w-160"
+        row="h-13"
+        size={25}
+        columns={propertyColumns}
+        rows={sorted.map((p) => ({
+          key: p.key,
+          cells: [
+            {
+              show: (
                 <Switch
                   aria-label={p.name}
                   checked={p.enabled}
                   onCheckedChange={(enabled) => change([p], enabled)}
                 />
-              </Td>
-              <Td>
-                <TwoLines title={p.name} detail={isNew(p) ? `${p.detail}, new` : p.detail} />
-              </Td>
-              <Td>{p.permission}</Td>
-              <Td className="text-muted-foreground">{p.through}</Td>
-            </Tr>
-          ))}
-        </tbody>
-      </Table>
+              ),
+              sort: Number(p.enabled),
+            },
+            {
+              show: <TwoLines title={p.name} detail={isNew(p) ? `${p.detail}, new` : p.detail} />,
+              sort: p.name.replace(/^(sc-domain:|https?:\/\/)/, ''),
+            },
+            p.permission,
+            p.through,
+          ],
+        }))}
+      />
     </>
   )
 }

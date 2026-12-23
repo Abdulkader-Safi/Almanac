@@ -73,6 +73,7 @@ export default async function OverviewPage() {
         {data.latest.length > 0 && (
           <AuditTable
             entries={data.latest}
+            size={data.latest.length}
             nameOf={(key) => data.names.get(key) ?? key}
             hrefOf={(id) => `/admin/audit-log?entry=${id}`}
           />

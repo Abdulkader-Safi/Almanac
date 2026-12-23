@@ -5,11 +5,12 @@ import { useState } from 'react'
 
 import { Card } from '@/components/ui/card'
 import { TwoLines } from '@/components/ui/card-rows'
+import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Filter } from '@/components/ui/menu'
 import { SyncStatus } from '@/components/ui/sync-status'
-import { RowLink, Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
+import { RowLink } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'
 
 import { PropertySwitch } from './actions'
@@ -27,6 +28,23 @@ const syncs = [
 ]
 const switches = [all, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]
 
+const zone = 'Time zone, currency'
+const columns: Column[] = [
+  { head: 'On', width: 'w-14' },
+  { head: 'Property' },
+  { head: zone, width: 'w-44', cell: 'text-muted-foreground' },
+  { head: 'History', width: 'w-51.5', cell: 'font-mono text-small' },
+  { head: 'Sync', width: 'w-44', first: 'asc' },
+  {
+    head: 'Last sync',
+    width: 'w-36.5',
+    cell: 'font-mono text-small text-muted-foreground',
+    first: 'desc',
+  },
+  { head: 'Users', width: 'w-15', right: true },
+  { head: 'Open', width: 'w-10', bare: true },
+]
+
 function LastSync({ property: { state, lastSyncAt } }: { property: Row }) {
   if (state === 'backfilling') return 'Running now'
   if (lastSyncAt) return <Time value={lastSyncAt} />
@@ -34,6 +52,7 @@ function LastSync({ property: { state, lastSyncAt } }: { property: Row }) {
 }
 
 export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; properties: Row[] }) {
+  const ga4 = source === 'ga4'
   const [text, setText] = useState('')
   const [sync, setSync] = useState('all')
   const [connection, setConnection] = useState('all')
@@ -71,54 +90,46 @@ export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; pr
       </div>
       <Card>
         {shown.length ? (
-          <Table className={source === 'gsc' ? 'min-w-240' : 'min-w-280'}>
-            <TableHead>
-              <Th className="w-14">On</Th>
-              <Th>Property</Th>
-              {source === 'ga4' && <Th className="w-44">Time zone, currency</Th>}
-              <Th className="w-51.5">History</Th>
-              <Th className="w-44">Sync</Th>
-              <Th className="w-36.5">Last sync</Th>
-              <Th className="w-15 text-right">Users</Th>
-              <Th className="w-10">
-                <span className="sr-only">Open</span>
-              </Th>
-            </TableHead>
-            <tbody>
-              {shown.map((p) => (
-                <Tr key={p.id}>
-                  <Td>
+          <DataTable
+            className={source === 'gsc' ? 'min-w-240' : 'min-w-280'}
+            row="h-13"
+            size={25}
+            resetKey={[text, sync, connection, on].join()}
+            columns={ga4 ? columns : columns.filter(({ head }) => head !== zone)}
+            rows={shown.map((p) => ({
+              key: p.id,
+              cells: [
+                {
+                  show: (
                     <PropertySwitch source={source} id={p.id} name={p.name} enabled={p.enabled} />
-                  </Td>
-                  <Td>
-                    <TwoLines title={p.name} detail={p.detail} />
-                  </Td>
-                  {source === 'ga4' && (
-                    <Td className="text-muted-foreground" title={p.zone ?? undefined}>
-                      {p.zone}
-                    </Td>
-                  )}
-                  <Td className="font-mono text-small">
-                    {p.history ?? (p.enabled ? 'None yet' : 'None')}
-                  </Td>
-                  <Td>
-                    {p.state === 'backfilling' ? (
+                  ),
+                  sort: Number(p.enabled),
+                },
+                {
+                  show: <TwoLines title={p.name} detail={p.detail} />,
+                  sort: p.name.replace(/^(sc-domain:|https?:\/\/)/, ''),
+                },
+                ...(ga4 ? [p.zone ?? ''] : []),
+                {
+                  show: p.history ?? (p.enabled ? 'None yet' : 'None'),
+                  sort: p.history,
+                  title: p.history ?? undefined,
+                },
+                {
+                  show:
+                    p.state === 'backfilling' ? (
                       <SyncStatus status="backfilling" percent={p.percent} />
                     ) : (
                       <SyncStatus status={p.state} />
-                    )}
-                  </Td>
-                  <Td className="font-mono text-small text-muted-foreground">
-                    <LastSync property={p} />
-                  </Td>
-                  <Td className="text-right">{p.users}</Td>
-                  <Td>
-                    <RowLink href={`/admin/${source}/${p.id}`} label={p.name} />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+                    ),
+                  sort: syncs.findIndex(({ value }) => value === p.state),
+                },
+                { show: <LastSync property={p} />, sort: p.lastSyncAt },
+                p.users,
+                { show: <RowLink href={`/admin/${source}/${p.id}`} label={p.name} /> },
+              ],
+            }))}
+          />
         ) : (
           <EmptyState icon={Search} title="No property matches">
             Try another name, or set the filters to All.

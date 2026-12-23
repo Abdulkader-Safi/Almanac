@@ -15,6 +15,7 @@ import {
 } from '@/lib/planner/readGsc'
 
 import { missingIn, periodIn, savedDays, type Range } from './period'
+import { MOST } from './words'
 
 export const searchTypes: Record<SearchType, string> = {
   web: 'Web',
@@ -76,9 +77,9 @@ export async function loadSearchData(
     const list = (order: 'top' | 'rises' | 'falls', limit: number) =>
       compareGsc(payload, need(by), before, { by, order, limit })
     const [top, rises, falls] = await Promise.all([
-      list('top', 100),
-      compared ? list('rises', 25) : [],
-      compared ? list('falls', 25) : [],
+      list('top', MOST),
+      compared ? list('rises', MOST) : [],
+      compared ? list('falls', MOST) : [],
     ])
     return { missing: missing(by), compared, top, rises, falls }
   }

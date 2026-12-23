@@ -569,6 +569,18 @@ test('an MCP client connects by itself: register, sign in, ask, refresh, lose ac
   await expect(admin.getByRole('button', { name: 'Export CSV' })).toBeDisabled()
   await admin.getByRole('link', { name: 'Clear filters' }).click()
   await expect(rows.nth(1)).toContainText('disable_user')
+
+  // The database sorts, so the order holds over every page, and a link keeps it.
+  await admin.getByRole('button', { name: 'Tool or action' }).click()
+  await expect(admin).toHaveURL(/sort=3$/)
+  await expect(rows.nth(1)).toContainText('assign_property')
+  await admin.getByRole('button', { name: 'Next' }).click()
+  await expect(admin).toHaveURL(/sort=3&page=2/)
+  await expect(admin.getByText(/^16 to /)).toBeVisible()
+  await expect(admin.getByRole('columnheader', { name: 'Tool or action' })).toHaveAttribute(
+    'aria-sort',
+    'ascending',
+  )
 })
 
 test('Properties: every sync state, a re-sync and a retry', async ({ page }) => {
@@ -652,7 +664,8 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
 
   // Each figure switches its line on or off, the last one stays, and the arrow keys read them all.
   await expect(page.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
-  const figure = (name: RegExp) => page.getByRole('button', { name })
+  const figures = page.getByRole('group', { name: 'What the chart shows' })
+  const figure = (name: RegExp) => figures.getByRole('button', { name })
   await figure(/^Clicks/).press('Enter')
   await expect(figure(/^Clicks/)).toHaveAttribute('aria-pressed', 'true')
   await figure(/^Average position/).click()
@@ -680,8 +693,25 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
 
   const queries = page.getByRole('region', { name: 'Queries: Top' }).getByRole('row')
   await expect(queries).toHaveCount(11)
-  await page.getByRole('button', { name: 'Show 100' }).first().click()
-  await expect(queries).toHaveCount(101)
+
+  // Sorting covers every page of the table, and starts it over at the first.
+  const table = page.getByRole('region', { name: 'Queries: Top' })
+  const next = page.getByRole('button', { name: 'Next page: Queries: Top' })
+  const most = await queries.nth(1).innerText()
+  await next.click()
+  await expect(page.getByText(/^11 to 20 of/).first()).toBeVisible()
+  await expect(queries.nth(1)).not.toHaveText(most)
+  const clicks = table.getByRole('columnheader', { name: 'Clicks' })
+  await clicks.getByRole('button').click()
+  await expect(clicks).toHaveAttribute('aria-sort', 'descending')
+  await expect(page.getByText(/^1 to 10 of/).first()).toBeVisible()
+  expect(await queries.nth(1).innerText()).toBe(most)
+  await clicks.getByRole('button').press('Enter')
+  await expect(clicks).toHaveAttribute('aria-sort', 'ascending')
+  expect(await queries.nth(1).innerText()).not.toBe(most)
+  await table.getByRole('button', { name: 'Query' }).click()
+  await expect(queries.nth(1)).toContainText('example search 1')
+  await expect(queries.nth(2)).toContainText('example search 2')
   await page.getByRole('tab', { name: 'Fewer clicks' }).first().click()
   await expect(page.getByRole('region', { name: 'Queries: Fewer clicks' })).toBeVisible()
 
@@ -720,7 +750,8 @@ test('A GA4 property shows its Analytics data, and never a sum of daily users', 
   await page.goto('/admin/ga4')
   await page.getByRole('link', { name: 'Pine Studio' }).click()
   await expect(page.getByText(/compared with/)).toBeVisible()
-  const figure = (name: RegExp) => page.getByRole('button', { name })
+  const figures = page.getByRole('group', { name: 'What the chart shows' })
+  const figure = (name: RegExp) => figures.getByRole('button', { name })
   await expect(figure(/^Active users/)).toContainText('on an average day')
   await expect(page.getByRole('heading', { name: 'Active users per day' })).toBeVisible()
 

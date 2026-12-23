@@ -9,10 +9,11 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { TwoLines } from '@/components/ui/card-rows'
+import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Filter } from '@/components/ui/menu'
-import { RowLink, Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
+import { RowLink } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'
 import { accessPhase } from '@/lib/moon'
 
@@ -28,6 +29,20 @@ type Row = {
   gsc: number
   ga4: number
 }
+
+const columns: Column[] = [
+  { head: 'User' },
+  { head: 'Role', width: 'w-24' },
+  { head: 'Can ask about', width: 'w-56' },
+  {
+    head: 'Last question',
+    width: 'w-41',
+    cell: 'font-mono text-small text-muted-foreground',
+    first: 'desc',
+  },
+  { head: 'Status', width: 'w-33' },
+  { head: 'Open', width: 'w-13', bare: true },
+]
 
 export function UserList({ users, total }: { users: Row[]; total: number }) {
   const [text, setText] = useState('')
@@ -79,52 +94,49 @@ export function UserList({ users, total }: { users: Row[]; total: number }) {
       )}
       <Card>
         {shown.length > 0 && (
-          <Table className="min-w-240">
-            <TableHead>
-              <Th>User</Th>
-              <Th className="w-24">Role</Th>
-              <Th className="w-56">Can ask about</Th>
-              <Th className="w-41">Last question</Th>
-              <Th className="w-33">Status</Th>
-              <Th className="w-13">
-                <span className="sr-only">Open</span>
-              </Th>
-            </TableHead>
-            <tbody>
-              {shown.map((user) => (
-                <Tr key={user.id}>
-                  <Td>
-                    <div className="flex items-center gap-2">
-                      <Avatar name={user.name} />
-                      <TwoLines title={user.name} detail={user.email} />
-                    </div>
-                  </Td>
-                  <Td>{user.role === 'admin' ? 'Admin' : 'User'}</Td>
-                  <Td>
-                    <span className="flex items-center gap-2">
-                      <Phase
-                        phase={
-                          user.role === 'admin' ? 'all' : accessPhase(user.gsc + user.ga4, total)
-                        }
-                      />
-                      {user.role === 'admin'
-                        ? 'Every property that is on'
-                        : `${user.gsc} GSC, ${user.ga4} GA4`}
-                    </span>
-                  </Td>
-                  <Td className="font-mono text-small text-muted-foreground">
-                    {user.lastQuestion ? <Time value={user.lastQuestion} /> : 'None yet'}
-                  </Td>
-                  <Td>
-                    <AccountBadge disabled={user.disabled} />
-                  </Td>
-                  <Td>
-                    <RowLink href={`/admin/users/${user.id}`} label={user.name} />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+          <DataTable
+            className="min-w-240"
+            row="h-13"
+            size={25}
+            resetKey={[text, role, status].join()}
+            columns={columns}
+            rows={shown.map((user) => {
+              const admin = user.role === 'admin'
+              return {
+                key: user.id,
+                cells: [
+                  {
+                    show: (
+                      <div className="flex items-center gap-2">
+                        <Avatar name={user.name} />
+                        <TwoLines title={user.name} detail={user.email} />
+                      </div>
+                    ),
+                    sort: user.name,
+                  },
+                  admin ? 'Admin' : 'User',
+                  {
+                    show: (
+                      <span className="flex items-center gap-2">
+                        <Phase phase={admin ? 'all' : accessPhase(user.gsc + user.ga4, total)} />
+                        {admin ? 'Every property that is on' : `${user.gsc} GSC, ${user.ga4} GA4`}
+                      </span>
+                    ),
+                    sort: admin ? Infinity : user.gsc + user.ga4,
+                  },
+                  {
+                    show: user.lastQuestion ? <Time value={user.lastQuestion} /> : 'None yet',
+                    sort: user.lastQuestion,
+                  },
+                  {
+                    show: <AccountBadge disabled={user.disabled} />,
+                    sort: user.disabled ? 'Disabled' : 'Active',
+                  },
+                  { show: <RowLink href={`/admin/users/${user.id}`} label={user.name} /> },
+                ],
+              }
+            })}
+          />
         )}
         {alone && (
           <div className="border-t">

@@ -4,7 +4,15 @@ import { getPayload } from 'payload'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 
 import { audit } from '@/lib/audit'
-import { auditEntries, auditFilters, auditPage, csvLine, whatHappened } from '@/lib/auditLog'
+import {
+  auditEntries,
+  auditFilters,
+  auditPage,
+  auditSort,
+  auditSorts,
+  csvLine,
+  whatHappened,
+} from '@/lib/auditLog'
 
 const payload = await getPayload({ config })
 const everything = { where: { id: { exists: true } } }
@@ -62,6 +70,20 @@ const get = async (query: string, token = users.admin.token) =>
     }),
     { params: Promise.resolve({ slug: ['audit-log', 'export.csv'] }) },
   )
+
+it('sorts by every column, over all pages', async () => {
+  const all = auditFilters(new URLSearchParams({ days: 'all' }))
+  const page = async (sort: string, number: number) =>
+    (await auditPage(payload, all, number, 4, auditSort(sort))).docs
+  const tools = async (sort: string) =>
+    [...(await page(sort, 1)), ...(await page(sort, 2))].map(({ tool }) => tool)
+  const up = await tools('3')
+  expect(up).toHaveLength(6)
+  expect(up).toEqual([...up].sort())
+  expect(await tools('-3')).toEqual([...up].reverse())
+  for (const [i] of auditSorts.entries()) expect(await tools(`-${i}`)).toHaveLength(6)
+  expect(['9', '--1', '1;', undefined].map(auditSort)).toEqual([null, null, null, null])
+})
 
 it('filters by user, property, tool, dates and errors', async () => {
   expect(await found({})).toHaveLength(5) // the last 30 days

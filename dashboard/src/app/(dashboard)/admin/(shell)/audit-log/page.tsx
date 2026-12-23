@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { requireAdmin } from '@/lib/admin'
-import { actions, auditFilters, auditPage } from '@/lib/auditLog'
+import { actions, auditFilters, auditPage, auditSort } from '@/lib/auditLog'
 import { propertyKey } from '@/lib/propertyKey'
 import { tools } from '@/mcp/server'
 
@@ -41,12 +41,13 @@ export default async function AuditLogPage({ searchParams }: Props) {
   const filters = auditFilters(query)
   const filtered = query.size > 0
   const page = whole('page') ?? 1
+  const sort = auditSort(given.sort)
   const open = whole('entry')
 
   const payload = await getPayload({ config })
   const all = { pagination: false, depth: 0 } as const
   const [log, { total: ever }, users, gsc, ga4, opened] = await Promise.all([
-    auditPage(payload, filters, page, size),
+    auditPage(payload, filters, page, size, sort),
     auditPage(payload, everything, 1, 0),
     payload.find({ collection: 'users', ...all, sort: 'name' }),
     payload.find({ collection: 'gsc-properties', ...all, sort: 'siteUrl' }),
@@ -55,14 +56,15 @@ export default async function AuditLogPage({ searchParams }: Props) {
   ])
   const names = new Map(ga4.docs.map((p) => [p.propertyId, p.displayName]))
   const nameOf = (key: string) => names.get(key) ?? key
-  const link = (more: Record<string, number>) => {
+  const link = (more: Record<string, number | string>) => {
     const next = new URLSearchParams(query)
     for (const [name, value] of Object.entries(more)) next.set(name, String(value))
     return `/admin/audit-log?${next}`
   }
-  const here = page > 1 ? { page } : ({} as Record<string, number>)
-  const start = (page - 1) * size
-  const shown = `${(start + 1).toLocaleString('en')} to ${(start + log.docs.length).toLocaleString('en')} of ${log.total.toLocaleString('en')}`
+  const here = {
+    ...(sort && { sort: `${sort.desc ? '-' : ''}${sort.column}` }),
+    ...(page > 1 && { page }),
+  }
   const who = users.docs.find(({ id }) => id === filters.user)?.name.split(' ')[0]
   const onlyErrors = who && filters.errors && !filters.property && !filters.tool
   const period = filters.days ? ` in the last ${filters.days} days` : ''
@@ -89,30 +91,19 @@ export default async function AuditLogPage({ searchParams }: Props) {
             entries={log.docs}
             nameOf={nameOf}
             hrefOf={(id) => link({ ...here, entry: id })}
+            size={size}
+            remote={{
+              path: '/admin/audit-log',
+              query: query.toString(),
+              page,
+              total: log.total,
+              sort,
+              summary:
+                filtered && log.total <= size
+                  ? `${log.total} of ${ever.toLocaleString('en')}`
+                  : undefined,
+            }}
           />
-        )}
-        {log.docs.length > 0 && (
-          <div className="flex h-11 items-center gap-2 border-t bg-muted pr-3 pl-4">
-            <p className="flex-1 text-muted-foreground">
-              {filtered && log.total <= size
-                ? `${log.total} of ${ever.toLocaleString('en')}`
-                : shown}
-            </p>
-            {[
-              { label: 'Previous', to: page - 1, on: page > 1 },
-              { label: 'Next', to: page + 1, on: page * size < log.total },
-            ].map(({ label, to, on }) =>
-              on ? (
-                <Button key={label} variant="outline" size="sm" asChild>
-                  <Link href={link({ page: to })}>{label}</Link>
-                </Button>
-              ) : (
-                <Button key={label} variant="outline" size="sm" disabled>
-                  {label}
-                </Button>
-              ),
-            )}
-          </div>
         )}
         {!ever && (
           <EmptyState icon={Clock} title="No calls yet">

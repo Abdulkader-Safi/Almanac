@@ -13,10 +13,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { CardRow, DetailRow } from '@/components/ui/card-rows'
+import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Progress } from '@/components/ui/progress'
 import { SyncStatus } from '@/components/ui/sync-status'
-import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'
 import { inSyncZone, nightlyTime } from '@/jobs/nightly'
 import { requireAdmin } from '@/lib/admin'
@@ -321,6 +321,19 @@ function Note({ run }: { run: SyncRun }): ReactNode {
   return null
 }
 
+const runColumns: Column[] = [
+  {
+    head: 'Started',
+    width: 'w-35',
+    cell: 'font-mono text-small text-muted-foreground',
+    first: 'desc',
+  },
+  { head: 'Kind', width: 'w-19', cell: 'font-medium' },
+  { head: 'Dates', width: 'w-49', cell: 'font-mono text-small', first: 'desc' },
+  { head: 'State' },
+  { head: 'Google calls', width: 'w-27', right: true },
+]
+
 function Runs({ runs, on }: { runs: SyncRun[]; on: boolean }) {
   const status = (run: SyncRun) => {
     if (run.status === 'running') return <SyncStatus status="backfilling" percent={run.progress} />
@@ -331,37 +344,35 @@ function Runs({ runs, on }: { runs: SyncRun[]; on: boolean }) {
     <Card>
       <CardHeader title="Sync runs" detail={runs.length > 0 && 'Kept 90 days'} />
       {runs.length ? (
-        <Table label="Sync runs" className="min-w-190">
-          <TableHead>
-            <Th className="w-35">Started</Th>
-            <Th className="w-19">Kind</Th>
-            <Th className="w-49">Dates</Th>
-            <Th>State</Th>
-            <Th className="w-23 text-right">Google calls</Th>
-          </TableHead>
-          <tbody>
-            {runs.map((run) => (
-              <Tr key={run.id} compact>
-                <Td className="font-mono text-small text-muted-foreground">
-                  <Time value={run.startedAt ?? run.createdAt} />
-                </Td>
-                <Td className="font-medium">{kindNames[run.kind]}</Td>
-                <Td className="font-mono text-small">
-                  {run.dateStart} to {run.dateEnd}
-                </Td>
-                <Td title={run.error ?? undefined}>
-                  <span className="flex items-center gap-2">
-                    {status(run)}
-                    <span className="min-w-0 truncate text-small text-muted-foreground">
-                      <Note run={run} />
+        <DataTable
+          label="Sync runs"
+          className="min-w-190"
+          columns={runColumns}
+          rows={runs.map((run) => {
+            const started = run.startedAt ?? run.createdAt
+            return {
+              key: run.id,
+              cells: [
+                { show: <Time value={started} />, sort: started },
+                kindNames[run.kind],
+                `${run.dateStart} to ${run.dateEnd}`,
+                {
+                  show: (
+                    <span className="flex items-center gap-2">
+                      {status(run)}
+                      <span className="min-w-0 truncate text-small text-muted-foreground">
+                        <Note run={run} />
+                      </span>
                     </span>
-                  </span>
-                </Td>
-                <Td className="text-right">{run.googleCalls.toLocaleString('en')}</Td>
-              </Tr>
-            ))}
-          </tbody>
-        </Table>
+                  ),
+                  sort: run.status,
+                  title: run.error ?? undefined,
+                },
+                run.googleCalls,
+              ],
+            }
+          })}
+        />
       ) : (
         <EmptyState icon={Clock} title="No sync runs">
           {on

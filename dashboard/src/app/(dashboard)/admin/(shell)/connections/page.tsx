@@ -9,8 +9,8 @@ import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { CoverLink, TwoLines } from '@/components/ui/card-rows'
+import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'
 import type { ConnectError } from '@/endpoints/google'
 import { requireAdmin } from '@/lib/admin'
@@ -44,6 +44,20 @@ const problems: Record<ConnectError, { title: string; body: string }> = {
     body: "Google's answer couldn't be used. The reason is in Almanac's log.",
   },
 }
+
+const columns: Column[] = [
+  { head: 'Account' },
+  { head: 'GSC properties', width: 'w-34' },
+  { head: 'GA4 properties', width: 'w-34' },
+  {
+    head: 'Last checked',
+    width: 'w-41.5',
+    cell: 'font-mono text-small text-muted-foreground',
+    first: 'desc',
+  },
+  { head: 'Status', width: 'w-41.5' },
+  { head: 'Actions', width: 'w-13', bare: true },
+]
 
 export default async function ConnectionsPage({
   searchParams,
@@ -94,21 +108,16 @@ export default async function ConnectionsPage({
             Connect one to see your properties.
           </EmptyState>
         ) : (
-          <Table className="min-w-240">
-            <TableHead>
-              <Th>Account</Th>
-              <Th className="w-34">GSC properties</Th>
-              <Th className="w-34">GA4 properties</Th>
-              <Th className="w-41.5">Last checked</Th>
-              <Th className="w-41.5">Status</Th>
-              <Th className="w-13">
-                <span className="sr-only">Actions</span>
-              </Th>
-            </TableHead>
-            <tbody>
-              {connections.map((c) => (
-                <Tr key={c.id} className="h-14">
-                  <Td>
+          <DataTable
+            className="min-w-240"
+            row="h-14"
+            size={25}
+            columns={columns}
+            rows={connections.map((c) => ({
+              key: c.id,
+              cells: [
+                {
+                  show: (
                     <div className="flex items-center gap-2">
                       <Avatar name={c.email} />
                       <TwoLines
@@ -116,24 +125,26 @@ export default async function ConnectionsPage({
                         detail={kindLabel(c.kind)}
                       />
                     </div>
-                  </Td>
-                  <Td>{c.gsc.length}</Td>
-                  <Td>{c.ga4.length}</Td>
-                  <Td className="font-mono text-small text-muted-foreground">
-                    {c.lastCheckedAt && <Time value={c.lastCheckedAt} />}
-                  </Td>
-                  <Td>
-                    <StatusBadge connection={c} />
-                  </Td>
-                  <Td>
+                  ),
+                  sort: c.email,
+                },
+                c.gsc.length,
+                c.ga4.length,
+                {
+                  show: c.lastCheckedAt && <Time value={c.lastCheckedAt} />,
+                  sort: c.lastCheckedAt,
+                },
+                { show: <StatusBadge connection={c} />, sort: c.status },
+                {
+                  show: (
                     <ConnectionMenu
                       connection={{ id: c.id, email: c.email, status: c.status, impact: c.impact }}
                     />
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
+                  ),
+                },
+              ],
+            }))}
+          />
         )}
       </Card>
     </Page>

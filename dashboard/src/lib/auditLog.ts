@@ -63,6 +63,25 @@ const entry = (row: Record<string, unknown>) => {
   } as unknown as AuditLog & { user: number | null }
 }
 
+/** What each column of the audit log sorts by, in the order of its table. */
+export const auditSorts = [
+  sql`at`,
+  sql`lower(user_email)`,
+  sql`lower(client_name)`,
+  sql`tool`,
+  // ponytail: a GA4 property sorts by its number, though the table shows its name.
+  sql`coalesce(properties->>0, args->>'site_url', args->>'property_id', args->>'user', args->>'account')`,
+  sql`source::text`,
+  sql`outcome::text`,
+]
+/** Reads "-3" from the address: column 3, the last first. Null for anything else. */
+export function auditSort(text: unknown) {
+  const [, minus, column] = /^(-?)(\d)$/.exec(typeof text === 'string' ? text : '') ?? []
+  return column && auditSorts[Number(column)]
+    ? { column: Number(column), desc: minus === '-' }
+    : null
+}
+
 const newestFirst = (payload: Payload) => [desc(table(payload).at), desc(table(payload).id)]
 
 export async function auditPage(
@@ -70,6 +89,7 @@ export async function auditPage(
   filters: AuditFilters,
   page: number,
   size: number,
+  sort: ReturnType<typeof auditSort> = null,
 ) {
   const { drizzle } = payload.db
   const [{ rows }, docs] = await Promise.all([
@@ -80,7 +100,12 @@ export async function auditPage(
       .select()
       .from(table(payload))
       .where(matching(filters))
-      .orderBy(...newestFirst(payload))
+      .orderBy(
+        ...(sort
+          ? [sql`${auditSorts[sort.column]} ${sort.desc ? sql`desc` : sql`asc`} nulls last`]
+          : []),
+        ...newestFirst(payload),
+      )
       .limit(size)
       .offset((page - 1) * size),
   ])

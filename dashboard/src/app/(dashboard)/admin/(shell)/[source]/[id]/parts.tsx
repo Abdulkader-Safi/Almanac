@@ -1,18 +1,17 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
+import { DataTable } from '@/components/ui/data-table'
 import { Filter } from '@/components/ui/menu'
 import { Stat, Trend } from '@/components/ui/stat'
-import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Tab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs'
 
 import { TrendChart, type Measure } from './charts'
-import { formats, shortUrl, type Format, type Spot } from './words'
+import { formats, MOST, shortUrl, type Format, type Spot } from './words'
 
 type Option = { value: string; label: string }
 
@@ -53,6 +52,11 @@ export function PeriodFilters({
     </div>
   )
 }
+
+const written = (value: number | null | undefined, format: Format) => ({
+  show: value == null ? 'None' : formats[format](value),
+  sort: value,
+})
 
 export type Figure = Measure & {
   help: string
@@ -98,8 +102,6 @@ export function Performance({
   const title = [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ')
   const [first] = lines
   const compared = lines.length === 1 && spots.some(({ before }) => before[first.name] != null)
-  const write = (value: number | null | undefined, format: Format) =>
-    value == null ? 'None' : formats[format](value)
   return (
     <Card>
       <div
@@ -151,35 +153,23 @@ export function Performance({
           <summary className="w-fit cursor-pointer text-small text-muted-foreground hover:text-foreground">
             Show as a table
           </summary>
-          <div className="mt-2 max-h-80 overflow-y-auto rounded-md border">
-            <Table label={`${title} as a table`}>
-              <TableHead>
-                <Th>{weekly ? 'Week' : 'Day'}</Th>
-                {lines.map(({ name, label }) => (
-                  <Th key={name} className="text-right">
-                    {label}
-                  </Th>
-                ))}
-                {compared && <Th className="text-right">Period before</Th>}
-              </TableHead>
-              <tbody>
-                {spots.map(({ label, now, before }) => (
-                  <Tr key={label} compact>
-                    <Td>{label}</Td>
-                    {lines.map(({ name, format }) => (
-                      <Td key={name} className="text-right tabular-nums">
-                        {write(now[name], format)}
-                      </Td>
-                    ))}
-                    {compared && (
-                      <Td className="text-right tabular-nums">
-                        {write(before[first.name], first.format)}
-                      </Td>
-                    )}
-                  </Tr>
-                ))}
-              </tbody>
-            </Table>
+          <div className="mt-2 overflow-hidden rounded-md border">
+            <DataTable
+              label={`${title} as a table`}
+              columns={[
+                { head: weekly ? 'Week' : 'Day', first: 'desc' },
+                ...lines.map(({ label }) => ({ head: label, right: true })),
+                ...(compared ? [{ head: 'Period before', right: true }] : []),
+              ]}
+              rows={spots.map(({ label, now, before }, i) => ({
+                key: i,
+                cells: [
+                  { show: label, sort: i },
+                  ...lines.map(({ name, format }) => written(now[name], format)),
+                  ...(compared ? [written(before[first.name], first.format)] : []),
+                ],
+              }))}
+            />
           </div>
         </details>
       </div>
@@ -187,9 +177,7 @@ export function Performance({
   )
 }
 
-const few = 10
-
-export type Ranked = { name: string; value: string; change: number; cells: string[] }
+export type Ranked = { name: string; value: number; change: number; more: (number | null)[] }
 
 /** Queries, pages or channels: the top ones, and what moved since the period before. */
 export function RankingCard({
@@ -211,7 +199,7 @@ export function RankingCard({
   /** What they are ranked by, such as "clicks". */
   unit: string
   /** The other columns, which a phone has no room for. */
-  columns: string[]
+  columns: { head: string; format: Format; width: string }[]
   /** Given when the names are web addresses. */
   siteUrl?: string
   compared: boolean
@@ -219,7 +207,7 @@ export function RankingCard({
   rises: Ranked[]
   falls: Ranked[]
 }) {
-  const [all, setAll] = useState(false)
+  const period = useSearchParams().toString()
   const lists = [
     { value: 'top', label: 'Top', rows: top, none: 'Nothing in this period.' },
     ...(compared
@@ -243,56 +231,63 @@ export function RankingCard({
         {lists.map(({ value, label, rows, none }) => (
           <TabsContent key={value} value={value} tabIndex={-1}>
             {rows.length ? (
-              <Table label={`${title}: ${label}`}>
-                <TableHead>
-                  <Th>{head}</Th>
-                  <Th className="w-20 text-right">{unit[0].toUpperCase() + unit.slice(1)}</Th>
-                  {compared && <Th className="w-20 text-right">Change</Th>}
-                  {columns.map((column) => (
-                    <Th key={column} className="w-24 px-2 text-right last:pr-4 max-sm:hidden">
-                      {column}
-                    </Th>
-                  ))}
-                </TableHead>
-                <tbody>
-                  {(all ? rows : rows.slice(0, few)).map(({ name, value, change, cells }, i) => (
-                    <Tr key={i} compact>
-                      <Td title={name}>
-                        {siteUrl ? <PageLink url={name} siteUrl={siteUrl} /> : name}
-                      </Td>
-                      <Td className="text-right font-medium tabular-nums">{value}</Td>
-                      {compared && (
-                        <Td>
-                          <span className="flex justify-end">
-                            {change ? (
-                              <Trend change={change} unit="" />
-                            ) : (
-                              <span className="text-small text-muted-foreground">Same</span>
-                            )}
-                          </span>
-                        </Td>
-                      )}
-                      {cells.map((cell, i) => (
-                        <Td
-                          key={i}
-                          className="px-2 text-right tabular-nums last:pr-4 max-sm:hidden"
-                        >
-                          {cell}
-                        </Td>
-                      ))}
-                    </Tr>
-                  ))}
-                </tbody>
-              </Table>
+              <DataTable
+                label={`${title}: ${label}`}
+                resetKey={period}
+                columns={[
+                  { head },
+                  {
+                    head: unit[0].toUpperCase() + unit.slice(1),
+                    width: 'w-20',
+                    cell: 'font-medium',
+                    right: true,
+                  },
+                  ...(compared
+                    ? [{ head: 'Change', width: 'w-21', right: true, className: 'max-sm:pr-4' }]
+                    : []),
+                  ...columns.map(({ head, width }) => ({
+                    head,
+                    width,
+                    right: true,
+                    className: 'max-sm:hidden',
+                  })),
+                ]}
+                rows={rows.map(({ name, value, change, more }, i) => ({
+                  key: i,
+                  cells: [
+                    {
+                      show: siteUrl ? <PageLink url={name} siteUrl={siteUrl} /> : name,
+                      sort: name,
+                      title: name,
+                    },
+                    value,
+                    ...(compared
+                      ? [
+                          {
+                            show: (
+                              <span className="flex justify-end">
+                                {change ? (
+                                  <Trend change={change} unit="" />
+                                ) : (
+                                  <span className="text-small text-muted-foreground">Same</span>
+                                )}
+                              </span>
+                            ),
+                            sort: change,
+                          },
+                        ]
+                      : []),
+                    ...more.map((value, i) => written(value, columns[i].format)),
+                  ],
+                }))}
+              />
             ) : (
               <p className="p-4 text-muted-foreground">{none}</p>
             )}
-            {rows.length > few && (
-              <div className="border-t p-2">
-                <Button variant="ghost" size="sm" onClick={() => setAll(!all)}>
-                  {all ? 'Show fewer' : `Show ${rows.length}`}
-                </Button>
-              </div>
+            {rows.length === MOST && (
+              <p className="border-t px-4 py-2 text-small text-muted-foreground">
+                Only the first {MOST.toLocaleString('en')} are here, and sorting covers those.
+              </p>
             )}
           </TabsContent>
         ))}

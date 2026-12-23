@@ -1,3 +1,6 @@
+/** Rows a list gets. The browser sorts them, so this is also how far sorting reaches. */
+export const MOST = 1000
+
 export const count = (n: number) => n.toLocaleString('en')
 export const percent = (n: number) =>
   `${(n * 100).toLocaleString('en', { maximumFractionDigits: 1 })}%`

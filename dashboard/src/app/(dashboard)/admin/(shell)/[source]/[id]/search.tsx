@@ -1,5 +1,5 @@
 import { Search } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -68,7 +68,8 @@ export function SearchView({
         }))}
         weekly={data.step > 1}
       />
-      <div className="grid items-start gap-4 xl:grid-cols-2 *:min-w-0">
+      {/* Side by side only where a query still fits next to its five numbers. */}
+      <div className="grid items-start gap-4 empty:hidden min-[1700px]:grid-cols-2 *:min-w-0">
         {queries && (
           <Saved title="Queries" missing={queries.missing} days={data.length}>
             <RankingCard
@@ -98,6 +99,8 @@ export function SearchView({
             />
           </Saved>
         )}
+      </div>
+      <div className="grid items-start gap-4 xl:grid-cols-2 *:min-w-0">
         {countries && (
           <Saved title="Countries" missing={countries.missing} days={data.length}>
             <Bars title="Countries" by="Clicks" rows={countries.rows.map(share)} />
@@ -167,18 +170,18 @@ function figuresOf(totals: SearchData['totals'], compared: boolean): Figure[] {
   return figures
 }
 
-const columns = ['Impressions', 'Click rate', 'Position']
+const columns: ComponentProps<typeof RankingCard>['columns'] = [
+  { head: 'Impressions', format: 'count', width: 'w-25' },
+  { head: 'Click rate', format: 'percent', width: 'w-23' },
+  { head: 'Position', format: 'place', width: 'w-23' },
+]
 const ranked = ({ compared, ...lists }: Ranking, by: 'query' | 'page') => {
   const rows = (list: Ranking['top']) =>
     list.map(({ a, change, ...row }) => ({
       name: row[by]!,
-      value: count(a.clicks),
+      value: a.clicks,
       change: change.clicks,
-      cells: [
-        count(a.impressions),
-        a.impressions ? percent(a.ctr) : 'None',
-        a.position ? place(a.position) : 'None',
-      ],
+      more: [a.impressions, a.impressions ? a.ctr : null, a.position || null],
     }))
   return { compared, top: rows(lists.top), rises: rows(lists.rises), falls: rows(lists.falls) }
 }

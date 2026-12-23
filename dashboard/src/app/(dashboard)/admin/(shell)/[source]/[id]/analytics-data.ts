@@ -9,6 +9,7 @@ import { readAnnotations, type Annotation } from '@/mcp/ga4/annotations'
 import type { Ga4Property } from '@/payload-types'
 
 import { missingIn, periodIn, savedDays, type Range } from './period'
+import { MOST } from './words'
 
 type Numbers = Record<Metric, number>
 const nothing = Object.fromEntries(metricNames.map((name) => [name, 0])) as Numbers
@@ -97,15 +98,15 @@ export async function loadAnalyticsData(
       top: all
         .filter(({ now }) => now !== nothing)
         .sort((a, b) => views(b) - views(a) || b.now.sessions - a.now.sessions)
-        .slice(0, 100),
+        .slice(0, MOST),
       rises: all
         .filter(({ change }) => change > 0)
         .sort((a, b) => b.change - a.change)
-        .slice(0, 25),
+        .slice(0, MOST),
       falls: all
         .filter(({ change }) => change < 0)
         .sort((a, b) => a.change - b.change)
-        .slice(0, 25),
+        .slice(0, MOST),
     }
   }
 

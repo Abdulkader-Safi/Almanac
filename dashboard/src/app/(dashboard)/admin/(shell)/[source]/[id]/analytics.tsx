@@ -4,8 +4,8 @@ import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader } from '@/components/ui/card'
 import { TwoLines } from '@/components/ui/card-rows'
+import { DataTable } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Time } from '@/components/ui/time'
 
 import { plural } from '../../connections/words'
@@ -61,7 +61,10 @@ export function AnalyticsView({ data, path }: { data: AnalyticsData | null; path
               head={head}
               note={note}
               unit="views"
-              columns={['Sessions a day', 'Key events']}
+              columns={[
+                { head: 'Sessions a day', format: 'place', width: 'w-29' },
+                { head: 'Key events', format: 'count', width: 'w-26' },
+              ]}
               compared={of.compared}
               top={rowsOf(of.top)}
               rises={rowsOf(of.rises)}
@@ -119,9 +122,9 @@ const named = (name: string) => (name === '' || name === '(not set)' ? 'Not know
 const rowsOf = (rows: AnalyticsRanking['top']) =>
   rows.map(({ name, now, change }) => ({
     name: named(name),
-    value: count(now.screenPageViews),
+    value: now.screenPageViews,
     change,
-    cells: [place(now.sessions), count(now.keyEvents)],
+    more: [now.sessions, now.keyEvents],
   }))
 
 const Shares = ({
@@ -157,31 +160,32 @@ function Counted({ counted }: { counted: AnalyticsData['counted'] }) {
       </Missing>
     )
   }
-  const write = (n?: number) => (n === undefined ? 'Not saved' : count(n))
+  const unknown = { show: 'Not saved' }
   return (
     <Card>
       <CardHeader
         title={title}
         detail="For whole periods. Someone who came on several days is one user here"
       />
-      <Table label={title} className="min-w-110">
-        <TableHead>
-          <Th>Period</Th>
-          <Th className="w-28 text-right">Active users</Th>
-          <Th className="w-20 text-right">Sessions</Th>
-          <Th className="w-20 text-right">Views</Th>
-        </TableHead>
-        <tbody>
-          {counted.map(({ from, to, numbers }) => (
-            <Tr key={from + to} compact>
-              <Td>{dates({ from, to }, true)}</Td>
-              <Td className="text-right font-medium tabular-nums">{write(numbers.activeUsers)}</Td>
-              <Td className="text-right tabular-nums">{write(numbers.sessions)}</Td>
-              <Td className="text-right tabular-nums">{write(numbers.screenPageViews)}</Td>
-            </Tr>
-          ))}
-        </tbody>
-      </Table>
+      <DataTable
+        label={title}
+        className="min-w-110"
+        columns={[
+          { head: 'Period', first: 'desc' },
+          { head: 'Active users', width: 'w-29', cell: 'font-medium', right: true },
+          { head: 'Sessions', width: 'w-23', right: true },
+          { head: 'Views', width: 'w-20', right: true },
+        ]}
+        rows={counted.map(({ from, to, numbers }) => ({
+          key: from + to,
+          cells: [
+            { show: dates({ from, to }, true), sort: from + to },
+            numbers.activeUsers ?? unknown,
+            numbers.sessions ?? unknown,
+            numbers.screenPageViews ?? unknown,
+          ],
+        }))}
+      />
     </Card>
   )
 }
