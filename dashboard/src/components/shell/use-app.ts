@@ -25,13 +25,9 @@ const mySubscription = async () => {
  * already over. Answers with its address, for the server to forget.
  */
 export async function leaveDevice() {
-  try {
-    const sub = await mySubscription()
-    await sub?.unsubscribe()
-    return sub?.endpoint
-  } catch {
-    return undefined
-  }
+  const sub = await mySubscription().catch(() => undefined)
+  await sub?.unsubscribe().catch(() => false) // the server still forgets it
+  return sub?.endpoint
 }
 
 async function look(): Promise<State> {
