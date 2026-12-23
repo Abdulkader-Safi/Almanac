@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   headers: async () => [
     { source: '/:path*', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
   ],
+  // Temporary, so browsers don't keep it for good.
+  redirects: async () => [{ source: '/', destination: '/admin', permanent: false }],
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

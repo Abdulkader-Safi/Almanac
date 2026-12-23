@@ -105,6 +105,8 @@ test('an empty database offers the first admin, once', async ({ page, browser })
 })
 
 test('signed out, every admin page shows sign-in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL('/admin/sign-in')
   await expectRefusedEverywhere(page)
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 })
@@ -168,6 +170,8 @@ test('the account menu signs out and ends the session', async ({ page, context }
 test('the account menu switches the theme, and the browser remembers it', async ({ page }) => {
   await signIn(page, owner.email)
   await expect(overview(page)).toBeVisible()
+  await page.goto('/')
+  await expect(page).toHaveURL('/admin')
   const html = page.locator('html')
   const bar = page.locator('meta[name="theme-color"]')
   const choose = async (name: string) => {
