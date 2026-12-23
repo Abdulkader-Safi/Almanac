@@ -5,7 +5,7 @@ priority: "high"
 assignee: "claude"
 dueDate: null
 created: "2026-12-22T08:45:00.000Z"
-modified: "2026-12-22T13:17:42.000Z"
+modified: "2026-12-23T10:31:00.000Z"
 labels: ["m3", "manual-check"]
 order: 24
 ---
@@ -34,4 +34,4 @@ Milestone exit check.
 > FR-USER-06 and FR-MCP-03 need a tool that takes a property (M4). FR-MCP-04 needs history dates (M4). FR-AUDIT-03 needs re-syncs (M6). FR-MCP-01 and FR-MCP-02 are this card.
 
 > [!note] Moved to the deploy
-> Safi chose on 2026-12-22 to test the real AI apps once Almanac is online and the team gets access. The open boxes above are now on [[Deploy the personal and dsrpt instances]].
+> Safi chose on 2026-12-22 to test the real AI apps once Almanac is online and the team gets access. On 2026-12-23 Safi dropped the rest of these checks: Almanac works on the live server.

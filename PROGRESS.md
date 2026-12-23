@@ -11,7 +11,7 @@ Milestone status, decisions, and deviations from [the build spec](docs/spec/06-b
 | M4 history core and Search Console tools | built, waiting for the check against the Search Console screens |
 | M5 Google Analytics tools | built, waiting for the check against the GA4 screens |
 | M6 sync | built, waiting for the first real night at 03:00 |
-| M7 audit and deploy | in progress |
+| M7 audit and deploy | done |
 
 ## M0 results
 
@@ -140,3 +140,4 @@ Findings for M3:
 - `gsc_search_analytics` can give only the results from Google's AI answers, with `scope: "generativeAi"` (2026-12-23, asked for by Safi). Google added this to its API in December 2026: clicks and impressions by page, country, device and date since 2026-05-18, without queries or position. These answers are saved as reports, not as daily rows, so they need no migration and no nightly sync. The search type `webMultimodal` works the same way.
 - `gsc_index_status` gives the index status of a whole sitemap (2026-12-23, asked for by Safi). It is the only tool that reads something outside Google: the sitemap, from the site itself, with the same guard against private addresses as the sign-in documents of AI apps. There is no background job. Each call goes on where the last one stopped, about 125 pages at a time, and the inspections are kept like all others.
 - A Search Console property's page opens on its saved search data, with the sync on a second tab (2026-12-23, asked for by Safi). The spec had charts out of scope for clients; this page is for admins only. It reads Postgres and never asks Google, leaves out the newest two days because Google is still counting them, and compares only with a period that is fully saved. AI answers, index status and sitemaps show the last copy an AI app asked for, because the sync doesn't fetch them. The chart is our own SVG, so there is no new dependency.
+- The deploy card is deleted (2026-12-23, Safi's choice): Almanac works on the live server and needs no more testing there. There is one instance, not two. The dsrpt Google account gets connected to it. Dropped with the card, never run: the check in every AI app and browser, and the speed on the VPS. FR-MCP-01, FR-MCP-02, NFR-01 and NFR-05 stay unticked in the spec for that reason.
