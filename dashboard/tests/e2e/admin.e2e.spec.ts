@@ -36,6 +36,30 @@ const accessible = async (page: Page) => {
     .analyze()
   expect.soft(violations.map(({ id, nodes }) => [id, ...nodes.map(({ html }) => html)])).toEqual([])
 }
+/** On a phone the day table scrolls. No head runs into the next one and nothing in it is cut. */
+async function dayTableFits(page: Page) {
+  const size = page.viewportSize()!
+  for (const width of [440, 320]) {
+    await page.setViewportSize({ width, height: 900 })
+    const tight = await page.locator('details table').evaluate((table) =>
+      [...table.querySelectorAll('th, td')]
+        .filter((cell) => {
+          const box = cell.getBoundingClientRect()
+          const parts = [...cell.querySelectorAll('button, svg')].map((e) =>
+            e.getBoundingClientRect(),
+          )
+          return (
+            cell.scrollWidth > cell.clientWidth ||
+            parts.some(({ left, right }) => left < box.left || right > box.right)
+          )
+        })
+        .map((cell) => cell.textContent),
+    )
+    expect(tight, `${width}px`).toEqual([])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+  await page.setViewportSize(size)
+}
 /** A toast is there twice for a moment: on screen, and in the line screen readers get. */
 const toasted = (page: Page, message: string | RegExp) =>
   expect(page.getByText(message).first()).toBeVisible()
@@ -690,6 +714,7 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
   await figure(/^Clicks/).click()
   await figure(/^Impressions/).click()
   await figure(/^Click rate/).click()
+  await dayTableFits(page)
 
   const queries = page.getByRole('region', { name: 'Queries: Top' }).getByRole('row')
   await expect(queries).toHaveCount(11)
@@ -777,6 +802,14 @@ test('A GA4 property shows its Analytics data, and never a sum of daily users', 
   await expect(page.getByText('New menu page')).toBeVisible()
   await expect(page.getByText('https://pine-studio.example')).toBeVisible()
   await accessible(page)
+
+  // Weeks have the longest heads: "Engaged sessions a day".
+  await page.goto(`${new URL(page.url()).pathname}?days=182`)
+  for (const name of [/^Sessions/, /^Engaged sessions/, /^Engagement time/])
+    await figure(name).click()
+  await page.getByText('Show as a table').click()
+  await expect(page.getByRole('columnheader', { name: 'Engaged sessions a day' })).toBeVisible()
+  await dayTableFits(page)
 
   await page.getByRole('link', { name: 'Sync and access' }).click()
   await expect(page.getByText('Google tokens today')).toBeVisible()

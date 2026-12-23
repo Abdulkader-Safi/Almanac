@@ -156,10 +156,17 @@ export function Performance({
           <div className="mt-2 overflow-hidden rounded-md border">
             <DataTable
               label={`${title} as a table`}
+              // Every column has a width, so on a phone the table scrolls and no head is squeezed.
               columns={[
-                { head: weekly ? 'Week' : 'Day', first: 'desc' },
-                ...lines.map(({ label }) => ({ head: label, right: true })),
-                ...(compared ? [{ head: 'Period before', right: true }] : []),
+                { head: weekly ? 'Week' : 'Day', width: weekly ? 'w-48' : 'w-24', first: 'desc' },
+                ...lines.map(({ label }) => ({
+                  head: label,
+                  width: weekly ? 'w-44' : 'w-34',
+                  right: true,
+                })),
+                ...(compared
+                  ? [{ head: 'Period before', width: weekly ? 'w-44' : 'w-34', right: true }]
+                  : []),
               ]}
               rows={spots.map(({ label, now, before }, i) => ({
                 key: i,
