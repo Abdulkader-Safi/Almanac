@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Time } from '@/components/ui/time'
 
 import { plural } from '../../connections/words'
+import { ShareChart, type Share } from './charts'
 import { periods, searchTypes, type SearchData } from './search-data'
 import { PageLink, Performance, RankingCard, SearchFilters, type Figure } from './search-parts'
 import { count, dates, percent, place, reasons, shortUrl } from './search-words'
@@ -169,40 +170,17 @@ function Saved({
   )
 }
 
-function Bars({
-  title,
-  rows,
-}: {
-  title: string
-  rows: { name: string; clicks: number; impressions: number }[]
-}) {
-  const most = Math.max(1, ...rows.map(({ clicks }) => clicks))
+function Bars({ title, rows }: { title: string; rows: Share[] }) {
   return (
     <Card>
       <CardHeader title={title} detail="By clicks" />
-      <ul className="flex flex-col gap-3 px-4 pt-1 pb-4">
-        {rows.map(({ name, clicks, impressions }) => (
-          <li key={name} title={`${count(clicks)} clicks, ${count(impressions)} impressions`}>
-            <div className="flex justify-between gap-3">
-              <span className="truncate">{name}</span>
-              <span className="tabular-nums">
-                <span className="font-medium">{count(clicks)}</span>
-                <span className="text-small text-muted-foreground">
-                  {' '}
-                  of {count(impressions)} impressions
-                </span>
-              </span>
-            </div>
-            <div aria-hidden className="mt-1 h-2">
-              <div
-                style={{ width: `${(clicks / most) * 100}%` }}
-                className="h-full rounded-r-sm bg-chart-1"
-              />
-            </div>
-          </li>
-        ))}
-        {!rows.length && <li className="text-muted-foreground">Nothing in this period.</li>}
-      </ul>
+      <div className="px-4 pt-1 pb-4">
+        {rows.length ? (
+          <ShareChart title={title} rows={rows} />
+        ) : (
+          <p className="text-muted-foreground">Nothing in this period.</p>
+        )}
+      </div>
     </Card>
   )
 }

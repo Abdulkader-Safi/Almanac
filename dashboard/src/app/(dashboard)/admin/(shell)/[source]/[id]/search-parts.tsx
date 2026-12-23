@@ -5,13 +5,13 @@ import { useState, useTransition } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
-import { LineChart, type ChartPoint } from '@/components/ui/line-chart'
 import { Filter } from '@/components/ui/menu'
 import { Stat, Trend } from '@/components/ui/stat'
 import { Table, TableHead, Td, Th, Tr } from '@/components/ui/table'
 import { Tab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs'
 import { Tabs as Radix } from 'radix-ui'
 
+import { TrendChart, type ChartPoint } from './charts'
 import type { Point, Ranking } from './search-data'
 import { count, dates, day, month, percent, place, shortUrl } from './search-words'
 
@@ -109,7 +109,7 @@ export function Performance({ figures, points }: { figures: Figure[]; points: Po
               <h2 className="mb-3 text-heading">
                 {label} per {weekly ? 'week' : 'day'}
               </h2>
-              <LineChart
+              <TrendChart
                 name={label}
                 points={chart}
                 format={format}

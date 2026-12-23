@@ -654,11 +654,13 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
   await expect(page.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
   await page.getByRole('tab', { name: /Average position/ }).click()
   await expect(page.getByRole('heading', { name: 'Average position per day' })).toBeVisible()
-  const chart = page.getByRole('slider', { name: 'Average position, day by day' })
+  const chart = page.getByRole('application', { name: 'Average position over time' })
+  const reading = page.locator('.recharts-tooltip-wrapper:visible')
   await chart.focus()
-  const last = await chart.getAttribute('aria-valuetext')
-  await page.keyboard.press('ArrowLeft')
-  await expect(chart).not.toHaveAttribute('aria-valuetext', last!)
+  await page.keyboard.press('ArrowRight')
+  const first = await reading.first().innerText()
+  await page.keyboard.press('ArrowRight')
+  await expect(reading.first()).not.toHaveText(first)
   await page.getByText('Show as a table').click()
   await expect(page.getByRole('region', { name: 'Average position as a table' })).toBeVisible()
 
@@ -669,7 +671,9 @@ test('A property shows its search data, and the sync one tab away', async ({ pag
   await page.getByRole('tab', { name: 'Fewer clicks' }).first().click()
   await expect(page.getByRole('region', { name: 'Queries: Fewer clicks' })).toBeVisible()
 
-  await expect(page.getByText('Kuwait', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('application', { name: 'Clicks: countries' }).getByText('Kuwait'),
+  ).toBeVisible()
   await expect(page.getByText(/264\s*clicks came from AI answers/)).toBeVisible()
   await expect(page.getByText(/2 of 5\s*checked pages are in Google/)).toBeVisible()
   await page.getByText('Crawled - currently not indexed').click()
