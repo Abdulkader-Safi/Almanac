@@ -12,7 +12,9 @@ import {
   LogOut,
   Mail,
   MenuIcon,
+  Moon,
   Search,
+  Sun,
   UserRound,
   Users,
   X,
@@ -22,7 +24,7 @@ import { usePathname } from 'next/navigation'
 import { Dialog } from 'radix-ui'
 import { startTransition, useState } from 'react'
 
-import { sendTestEmail, signOut } from '@/app/(dashboard)/admin/actions'
+import { sendTestEmail, setTheme, signOut } from '@/app/(dashboard)/admin/actions'
 import { LogoLockup } from '@/components/brand/logo'
 import { Alert } from '@/components/ui/alert'
 import { Avatar } from '@/components/ui/avatar'
@@ -166,6 +168,15 @@ function Content({
     setBusy(false)
     if (text) setProblem({ title: 'Notifications are off', text })
   }
+  const switchTheme = async () => {
+    setProblem(null)
+    const { classList } = document.documentElement
+    const dark = classList.toggle('dark') // at once, before the server has saved it
+    await setTheme(dark).catch(() => {
+      classList.toggle('dark', !dark)
+      setProblem({ title: 'The theme did not change', text: 'Almanac did not answer. Try again.' })
+    })
+  }
   const canTurnOn = ['install-first', 'blocked', 'off'].includes(app.state)
   return (
     <>
@@ -234,6 +245,12 @@ function Content({
             <MenuItem onSelect={testEmail}>
               <Mail aria-hidden />
               Send test email
+            </MenuItem>
+            <MenuItem onSelect={switchTheme}>
+              <Moon aria-hidden className="dark:hidden" />
+              <Sun aria-hidden className="hidden dark:block" />
+              <span className="dark:hidden">Use dark theme</span>
+              <span className="hidden dark:inline">Use light theme</span>
             </MenuItem>
             {app.state === 'on' && (
               <MenuItem

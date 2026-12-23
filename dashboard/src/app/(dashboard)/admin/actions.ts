@@ -37,6 +37,16 @@ const text = (form: FormData, name: string) => {
 // Not instanceof: the production build bundles Payload more than once, so the class can differ.
 const nameOf = (error: unknown) => (error instanceof Error ? error.name : '')
 
+/** Set here and not by the page: Safari forgets a page's own cookies after a week. */
+export async function setTheme(dark: boolean) {
+  await requireAdmin()
+  ;(await cookies()).set('theme', dark ? 'dark' : 'light', {
+    maxAge: 60 * 60 * 24 * 365,
+    httpOnly: true,
+    sameSite: 'lax',
+  })
+}
+
 export async function signIn(_: SignInState, form: FormData): Promise<SignInState> {
   const payload = await getPayload({ config })
   const keep = form.get('keep') === 'on'

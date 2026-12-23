@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist_Mono, Libre_Franklin } from 'next/font/google'
+import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
+
+import { cn } from '@/lib/utils'
 
 import './globals.css'
 
@@ -12,14 +15,17 @@ export const metadata: Metadata = {
   robots: { index: false },
   appleWebApp: { title: 'Almanac' },
 }
-export const viewport: Viewport = {
-  themeColor: '#ebefee', // the phone's own bar above the app
-  viewportFit: 'cover', // up to the edges, with env(safe-area-inset-*) as padding
-}
+/** Chosen in the account menu, for this browser. Read on the server, so no page flashes in the other theme. */
+const isDark = async () => (await cookies()).get('theme')?.value === 'dark'
 
-export default function Layout({ children }: { children: ReactNode }) {
+export const generateViewport = async (): Promise<Viewport> => ({
+  themeColor: (await isDark()) ? '#0b1413' : '#ebefee', // the phone's own bar above the app
+  viewportFit: 'cover', // up to the edges, with env(safe-area-inset-*) as padding
+})
+
+export default async function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" className={cn(sans.variable, mono.variable, (await isDark()) && 'dark')}>
       {/* Browser extensions add classes to <body> before React loads. This covers only this tag. */}
       <body suppressHydrationWarning>{children}</body>
     </html>

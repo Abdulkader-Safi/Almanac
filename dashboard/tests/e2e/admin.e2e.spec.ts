@@ -165,6 +165,35 @@ test('the account menu signs out and ends the session', async ({ page, context }
   await expectRefusedEverywhere(page)
 })
 
+test('the account menu switches the theme, and the browser remembers it', async ({ page }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  const html = page.locator('html')
+  const bar = page.locator('meta[name="theme-color"]')
+  const choose = async (name: string) => {
+    await page.getByRole('button', { name: owner.name }).click()
+    await page.getByRole('menuitem', { name, exact: true }).click()
+  }
+  await expect(html).not.toHaveClass(/dark/)
+  await choose('Use dark theme')
+  await expect(html).toHaveClass(/dark/)
+  await expect(bar).toHaveAttribute('content', '#0b1413')
+
+  // It comes from the server, so the page never shows in light first. Sign-out keeps it.
+  expect(await (await page.request.get('/admin')).text()).toMatch(/<html[^>]*\bdark\b/)
+  await choose('Sign out')
+  await expect(page).toHaveURL('/admin/sign-in?signed-out')
+  await page.reload()
+  await expect(html).toHaveClass(/dark/)
+
+  await signIn(page, owner.email)
+  await choose('Use light theme')
+  await expect(html).not.toHaveClass(/dark/)
+  await expect(bar).toHaveAttribute('content', '#ebefee')
+  await page.reload()
+  await expect(html).not.toHaveClass(/dark/)
+})
+
 test('Google connections: empty, cancelled, and a file that is not a key', async ({ page }) => {
   await signIn(page, owner.email)
   await expect(overview(page)).toBeVisible()
@@ -815,24 +844,37 @@ test('A GA4 property shows its Analytics data, and never a sum of daily users', 
   await expect(page.getByText('Google tokens today')).toBeVisible()
 })
 
-test('every page passes the accessibility scan', async ({ page }) => {
-  await page.goto('/admin')
-  await accessible(page) // sign-in
-  await signIn(page, owner.email)
-  await expect(overview(page)).toBeVisible()
-  await accessible(page)
-  for (const list of ['connections', 'gsc', 'ga4', 'users', 'audit-log']) {
-    await page.goto(`/admin/${list}`)
+for (const theme of ['light', 'dark'])
+  test(`every page passes the accessibility scan, ${theme}`, async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'theme', value: theme, url: baseURL }])
+    await page.goto('/admin')
+    await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /^((?!dark).)*$/)
+    await accessible(page) // sign-in
+    await signIn(page, owner.email)
+    await expect(overview(page)).toBeVisible()
     await accessible(page)
-    // The first entry of each list, which is a page or a drawer.
-    await page.locator('tbody a').first().click()
-    await page.waitForURL(/\/\d+$|entry=/)
-    await expect(page.getByRole('heading').first()).toBeVisible()
+    for (const list of ['connections', 'gsc', 'ga4', 'users', 'audit-log']) {
+      await page.goto(`/admin/${list}`)
+      await accessible(page)
+      // The first entry of each list, which is a page or a drawer.
+      await page.locator('tbody a').first().click()
+      await page.waitForURL(/\/\d+$|entry=/)
+      await expect(page.getByRole('heading').first()).toBeVisible()
+      await accessible(page)
+    }
+    // The two pages with charts.
+    for (const [list, name] of [
+      ['gsc', 'sc-domain:harborlight.example'],
+      ['ga4', 'Pine Studio'],
+    ]) {
+      await page.goto(`/admin/${list}`)
+      await page.getByRole('link', { name }).click()
+      await expect(page.getByText(/compared with/)).toBeVisible()
+      await accessible(page)
+    }
+    await page.goto('/admin/users/new')
     await accessible(page)
-  }
-  await page.goto('/admin/users/new')
-  await accessible(page)
-})
+  })
 
 test('On a phone: every page fits, the bar and the edge swipe work, and no connection says so', async ({
   browser,
