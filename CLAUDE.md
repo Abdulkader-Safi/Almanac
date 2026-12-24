@@ -43,7 +43,7 @@ docker compose up -d --build   # the real thing: app, worker, postgres
 
 ## Design
 
-The dashboard at `/admin` is our own set of pages in shadcn/ui on top of Payload's auth and data, not Payload's stock admin. Screens come from Figma; each card lists its node IDs. Page content is at most 1600px wide, not counting the sidebar. Use the theme variables, never a raw colour. Every admin page and server action starts with `requireAdmin()`; the layout alone is not a guard. Compare Payload errors by `error.name`, because `instanceof` fails in the production build. Wording follows the brand page: "property" not "website", "AI app" not "client", "Reconnect" not "Re-authenticate".
+The dashboard at `/admin` is our own set of pages in shadcn/ui on top of Payload's auth and data, not Payload's stock admin. Screens come from Figma; each card lists its node IDs. Page content is at most 1600px wide, not counting the sidebar. Use the theme variables, never a raw colour. Every admin page and server action starts with `requireAdmin()`; the layout alone is not a guard. Users also sign in, for their own properties and password only: those pages start with `requireUser()` and look up properties through `canSee()`. `adminApi` closes `/api` to users. Compare Payload errors by `error.name`, because `instanceof` fails in the production build. Wording follows the brand page: "property" not "website", "AI app" not "client", "Reconnect" not "Re-authenticate".
 
 ## Architecture
 

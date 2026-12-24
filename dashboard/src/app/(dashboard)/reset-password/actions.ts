@@ -7,13 +7,13 @@ import { getPayload, type ValidationError } from 'payload'
 import { resetPassword } from '@/lib/resetPassword'
 import { startSession } from '@/lib/session'
 
-export type State = { done?: boolean; broken?: boolean; error?: string }
+export type State = { broken?: boolean; error?: string }
 
 export async function choosePassword(_: State, form: FormData): Promise<State> {
   const payload = await getPayload({ config })
-  let result
+  let token
   try {
-    result = await resetPassword(payload, {
+    token = await resetPassword(payload, {
       token: String(form.get('token') ?? ''),
       password: String(form.get('password') ?? ''),
       apps: form.get('apps') === 'on',
@@ -27,7 +27,6 @@ export async function choosePassword(_: State, form: FormData): Promise<State> {
     if (name === 'APIError') return { broken: true }
     throw error
   }
-  if (!result.admin) return { done: true }
-  await startSession(payload, result.token, false)
+  await startSession(payload, token, false)
   redirect('/admin')
 }

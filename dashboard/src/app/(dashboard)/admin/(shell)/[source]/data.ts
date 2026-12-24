@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { canSee } from '@/access/canSee'
 import { active, nameOf, sourceOf, type Property, type Source } from '@/lib/sync/runs'
 import { months } from '@/lib/sync/work'
 import type { GoogleConnection, SyncRun, User } from '@/payload-types'
@@ -86,10 +87,17 @@ export type Row = {
   connections: string[]
 }
 
-export async function loadRows(payload: Payload, source: Source) {
+/** For a user: their own properties, and nothing about connections or other people. */
+export async function loadRows(payload: Payload, source: Source, user: User) {
+  const admin = user.role === 'admin'
   const [{ docs }, { connections, users, unfinished }] = await Promise.all([
-    payload.find({ collection: `${source}-properties`, pagination: false, depth: 0 }),
-    loadAround(payload, source),
+    payload.find({
+      collection: `${source}-properties`,
+      where: admin ? {} : canSee(user, source),
+      pagination: false,
+      depth: 0,
+    }),
+    admin ? loadAround(payload, source) : { connections: [], users: [], unfinished: [] },
   ])
   const emails = new Map(connections.map((c) => [c.id, c.email]))
   const rows = (docs as Property[]).map((property): Row => {
@@ -116,7 +124,7 @@ export async function loadRows(payload: Payload, source: Source) {
   const plain = (name: string) => name.replace(/^(sc-domain:|https?:\/\/)/, '')
   rows.sort(
     (a, b) =>
-      states.indexOf(a.state) - states.indexOf(b.state) ||
+      (admin ? states.indexOf(a.state) - states.indexOf(b.state) : 0) ||
       plain(a.name).localeCompare(plain(b.name), 'en'),
   )
   return { rows, busy: unfinished.length > 0 }

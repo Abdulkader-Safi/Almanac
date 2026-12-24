@@ -129,8 +129,8 @@ it('logs a sign-in with the app it was for, and nothing when it fails', async ()
     data.set('password', password)
     return data
   }
-  await passwordLogin(payload, form('wrong'), 'Claude')
-  await passwordLogin(payload, form(lina.password), 'Claude')
+  await passwordLogin(payload, form('wrong'), { app: 'Claude' })
+  await passwordLogin(payload, form(lina.password), { app: 'Claude' })
   await passwordLogin(payload, form(lina.password))
   const raw = await entries()
   expect(raw.map(({ kind, userEmail, clientName }) => [kind, userEmail, clientName])).toEqual([

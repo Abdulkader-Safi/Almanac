@@ -3,9 +3,11 @@ import { sql } from '@payloadcms/db-postgres/drizzle'
 import { Clock } from 'lucide-react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
+import { getPayload, type Payload } from 'payload'
 import { cache, type ReactNode } from 'react'
 
+import { canSee } from '@/access/canSee'
+import { isAdmin } from '@/access/isAdmin'
 import { Page } from '@/components/shell/page'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -19,7 +21,7 @@ import { Progress } from '@/components/ui/progress'
 import { SyncStatus } from '@/components/ui/sync-status'
 import { Time } from '@/components/ui/time'
 import { inSyncZone, nightlyTime } from '@/jobs/nightly'
-import { requireAdmin } from '@/lib/admin'
+import { requireUser } from '@/lib/admin'
 import { dateIn, lastMonth } from '@/lib/dates'
 import {
   GA4_TOKENS,
@@ -28,7 +30,14 @@ import {
   quotaReset,
   tokensUsed,
 } from '@/lib/google/limiter'
-import { active, backfillMonths, resyncLimits, zoneOf, type Property } from '@/lib/sync/runs'
+import {
+  active,
+  backfillMonths,
+  resyncLimits,
+  zoneOf,
+  type Property,
+  type Source,
+} from '@/lib/sync/runs'
 import type { SyncRun, User } from '@/payload-types'
 
 import { permissionOf } from '../../connections/data'
@@ -60,19 +69,23 @@ type Props = {
 /** Once per request: the title of the page asks for it too. */
 const find = cache(async (source: string, id: string) => {
   if (!isSource(source) || !/^\d{1,9}$/.test(id)) notFound()
+  const user = await requireUser()
+  const admin = isAdmin({ req: { user } })
   const payload = await getPayload({ config })
-  const property = (await payload.findByID({
+  const { docs } = await payload.find({
     collection: `${source}-properties`,
-    id: Number(id),
+    // Someone else's property is as missing as one that never existed.
+    where: { and: [{ id: { equals: Number(id) } }, admin ? {} : canSee(user, source)] },
+    limit: 1,
     depth: 0,
-    disableErrors: true,
-  })) as Property | null
+  })
+  const property = docs[0] as Property | undefined
   if (!property) notFound()
-  return { payload, source, property }
+  return { payload, source, property, admin }
 })
 
 async function load({ params }: Pick<Props, 'params'>) {
-  await requireAdmin()
+  await requireUser() // before the address is looked at, so nobody learns more from it signed out
   const { source, id } = await params
   return find(source, id)
 }
@@ -82,12 +95,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function PropertyPage(props: Props) {
-  const { payload, source, property } = await load(props)
+  const { payload, source, property, admin } = await load(props)
   const path = `/admin/${source}/${property.id}`
   const { view, days, type } = await props.searchParams
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
   // The sync has nothing to do with the numbers, so each view loads only its own.
   const asked = { days: text(days), type: text(type) }
+  if (!admin) return <Numbers {...{ payload, source, property, path, asked }} />
   const mine = { source: { equals: source }, propertyRef: { equals: property.id } }
   const [search, analytics, around, { docs: runs }] = await Promise.all([
     'siteUrl' in property && view !== 'sync' ? loadSearchData(payload, property, asked) : null,
@@ -185,6 +199,46 @@ export default async function PropertyPage(props: Props) {
             {property.enabled && <WhoCanAsk users={canAsk(around.users, property)} />}
           </div>
         </div>
+      )}
+    </Page>
+  )
+}
+
+/** What a user gets: the saved numbers, without the sync, the connections and who else can ask. */
+async function Numbers({
+  payload,
+  source,
+  property,
+  path,
+  asked,
+}: {
+  payload: Payload
+  source: Source
+  property: Property
+  path: string
+  asked: { days?: string; type?: string }
+}) {
+  const { lastSyncAt } = property
+  return (
+    <Page
+      title={nameOf(property)}
+      parent={{ href: `/admin/${source}`, label: titles[source] }}
+      badge={
+        lastSyncAt && (
+          <Badge>
+            Updated <Time value={lastSyncAt} />
+          </Badge>
+        )
+      }
+    >
+      {'siteUrl' in property ? (
+        <SearchView
+          data={await loadSearchData(payload, property, asked)}
+          path={path}
+          siteUrl={nameOf(property)}
+        />
+      ) : (
+        <AnalyticsView data={await loadAnalyticsData(payload, property, asked)} path={path} />
       )}
     </Page>
   )

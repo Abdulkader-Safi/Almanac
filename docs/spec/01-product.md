@@ -37,7 +37,7 @@ Versus the main competitor, Windsor.ai, the user gets:
 - A saved history: repeat questions cost no Google quota, and data older than Google's 16-month window is kept.
 - Any MCP client: Claude or ChatGPT over standard MCP with OAuth, not one vendor's connector.
 
-What it deliberately is not: a reporting or dashboard product for clients (the dashboard is an admin console), a write tool (no sitemap submission, no settings changes), or a replacement for Looker Studio. Charts and reports are left to the AI assistant.
+What it deliberately is not: a reporting product for clients (users can look at the saved numbers of their own properties, and that is all the dashboard does for them), a write tool (no sitemap submission, no settings changes), or a replacement for Looker Studio. Charts and reports are left to the AI assistant.
 
 ## Product category
 
@@ -87,7 +87,7 @@ None.
 4. **Licence : RESOLVED.** Open source, MIT, under Safi's name.
 5. **Google access : RESOLVED.** Both: the admin connects Google accounts by signing in through the dashboard (main path), and service accounts are supported too.
 6. **Business model : RESOLVED.** Free, used by dsrpt for its clients.
-7. **Dashboard role : RESOLVED.** Admin console only: connect Google accounts, create users, assign sites. Clients don't use it.
+7. **Dashboard role : RESOLVED.** Admins connect Google accounts, create users and assign sites. Users see the saved numbers of their own properties and change their password (changed on 2026-12-24, asked for by Safi. Before, users had no dashboard).
 8. **Clarity : RESOLVED.** Not in v1. Comes back in v2.
 9. **ChatGPT : RESOLVED.** Claude and ChatGPT are both tested at launch.
 10. **Success targets : RESOLVED.** Internal tool, no adoption targets. The history should answer most calls once it has filled.

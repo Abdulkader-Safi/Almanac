@@ -18,11 +18,6 @@ const problems = {
   disabled: (
     <Alert role="alert" tone="destructive" title="This account is disabled, ask your admin" />
   ),
-  'not-admin': (
-    <Alert role="alert" tone="warning" title="This account can't open the dashboard">
-      Use it to sign in from your AI app instead.
-    </Alert>
-  ),
 }
 
 export function SignInForm() {

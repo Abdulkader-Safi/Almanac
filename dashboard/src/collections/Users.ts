@@ -162,6 +162,8 @@ async function anotherAdmin(req: PayloadRequest, id: number | string) {
 export const Users: CollectionConfig = {
   slug: 'users',
   auth: {
+    // Only the ids of someone's properties. Payload would load each one, with its Google connections.
+    depth: 0,
     // Every request re-reads the user row, so a long session still ends when the admin is disabled.
     // `startSession` makes it a day without "Keep me signed in".
     tokenExpiration: 30 * 24 * 60 * 60,
@@ -268,6 +270,7 @@ export const Users: CollectionConfig = {
     afterLogin: [
       ({ req, user }) =>
         !req.context.byEmail && // `resetPassword` writes its own entry
+        !req.context.onlyCheck && // someone changing their password, see `changePassword`
         audit(req, user, {
           kind: 'sign_in',
           tool: 'sign_in',
@@ -281,9 +284,9 @@ export const Users: CollectionConfig = {
         if (user.disabled) {
           throw new APIError('This account is disabled, ask your admin.', 403, null, true)
         }
-        // User accounts only sign in on the MCP page, which goes through the Local API.
+        // Users sign in on our own pages, which go through the Local API. The API is for admins.
         if (req.payloadAPI === 'REST' && user.role !== 'admin') {
-          throw new APIError('Only admins can open the dashboard.', 403, null, true)
+          throw new APIError('Only admins can use the API.', 403, null, true)
         }
       },
     ],

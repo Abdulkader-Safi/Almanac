@@ -51,8 +51,20 @@ function LastSync({ property: { state, lastSyncAt } }: { property: Row }) {
   return state === 'off' ? 'Never' : 'Not yet'
 }
 
-export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; properties: Row[] }) {
-  const ga4 = source === 'ga4'
+/** Columns about running Almanac. A user doesn't get them. */
+const forAdmins = ['On', 'Sync', 'Users']
+
+export function PropertyList({
+  source,
+  properties,
+  admin,
+}: {
+  source: 'gsc' | 'ga4'
+  properties: Row[]
+  admin: boolean
+}) {
+  const hidden = [...(source === 'ga4' ? [] : [zone]), ...(admin ? [] : forAdmins)]
+  const show = (_: unknown, i: number) => !hidden.includes(columns[i].head)
   const [text, setText] = useState('')
   const [sync, setSync] = useState('all')
   const [connection, setConnection] = useState('all')
@@ -79,23 +91,27 @@ export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; pr
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <Filter name="Sync" value={sync} onChange={setSync} options={syncs} />
-        <Filter
-          name="Connection"
-          value={connection}
-          onChange={setConnection}
-          options={[all, ...emails.map((email) => ({ value: email, label: email }))]}
-        />
-        <Filter name="On" value={on} onChange={setOn} options={switches} />
+        {admin && (
+          <>
+            <Filter name="Sync" value={sync} onChange={setSync} options={syncs} />
+            <Filter
+              name="Connection"
+              value={connection}
+              onChange={setConnection}
+              options={[all, ...emails.map((email) => ({ value: email, label: email }))]}
+            />
+            <Filter name="On" value={on} onChange={setOn} options={switches} />
+          </>
+        )}
       </div>
       <Card>
         {shown.length ? (
           <DataTable
-            className={source === 'gsc' ? 'min-w-240' : 'min-w-280'}
+            className={!admin ? 'min-w-200' : source === 'gsc' ? 'min-w-240' : 'min-w-280'}
             row="h-13"
             size={25}
             resetKey={[text, sync, connection, on].join()}
-            columns={ga4 ? columns : columns.filter(({ head }) => head !== zone)}
+            columns={columns.filter(show)}
             rows={shown.map((p) => ({
               key: p.id,
               cells: [
@@ -109,7 +125,7 @@ export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; pr
                   show: <TwoLines title={p.name} detail={p.detail} />,
                   sort: p.name.replace(/^(sc-domain:|https?:\/\/)/, ''),
                 },
-                ...(ga4 ? [p.zone ?? ''] : []),
+                p.zone ?? '',
                 {
                   show: p.history ?? (p.enabled ? 'None yet' : 'None'),
                   sort: p.history,
@@ -127,12 +143,12 @@ export function PropertyList({ source, properties }: { source: 'gsc' | 'ga4'; pr
                 { show: <LastSync property={p} />, sort: p.lastSyncAt },
                 p.users,
                 { show: <RowLink href={`/admin/${source}/${p.id}`} label={p.name} /> },
-              ],
+              ].filter(show),
             }))}
           />
         ) : (
           <EmptyState icon={Search} title="No property matches">
-            Try another name, or set the filters to All.
+            {admin ? 'Try another name, or set the filters to All.' : 'Try another name.'}
           </EmptyState>
         )}
       </Card>

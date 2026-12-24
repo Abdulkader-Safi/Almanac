@@ -299,7 +299,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 
 ### POC (M0 to M4): GSC answers from history in Claude, scoped per user
 
-- [x] **FR-AUTH-01** `/admin` requires an admin sign-in; a user-role account can't get in.
+- [x] **FR-AUTH-01** `/admin` requires sign-in; a user-role account gets no admin page.
 - [x] **FR-AUTH-02** An empty database offers "create first admin", and only then.
 - [x] **FR-GOOG-01** An admin connects a Google account from the dashboard with read-only GSC and Analytics access.
 - [x] **FR-GOOG-02** Two Google accounts can be connected at once.
@@ -315,6 +315,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 - [x] **FR-USER-04** Disabling a user blocks sign-in and fails a live AI session on its next call.
 - [x] **FR-USER-05** Deleting a user asks for confirmation; their audit entries remain with their email.
 - [x] **FR-USER-06** Unassigning a property makes the next question about it return "not available to you".
+- [x] **FR-USER-07** A user signs in to the dashboard, sees only their own properties and changes their own password.
 - [ ] **FR-MCP-01** The `/mcp` URL adds as a custom connector in Claude (web and phone) and ChatGPT and lists the tools.
 - [ ] **FR-MCP-02** Connecting opens Almanac's sign-in page; after sign-in, tools work; no client ID is typed.
 - [x] **FR-MCP-03** Every tool, called by a user for an unassigned property, returns "not available to you" with no data and no Google call; admins see all enabled properties.
@@ -399,7 +400,7 @@ Exit criteria: every acceptance box below ticked; both instances running from th
 Don't build these even if they look easy:
 
 - Microsoft Clarity (v2).
-- A client-facing dashboard or charts. (Admins do get charts, on a property's own page, for Search Console and GA4. Safi asked for it on 2026-12-23. Users still ask their AI app.)
+- A client portal with branding or reports. (A property's own page has charts since 2026-12-23, and users see it for their own properties since 2026-12-24. Safi asked for both.)
 - Any write to Google: sitemap submit or delete, adding or removing sites.
 - Email invites. (Password reset and failure alerts by email were on this list too. Safi asked for them on 2026-12-23, see `docs/email-brief.md`.)
 - History export as CSV or JSON.

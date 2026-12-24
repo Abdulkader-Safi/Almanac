@@ -64,8 +64,7 @@ describe('forgotten password', () => {
     expect(rows[0].t).toMatch(/^[0-9a-f]{64}$/)
     expect(await linkWorks(payload, rows[0].t as string)).toBe(false)
 
-    const result = await resetPassword(payload, { token, password: 'new horse', apps: true })
-    expect(result.admin).toBe(true)
+    await resetPassword(payload, { token, password: 'new horse', apps: true })
     const headers = new Headers({ authorization: `JWT ${old}` })
     expect((await payload.auth({ headers })).user).toBeNull()
     await expect(signIn(admin.email, password)).rejects.toThrow()
@@ -83,12 +82,12 @@ describe('forgotten password', () => {
     expect(JSON.stringify([docs, mails[1]])).not.toContain('new horse')
   })
 
-  it('works for people who only use an AI app', async () => {
+  it('signs a user in too', async () => {
     await emailResetLink(payload, member.email)
     const token = tokenIn(mails[0])
-    expect(await resetPassword(payload, { token, password: 'other', apps: false })).toMatchObject({
-      admin: false,
-    })
+    const session = await resetPassword(payload, { token, password: 'other', apps: false })
+    const headers = new Headers({ authorization: `JWT ${session}` })
+    expect((await payload.auth({ headers })).user).toMatchObject({ id: member.id })
   })
 
   it('sends nothing to strangers and disabled accounts, and an old link stops', async () => {

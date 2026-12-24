@@ -67,6 +67,13 @@ const toasted = (page: Page, message: string | RegExp) =>
   expect(page.getByText(message).first()).toBeVisible()
 const overview = (page: Page) => page.getByRole('heading', { name: 'Overview' })
 
+/** A user who asks for an admin page gets their properties instead. */
+async function expectOnlyProperties(page: Page) {
+  for (const path of adminPages.filter((path) => !/(gsc|ga4)$/.test(path))) {
+    await page.goto(path)
+    await expect(page, path).toHaveURL('/admin/gsc')
+  }
+}
 async function expectRefusedEverywhere(page: Page) {
   for (const path of adminPages) {
     await page.goto(path)
@@ -124,10 +131,11 @@ test('a wrong password and an unknown email get the same message', async ({ page
   }
 })
 
-test('a user account is refused on every admin page', async ({ page }) => {
+test('a user without properties gets no admin page', async ({ page }) => {
   await signIn(page, member.email)
-  await expect(page.getByText("This account can't open the dashboard")).toBeVisible()
-  await expectRefusedEverywhere(page)
+  await expect(page.getByText('Your admin can assign one to you.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Connect Google account' })).toHaveCount(0)
+  await expectOnlyProperties(page)
 })
 
 test('an admin made a user or disabled mid-session is out at once', async ({ page, browser }) => {
@@ -141,7 +149,7 @@ test('an admin made a user or disabled mid-session is out at once', async ({ pag
     page.request.patch(`/api/users?where[email][equals]=${second.email}`, { data })
 
   expect((await change({ role: 'user' })).status()).toBe(200)
-  await expectRefusedEverywhere(other)
+  await expectOnlyProperties(other)
 
   expect((await change({ role: 'admin', disabled: true })).status()).toBe(200)
   await expectRefusedEverywhere(other)
@@ -290,7 +298,7 @@ test('Google connections: every state, the switches and a disconnect', async ({ 
 test('Users: create with properties, edit, disable, reset and delete', async ({ page }) => {
   const lina = { name: 'Lina Farah', email: 'lina@cedarandsalt.example' }
   const canSignIn = async (secret: string) => {
-    // The dashboard refuses user accounts with 403 after a right password, and says 401 to a wrong one.
+    // The API refuses user accounts with 403 after a right password, and says 401 to a wrong one.
     const data = { email: lina.email, password: secret }
     const res = await page.request.post('/api/users/login', { data })
     return res.status() === 403 ? (await res.json()).errors[0].message : false
@@ -902,6 +910,169 @@ for (const theme of ['light', 'dark'])
     await page.goto('/admin/users/new')
     await accessible(page)
   })
+
+test('A user sees their own properties, and nothing else', async ({ page, browser }) => {
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  const ids = async (slug: string) => {
+    const { docs } = await (await page.request.get(`/api/${slug}?limit=0&depth=0`)).json()
+    return (name: string): number =>
+      docs.find((d: Record<string, string>) => [d.siteUrl, d.displayName, d.email].includes(name))
+        .id
+  }
+  const [gsc, ga4, users] = [
+    await ids('gsc-properties'),
+    await ids('ga4-properties'),
+    await ids('users'),
+  ]
+  const change = async (data: object) => {
+    const res = await page.request.patch(`/api/users/${users(member.email)}`, { data })
+    expect(res.status()).toBe(200)
+  }
+  const harbor = 'sc-domain:harborlight.example'
+  // An earlier test gave them another password.
+  await change({ password, gscProperties: [gsc(harbor)], ga4Properties: [ga4('Pine Studio')] })
+  // What the browser sends for an admin's button, to send again as the user.
+  const asked = page.waitForRequest((request) => 'next-action' in request.headers())
+  await page.getByRole('button', { name: /Admin$/ }).click()
+  await page.getByRole('menuitem', { name: 'Send test email' }).click()
+  const adminAction = (await asked).headers()['next-action']
+
+  const theirs = await (await browser.newContext()).newPage()
+  await signIn(theirs, member.email)
+  await expect(theirs).toHaveURL('/admin/gsc')
+  await expectOnlyProperties(theirs)
+  const menu = theirs.getByRole('navigation', { name: 'Main' })
+  await expect(menu.getByRole('link')).toHaveText(['GSC properties1', 'GA4 properties1'])
+  await expect(theirs.getByRole('row')).toHaveCount(2)
+  await expect(theirs.getByRole('switch')).toHaveCount(0)
+  await expect(theirs.getByRole('button', { name: 'Turn on notifications' })).toHaveCount(0)
+  await accessible(theirs)
+
+  // Neither the pages nor the data behind them name a connection, a person or another property.
+  for (const path of ['/admin/gsc', '/admin/ga4', `/admin/gsc/${gsc(harbor)}`, '/admin/account']) {
+    const source = await (await theirs.request.get(path)).text()
+    expect(source, path).toContain(member.name)
+    for (const secret of ['gserviceaccount', 'anna@', owner.email, 'foldworks', 'Foldworks']) {
+      expect(source, path).not.toContain(secret)
+    }
+  }
+
+  await theirs.getByRole('link', { name: harbor }).click()
+  await expect(theirs.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
+  await expect(theirs.getByText('Sync and access')).toHaveCount(0)
+  await expect(theirs.getByRole('button', { name: /sync/i })).toHaveCount(0)
+  await accessible(theirs)
+  await theirs.goto(`/admin/gsc/${gsc(harbor)}?view=sync`)
+  await expect(theirs.getByRole('heading', { name: 'Clicks per day' })).toBeVisible()
+  await theirs.goto(`/admin/ga4/${ga4('Pine Studio')}`)
+  await expect(theirs.getByRole('heading', { name: 'Active users per day' })).toBeVisible()
+
+  // Another property looks like one that never existed.
+  const answers = []
+  for (const path of [
+    `gsc/${gsc('sc-domain:foldworks.example')}`,
+    `ga4/${ga4('Foldworks')}`,
+    'gsc/999999',
+  ]) {
+    const response = await theirs.goto(`/admin/${path}`)
+    answers.push([response!.status(), await theirs.locator('body').innerText()])
+  }
+  expect(answers[0][0]).toBe(404)
+  expect(answers[1]).toEqual(answers[0])
+  expect(answers[2]).toEqual(answers[0])
+
+  // The whole API is closed to them, Payload's own collections included. Only the renewal works.
+  for (const path of [
+    'users',
+    'users/me',
+    `users/${users(member.email)}`,
+    'gsc-properties',
+    `gsc-properties/${gsc(harbor)}`,
+    'google-connections',
+    'audit-log',
+    'payload-locked-documents',
+    'payload-preferences/any',
+    'payload-jobs/run',
+  ]) {
+    expect((await theirs.request.get(`/api/${path}`)).status(), path).toBe(403)
+  }
+  const myself = `/api/users/${users(member.email)}`
+  for (const [path, data] of [
+    [myself, { role: 'admin' }],
+    [`/api/gsc-properties/${gsc(harbor)}`, { enabled: false }],
+  ] as const) {
+    expect((await theirs.request.patch(path, { data })).status(), path).toBe(403)
+  }
+  const locked = { data: { globalSlug: 'x' } }
+  const lock = await theirs.request.post('/api/payload-locked-documents', locked)
+  expect(lock.status()).toBe(403)
+  const renewed = await theirs.request.post('/api/users/refresh-token')
+  expect(renewed.status()).toBe(200)
+  expect(await renewed.text()).not.toMatch(/"(hash|salt|secret)"|gserviceaccount/)
+
+  const action = await theirs.request.post('/admin/gsc', {
+    headers: { 'next-action': adminAction, 'content-type': 'text/plain;charset=UTF-8' },
+    data: '[]',
+    maxRedirects: 0,
+  })
+  expect(action.headers()['x-action-redirect']).toContain('/admin/gsc')
+
+  // Taking a property away counts on the next click.
+  await theirs.goto('/admin/gsc')
+  await expect(theirs.getByRole('link', { name: harbor })).toBeVisible()
+  await change({ gscProperties: [] })
+  await theirs.getByRole('link', { name: harbor }).click()
+  await expect(theirs.getByRole('heading', { name: 'Clicks per day' })).toHaveCount(0)
+  await theirs.goto('/admin')
+  await expect(theirs).toHaveURL('/admin/ga4') // the only kind they have left
+
+  await theirs.setViewportSize({ width: 390, height: 844 })
+  await expect(menu.getByRole('link')).toHaveText(['GSC', 'GA4'])
+  for (const path of ['/admin/ga4', `/admin/ga4/${ga4('Pine Studio')}`, '/admin/account']) {
+    await theirs.goto(path)
+    await expect(theirs.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await theirs.evaluate(() => document.documentElement.scrollWidth), path).toBe(390)
+    await accessible(theirs)
+  }
+  await change({ disabled: true })
+  await theirs.goto('/admin/ga4')
+  await expect(theirs).toHaveURL('/admin/sign-in')
+  await change({ disabled: false })
+})
+
+test('A user changes their own password', async ({ page, browser }) => {
+  const elsewhere = await (await browser.newContext()).newPage()
+  for (const p of [elsewhere, page]) {
+    await signIn(p, member.email)
+    await expect(p).toHaveURL('/admin/ga4')
+  }
+  await page.getByRole('button', { name: /User$/ }).click()
+  await page.getByRole('menuitem', { name: 'Your account' }).click()
+  await expect(page).toHaveURL('/admin/account')
+  await accessible(page)
+  const change = async (current: string, next: string) => {
+    await page.getByLabel('Current password').fill(current)
+    await page.getByLabel('New password').fill(next)
+    await page.getByRole('button', { name: 'Change password' }).click()
+  }
+  await change('not this one', 'amber-harbor-31-kite')
+  await expect(page.getByText('This is not your current password.')).toBeVisible()
+  await change(password, 'amber-harbor-31-kite')
+  await expect(page.getByText('Your password is changed')).toBeVisible()
+
+  await page.reload() // still signed in here, and nowhere else
+  await expect(page).toHaveURL('/admin/account')
+  await elsewhere.goto('/admin/ga4')
+  await expect(elsewhere).toHaveURL('/admin/sign-in')
+  await signIn(elsewhere, member.email)
+  await expect(elsewhere.getByText('Email or password is wrong')).toBeVisible()
+  await signIn(elsewhere, member.email, 'amber-harbor-31-kite')
+  await expect(elsewhere).toHaveURL('/admin/ga4')
+
+  await change('amber-harbor-31-kite', password)
+  await expect(page.getByText('Your password is changed')).toBeVisible()
+})
 
 test('On a phone: every page fits, the bar and the edge swipe work, and no answer says so', async ({
   browser,

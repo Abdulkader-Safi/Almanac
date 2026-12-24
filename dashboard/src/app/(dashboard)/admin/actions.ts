@@ -11,14 +11,14 @@ import {
   type ValidationError,
 } from 'payload'
 
-import { getAdmin, requireAdmin } from '@/lib/admin'
+import { getUser, requireAdmin, requireUser } from '@/lib/admin'
 import { mailOn, mailProblem, sendTest } from '@/lib/mail'
 import { passwordLogin, type Problem } from '@/lib/passwordLogin'
 import { removeDevices } from '@/lib/push'
 import { startSession } from '@/lib/session'
 
 export type SignInState = {
-  problem?: Problem | 'not-admin'
+  problem?: Problem
   email?: string
   keep?: boolean
 }
@@ -39,7 +39,7 @@ const nameOf = (error: unknown) => (error instanceof Error ? error.name : '')
 
 /** Set here and not by the page: Safari forgets a page's own cookies after a week. */
 export async function setTheme(dark: boolean) {
-  await requireAdmin()
+  await requireUser()
   ;(await cookies()).set('theme', dark ? 'dark' : 'light', {
     maxAge: 60 * 60 * 24 * 365,
     httpOnly: true,
@@ -52,10 +52,8 @@ export async function signIn(_: SignInState, form: FormData): Promise<SignInStat
   const keep = form.get('keep') === 'on'
   const result = await passwordLogin(payload, form)
   if ('problem' in result) return { ...result, keep }
-  const { email, token, user } = result
-  if (user.role !== 'admin' || !token) return { problem: 'not-admin', email, keep }
-  await startSession(payload, token, keep)
-  redirect('/admin')
+  await startSession(payload, result.token!, keep)
+  redirect('/admin') // a user goes on to their properties from there
 }
 
 export async function createFirstAdmin(
@@ -89,7 +87,7 @@ export async function createFirstAdmin(
 
 /** `endpoint` is this device's address for notifications, if they are on. */
 export async function signOut(endpoint?: string) {
-  const user = await getAdmin()
+  const user = await getUser()
   const payload = await getPayload({ config })
   if (user) {
     if (endpoint) await removeDevices({ payload }, user.id, String(endpoint))
@@ -100,6 +98,36 @@ export async function signOut(endpoint?: string) {
   }
   ;(await cookies()).delete(`${payload.config.cookiePrefix}-token`)
   redirect('/admin/sign-in?signed-out')
+}
+
+export type PasswordState = { problem?: Problem; error?: string; done?: boolean }
+
+/** Someone's own password. The current one is asked for, so an open browser alone isn't enough. */
+export async function changePassword(_: PasswordState, form: FormData): Promise<PasswordState> {
+  const user = await requireUser()
+  const payload = await getPayload({ config })
+  const password = text(form, 'password')
+  if (!password.trim()) return { error: 'Choose a password.' }
+  // The same check as signing in, so wrong guesses count against the same limit.
+  const check = new FormData()
+  check.set('email', user.email)
+  check.set('password', text(form, 'current'))
+  const result = await passwordLogin(payload, check, { onlyCheck: true })
+  if ('problem' in result) return { problem: result.problem }
+  try {
+    // Ends their other sessions, writes the audit log and sends the email, like a change by an admin.
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: { password },
+      user,
+      req: { query: form.get('apps') === 'on' ? { signOutApps: 'true' } : {} },
+    })
+  } catch (error) {
+    if (nameOf(error) !== 'ValidationError') throw error
+    return { error: (error as ValidationError).data.errors[0]?.message ?? 'Choose another one.' }
+  }
+  return { done: true }
 }
 
 /** Sends a test to the admin who asks. Answers with what went wrong, or null. */

@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { canSee } from '@/access/canSee'
 import type { OauthClient, User } from '@/payload-types'
 
 import { hash } from './authorize'
@@ -37,22 +38,16 @@ export async function resolveScope(payload: Payload, token: string): Promise<Sco
   })
   if (!user || user.disabled) return null
 
-  const visible = async (collection: 'gsc-properties' | 'ga4-properties', assigned: unknown) => {
+  const visible = async (source: 'gsc' | 'ga4') => {
     const { docs: on } = await payload.find({
-      collection,
-      where: {
-        enabled: { equals: true },
-        ...(user.role === 'admin' ? {} : { id: { in: assigned ?? [] } }),
-      },
+      collection: `${source}-properties`,
+      where: canSee(user, source),
       pagination: false,
       depth: 0,
       select: {},
     })
     return on.map(({ id }) => id)
   }
-  const [gscIds, ga4Ids] = await Promise.all([
-    visible('gsc-properties', user.gscProperties),
-    visible('ga4-properties', user.ga4Properties),
-  ])
+  const [gscIds, ga4Ids] = await Promise.all([visible('gsc'), visible('ga4')])
   return { user, client, expiresAt: new Date(found.expiresAt), gscIds, ga4Ids }
 }

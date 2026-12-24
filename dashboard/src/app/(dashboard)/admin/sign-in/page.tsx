@@ -5,7 +5,7 @@ import { getPayload } from 'payload'
 
 import { AuthPage } from '@/components/shell/auth-page'
 import { LeaveDevice } from '@/components/shell/leave-device'
-import { getAdmin } from '@/lib/admin'
+import { getUser } from '@/lib/admin'
 
 import { CreateAdminForm, SignInForm } from './forms'
 
@@ -16,7 +16,7 @@ export default async function SignInPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  if (await getAdmin()) redirect('/admin')
+  if (await getUser()) redirect('/admin')
   const payload = await getPayload({ config })
   const { totalDocs } = await payload.count({ collection: 'users' })
 

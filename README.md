@@ -2,7 +2,7 @@
 
 Almanac is a self-hosted MCP server that lets AI assistants read your Google Search Console and Google Analytics 4 data. It works with Claude, ChatGPT and Claude Code.
 
-You connect your Google accounts once, in an admin dashboard. Then you create a login for each person and pick which properties they can see. They paste one URL into their AI app, sign in with the email and password you gave them, and ask questions. Someone assigned one property can query that property and nothing else.
+You connect your Google accounts once, in a dashboard. Then you create a login for each person and pick which properties they can see. They paste one URL into their AI app, sign in with the email and password you gave them, and ask questions. Someone assigned one property can query that property and nothing else.
 
 Almanac saves every answer in Postgres. Search Console drops data after 16 months; Almanac keeps it. Dates more than 7 days old are fetched from Google once, and newer dates refresh when the saved copy is over an hour old.
 
@@ -98,6 +98,8 @@ Change `3000` if you set `ALMANAC_PORT`. Another reverse proxy works too, as lon
 3. Turn on the properties you want. The worker starts saving their history, up to 16 months back.
 4. Under "Users", create a login for each person and pick their properties.
 5. Give them the address `https://almanac.example.com/mcp`. In Claude or ChatGPT they add it as a custom connector and sign in with the login you made. In Claude Code: `claude mcp add --transport http almanac https://almanac.example.com/mcp`, then `/mcp` to sign in.
+
+The same login opens `https://almanac.example.com/admin`, where people see the saved numbers of their own properties and change their password.
 
 A Google service account works in place of step 2. Create one in the same Google Cloud project, make a JSON key for it, and give its email address access in Search Console and Analytics (Viewer is enough). Then upload the key under "Google connections".
 

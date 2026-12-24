@@ -26,18 +26,8 @@ export function BrokenLink() {
 }
 
 export function ResetForm({ token }: { token: string }) {
-  const [{ done, broken, error }, action, pending] = useActionState(choosePassword, {})
+  const [{ broken, error }, action, pending] = useActionState(choosePassword, {})
   if (broken) return <BrokenLink />
-  if (done) {
-    return (
-      <div role="status" className="flex flex-col gap-1.5">
-        <h1 className="text-title">Your password is changed</h1>
-        <p className="text-muted-foreground">
-          Go back to your AI app and sign in with the new one.
-        </p>
-      </div>
-    )
-  }
   return (
     <form action={action} className="flex flex-col gap-4">
       <h1 className="text-title">Choose a new password</h1>

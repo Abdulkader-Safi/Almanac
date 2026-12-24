@@ -139,7 +139,7 @@ export function CreateUser({
       >
         <DialogContent
           title={`${firstName(account.name)} can sign in now`}
-          description={`Send these three to ${firstName(account.name)}. The password shows only this once.`}
+          description={`Send these to ${firstName(account.name)}. The password shows only this once.`}
           footer={
             <>
               <CopyButton
@@ -152,6 +152,8 @@ export function CreateUser({
                   '',
                   `Email: ${account.email}`,
                   `Password: ${password}`,
+                  '',
+                  `The same email and password open your numbers at ${mcpAddress.replace(/mcp$/, 'admin')}`,
                 ].join('\n')}
               />
               <DialogClose asChild>

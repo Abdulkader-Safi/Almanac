@@ -27,9 +27,10 @@ export const myEndpoint = () =>
     () => undefined,
   )
 
-async function look(): Promise<State> {
+async function look(pushKey: string | null): Promise<State> {
   if (!('serviceWorker' in navigator)) return 'unsupported'
   await navigator.serviceWorker.register('/sw.js')
+  if (!pushKey) return 'unsupported' // only admins get notifications
   // Safari on an iPhone has notifications only in an app on the Home Screen.
   if (!('PushManager' in window) || !('Notification' in window)) {
     return isApple() ? 'install-first' : 'unsupported'
@@ -40,12 +41,12 @@ async function look(): Promise<State> {
 }
 
 /** Almanac as an app on this device: installing it, and its notifications. */
-export function useApp(pushKey: string) {
+export function useApp(pushKey: string | null) {
   const [state, setState] = useState<State>('loading')
   const [installer, setInstaller] = useState<InstallPrompt | null>(null)
 
   useEffect(() => {
-    look().then(setState, () => setState('unsupported'))
+    look(pushKey).then(setState, () => setState('unsupported'))
     const offer = (event: Event) => {
       event.preventDefault()
       setInstaller(event as InstallPrompt)
@@ -57,7 +58,7 @@ export function useApp(pushKey: string) {
       window.removeEventListener('beforeinstallprompt', offer)
       window.removeEventListener('appinstalled', installed)
     }
-  }, [])
+  }, [pushKey])
 
   return {
     state,

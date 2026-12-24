@@ -30,18 +30,18 @@ Account managers and SEO staff at dsrpt get a normal user account with many prop
 
 ### Not the target
 
-- Agencies that want a white-label client portal with charts and branded reports. Almanac has no client-facing dashboard.
+- Agencies that want a white-label client portal with charts and branded reports. Almanac shows a user the saved numbers of their properties and has no branding or reports.
 - People who want to change Google settings (submit sitemaps, add users) from AI. Almanac is read-only.
 - Non-technical self-hosters. Setup needs Docker, a Google Cloud project and a domain.
 
 ## Roles and permissions
 
-| Role  | Dashboard                                           | MCP                      | Google accounts                           | Users                                       | Properties                               |
-| ----- | --------------------------------------------------- | ------------------------ | ----------------------------------------- | ------------------------------------------- | ---------------------------------------- |
-| Admin | Full access, all collections                        | All properties           | Connect, disconnect, add service accounts | Create, edit, set password, disable, delete | Sync, enable or disable, assign to users |
-| User  | None. Sees only the sign-in screen during MCP OAuth | Assigned properties only | None                                      | None                                        | None                                     |
+| Role  | Dashboard                                          | MCP                      | Google accounts                           | Users                                       | Properties                               |
+| ----- | -------------------------------------------------- | ------------------------ | ----------------------------------------- | ------------------------------------------- | ---------------------------------------- |
+| Admin | Full access, all collections                       | All properties           | Connect, disconnect, add service accounts | Create, edit, set password, disable, delete | Sync, enable or disable, assign to users |
+| User  | Saved numbers of assigned properties, own password | Assigned properties only | None                                      | None                                        | None                                     |
 
-A user can't change their own password. The admin sets and resets passwords.
+Users have had the dashboard since 2026-12-24 (asked for by Safi). They change their own password there, and an admin can still set a new one.
 
 ## Jobs to be done
 
@@ -101,7 +101,7 @@ None.
 
 1. **Roles : RESOLVED.** Admin and user are the only roles. dsrpt staff are users with many properties assigned.
 2. **Assignment : RESOLVED.** Per property: GSC properties and GA4 properties are assigned to users separately.
-3. **Passwords : RESOLVED.** The admin sets and resets passwords and sends them to the user. No email sending in v1.
+3. **Passwords : RESOLVED.** The admin sets the first password and sends it to the user, who can change it in the dashboard.
 4. **Language : RESOLVED.** English-only dashboard and sign-in. The AI handles the user's language.
 5. **Property list outside the AI : RESOLVED.** None. Users ask the AI which sites they can see, and a tool lists their assigned properties.
 6. **Disabling a user : RESOLVED.** Cuts off signed-in AI sessions too. Their tokens fail on the next call.

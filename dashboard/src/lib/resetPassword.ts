@@ -92,7 +92,7 @@ export async function resetPassword(
     }
     await commitTransaction(req)
     void tellPasswordChanged(payload, user)
-    return { token: result.token!, admin: user.role === 'admin' }
+    return result.token!
   } catch (error) {
     await killTransaction(req)
     throw error

@@ -49,6 +49,8 @@ const items = [
 type Props = {
   id: number
   name: string
+  /** A user gets only their properties and their account. */
+  admin: boolean
   mcpAddress: string
   /** By href. An empty list shows no number. */
   counts: Record<string, number>
@@ -61,13 +63,14 @@ const tabs = [
   { ...items[3], label: 'GA4' },
   { ...items[4], label: 'Users' },
 ]
+const forUsers = ['/admin/gsc', '/admin/ga4']
 const isActive = (pathname: string, href: string) =>
   pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`))
 const tab =
   'flex h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-small font-medium [&_svg]:size-5'
 
 /** On a phone: a bar at the bottom, and the same menu in a panel from the left. */
-export function Sidebar({ pushKey, ...props }: Props & { pushKey: string }) {
+export function Sidebar({ pushKey, ...props }: Props & { pushKey: string | null }) {
   const [open, setOpen] = useState(false)
   const app = useApp(pushKey)
   const pathname = usePathname()
@@ -85,20 +88,22 @@ export function Sidebar({ pushKey, ...props }: Props & { pushKey: string }) {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-sidebar pb-[env(safe-area-inset-bottom)] select-none md:hidden"
         >
-          {tabs.map(({ href, label, icon: Icon }) => {
-            const active = isActive(pathname, href)
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(tab, active ? 'text-primary' : 'text-muted-foreground')}
-              >
-                <Icon aria-hidden />
-                {label}
-              </Link>
-            )
-          })}
+          {(props.admin ? tabs : tabs.filter(({ href }) => forUsers.includes(href))).map(
+            ({ href, label, icon: Icon }) => {
+              const active = isActive(pathname, href)
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(tab, active ? 'text-primary' : 'text-muted-foreground')}
+                >
+                  <Icon aria-hidden />
+                  {label}
+                </Link>
+              )
+            },
+          )}
           <Dialog.Trigger className={cn(tab, 'text-muted-foreground')}>
             <MenuIcon aria-hidden />
             Menu
@@ -141,6 +146,7 @@ const help = {
 function Content({
   id,
   name,
+  admin,
   mcpAddress,
   counts,
   app,
@@ -181,27 +187,29 @@ function Content({
   return (
     <>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5">
-        {items.map(({ href, label, icon: Icon }) => {
-          const active = isActive(pathname, href)
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onNavigate}
-              aria-current={active ? 'page' : undefined}
-              className={cn(
-                'flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 max-md:h-11',
-                active
-                  ? 'bg-primary-soft font-medium text-primary-soft-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-            >
-              <Icon aria-hidden className="size-4 shrink-0" />
-              <span className="flex-1 truncate">{label}</span>
-              {counts[href] > 0 && <span className="text-small">{counts[href]}</span>}
-            </Link>
-          )
-        })}
+        {(admin ? items : items.filter(({ href }) => forUsers.includes(href))).map(
+          ({ href, label, icon: Icon }) => {
+            const active = isActive(pathname, href)
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={onNavigate}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2.5 max-md:h-11',
+                  active
+                    ? 'bg-primary-soft font-medium text-primary-soft-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                )}
+              >
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span className="flex-1 truncate">{label}</span>
+                {counts[href] > 0 && <span className="text-small">{counts[href]}</span>}
+              </Link>
+            )
+          },
+        )}
       </nav>
 
       {canTurnOn && (
@@ -231,21 +239,25 @@ function Content({
             <Avatar name={name} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{name}</span>
-              <span className="block text-small text-muted-foreground">Admin</span>
+              <span className="block text-small text-muted-foreground">
+                {admin ? 'Admin' : 'User'}
+              </span>
             </span>
             <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </MenuTrigger>
           <MenuContent side="top" align="start" className="w-52 min-w-0">
             <MenuItem asChild>
-              <Link href={`/admin/users/${id}`} onClick={onNavigate}>
+              <Link href={admin ? `/admin/users/${id}` : '/admin/account'} onClick={onNavigate}>
                 <UserRound aria-hidden />
                 Your account
               </Link>
             </MenuItem>
-            <MenuItem onSelect={testEmail}>
-              <Mail aria-hidden />
-              Send test email
-            </MenuItem>
+            {admin && (
+              <MenuItem onSelect={testEmail}>
+                <Mail aria-hidden />
+                Send test email
+              </MenuItem>
+            )}
             <MenuItem onSelect={switchTheme}>
               <Moon aria-hidden className="dark:hidden" />
               <Sun aria-hidden className="hidden dark:block" />

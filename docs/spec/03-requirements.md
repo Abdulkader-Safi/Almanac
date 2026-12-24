@@ -17,8 +17,8 @@ Words used below:
 
 ### Admin sign-in (AUTH)
 
-- **FR-AUTH-01 [Must]** The dashboard must require an admin to sign in with email and password.
-  _Acceptance:_ Opening `/admin` signed out shows the sign-in page; a user-role account can't get past it.
+- **FR-AUTH-01 [Must]** The dashboard must require sign-in with email and password. Only an admin gets the admin pages.
+  _Acceptance:_ Opening `/admin` signed out shows the sign-in page; a user-role account gets only its own properties and its account page.
 - **FR-AUTH-02 [Must]** The first run must let the operator create the first admin account, and only when no admin exists.
   _Acceptance:_ On an empty database, `/admin` offers "create first admin". Once one exists, the offer is gone.
 
@@ -64,6 +64,8 @@ Words used below:
   _Acceptance:_ Delete asks for confirmation; after it, the user can't sign in and their audit log entries remain with the user's email.
 - **FR-USER-06 [Must]** Removing an assignment must take effect on the user's next call.
   _Acceptance:_ Unassigning a property mid-chat makes the next question about it return "not available to you".
+- **FR-USER-07 [Must]** A user must be able to sign in to the dashboard, see the saved numbers of the properties assigned to them, and change their own password. (Added on 2026-12-24, asked for by Safi.)
+  _Acceptance:_ An unassigned property looks like one that doesn't exist, admin pages and the API refuse them, and a new password needs the current one.
 
 ### MCP access (MCP)
 
@@ -191,7 +193,7 @@ Read-only. Tool shapes follow Google's own `analytics-mcp` server, minus its wri
 Three ways in.
 
 - Admins: email and password in the dashboard, created by the first-run screen or by another admin.
-- Users: email and password set by an admin. They sign in only on the MCP OAuth sign-in page, never the dashboard.
+- Users: email and password set by an admin. They sign in on the MCP OAuth sign-in page, and in the dashboard for their own properties.
 - MCP clients: OAuth 2.1 with dynamic client registration and PKCE, so Claude and ChatGPT connect with only the URL.
 - No self sign-up. No email-based password reset or SSO in v1 either, since an admin hands out every account by hand and the user count stays small.
 
@@ -247,7 +249,7 @@ Claude and ChatGPT come in through the MCP endpoint, with OAuth in front.
 ## Out of scope for MVP
 
 - Microsoft Clarity. Comes back in v2 (Stage 1).
-- A client dashboard or charts. Never: clients use their AI assistant.
+- A client portal with branding or reports. Users see the saved numbers of their properties (FR-USER-07), and ask their AI assistant for the rest.
 - Write tools such as sitemap submit or adding sites. Never, read-only by design.
 - Email for invites, password reset or alerts. v2 if needed.
 - History export as CSV or JSON. v2.
