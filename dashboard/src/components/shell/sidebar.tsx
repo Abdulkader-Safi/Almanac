@@ -40,7 +40,7 @@ import { useSwipe } from './use-swipe'
 
 const items = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
-  { href: '/admin/connections', label: 'Google connections', icon: KeyRound },
+  { href: '/admin/connections', label: 'Connect accounts', icon: KeyRound },
   { href: '/admin/gsc', label: 'GSC properties', icon: Search },
   { href: '/admin/ga4', label: 'GA4 properties', icon: Activity },
   { href: '/admin/umami', label: 'Umami', icon: ChartColumn },

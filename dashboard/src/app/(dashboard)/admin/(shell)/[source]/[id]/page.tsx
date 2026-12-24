@@ -291,7 +291,7 @@ function Failed({ property, connections }: { property: Property } & Around) {
         ) : (
           !activeConnection && (
             <Button asChild variant="outline" size="sm">
-              <Link href="/admin/connections">Google connections</Link>
+              <Link href="/admin/connections">Connect accounts</Link>
             </Button>
           )
         )

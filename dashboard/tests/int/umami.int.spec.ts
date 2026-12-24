@@ -7,7 +7,6 @@ import { umamiEndpoints } from '@/endpoints/umami'
 import { addDays, dateIn, midnight } from '@/lib/dates'
 import { umamiLink } from '@/lib/umami/client'
 import { checkUmami, connectUmami, removeUmami } from '@/lib/umami/connections'
-import { nothing } from '@/lib/umami/reports'
 import type { User } from '@/payload-types'
 
 import { ask, closeAll, connect, signIn } from '../mcpClient'
@@ -223,6 +222,17 @@ describe('the page', () => {
     expect(period!.points[0].now!.pageviews).toBe(350)
   })
 
+  it('has every week of a year, though Umami would answer in months', async () => {
+    const day = one.firstDay
+    one.firstDay = addDays(today, -800)
+    await add(one, 'Agency')
+    const [, shop] = await properties()
+    const { period } = await loadWebsite(payload, shop, '364')
+    one.firstDay = day
+    expect(period!.points.length).toBeGreaterThan(50)
+    expect(period!.points.every(({ now }) => now!.pageviews === 350)).toBe(true)
+  })
+
   it('shows only today before the first full day, and for no visits at all', async () => {
     await add(two, 'Own')
     const [cedar] = await properties()
@@ -235,7 +245,7 @@ describe('the page', () => {
   })
 
   it('does not call a name new or gone when the other list was cut off', () => {
-    const row = (name: string, visitors: number) => ({ name, numbers: { ...nothing, visitors } })
+    const row = (name: string, visitors: number) => ({ name, visitors, visits: 0, pageviews: 0 })
     const [now, before] = [
       [row('a', 5), row('b', 4)],
       [row('a', 9), row('c', 3)],
@@ -280,17 +290,31 @@ describe('the tools', () => {
   it('gives days and rankings in pages, and passes filters on', async () => {
     const days = await json('umami_traffic', { website_id: 'shop', row_limit: 20 })
     expect(days.rows).toHaveLength(20)
-    expect(days.rows[0]).toMatchObject({ day: addDays(today, -28), visitors: 10 })
+    expect(days.rows[0]).toEqual({ day: addDays(today, -28), visitors: 10, views: 50 })
     const more = { website_id: 'shop', row_limit: 20, cursor: days.meta.nextCursor }
     expect((await json('umami_traffic', more)).rows).toHaveLength(8)
 
-    const args = { website_id: 'shop', dimension: 'path', filters: { country: 'KW' }, row_limit: 2 }
+    const args = {
+      website_id: 'shop',
+      dimension: 'path',
+      filters: { country: 'KW', referrer: 't.co' },
+      row_limit: 2,
+    }
     const first = await json('umami_breakdown', args)
     expect(first.rows.map((r: { name: string }) => r.name)).toEqual(['/', '/pricing'])
-    expect(one.asked.at(-1)!.searchParams.get('country')).toBe('KW')
+    expect(one.asked.at(-1)!.searchParams.get('country')).toBe('eq.KW')
+    // On its own, Umami would read this as its operator "t".
+    expect(one.asked.at(-1)!.searchParams.get('referrer')).toBe('eq.t.co')
+    expect(first.rows[0]).toEqual({ name: '/', visitors: 840, visits: 1680, views: 4200 })
     const second = await json('umami_breakdown', { ...args, cursor: first.meta.nextCursor })
     expect(second.rows.map((r: { name: string }) => r.name)).toEqual(['/contact'])
     expect(second.meta.nextCursor).toBeNull()
+
+    const channel = { website_id: 'shop', dimension: 'channel', row_limit: 1 }
+    const { rows, meta } = await json('umami_breakdown', channel)
+    const rest = await json('umami_breakdown', { ...channel, cursor: meta.nextCursor })
+    expect([...rows, ...rest.rows].map((r) => r.name)).toEqual(['organicSearch', 'direct'])
+    expect(rest.meta.nextCursor).toBeNull()
 
     const events = await json('umami_breakdown', { website_id: 'shop', dimension: 'event' })
     expect(events.rows[0]).toEqual({ name: 'signup', count: 56 })

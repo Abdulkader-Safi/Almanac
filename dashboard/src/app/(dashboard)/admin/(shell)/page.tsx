@@ -21,7 +21,8 @@ import { backfillMonths } from '@/lib/sync/runs'
 
 import { Polling } from './[source]/actions'
 import { AuditTable } from './audit-log/rows'
-import { connectHref, NeedsAttention, StatusBadge } from './connections/shared'
+import { BrokenServers, ServerBadge } from './connections/servers'
+import { NeedsAttention, StatusBadge } from './connections/shared'
 import { plural } from './connections/words'
 import { loadOverview, type LateRow } from './overview'
 
@@ -31,10 +32,17 @@ type Overview = Awaited<ReturnType<typeof loadOverview>>
 const most = 8
 
 export default async function OverviewPage() {
-  await requireAdmin()
-  const data = await loadOverview(await getPayload({ config }))
+  const user = await requireAdmin()
+  const data = await loadOverview(await getPayload({ config }), user)
   const broken = data.connections.filter((c) => c.status === 'needs_attention')
-  const alerts = broken.map((c) => <NeedsAttention key={c.id} connection={c} />)
+  const alerts = (
+    <>
+      {broken.map((c) => (
+        <NeedsAttention key={c.id} connection={c} />
+      ))}
+      <BrokenServers servers={data.servers} />
+    </>
+  )
   // Nothing to report on until a property is on, so the page says how to get there.
   if (!data.on) {
     return (
@@ -187,11 +195,11 @@ function NotUpToDate({ rows, upToDate, synced }: Overview) {
   )
 }
 
-function Connections({ connections }: Overview) {
+function Connections({ connections, servers }: Overview) {
   return (
     <Card>
       <CardHeader
-        title="Google connections"
+        title="Connected accounts"
         action={<Small href="/admin/connections">All</Small>}
       />
       {connections.map((c) => (
@@ -204,6 +212,16 @@ function Connections({ connections }: Overview) {
           <StatusBadge connection={c} />
         </CardRow>
       ))}
+      {servers.map((one) => (
+        <CardRow
+          key={`umami-${one.id}`}
+          href="/admin/connections"
+          title={one.name}
+          detail={`${one.properties} Umami`}
+        >
+          <ServerBadge server={one} />
+        </CardRow>
+      ))}
     </Card>
   )
 }
@@ -212,9 +230,9 @@ function Setup({ connections, list }: Overview) {
   const connected = connections.some((c) => c.status !== 'disconnected')
   const steps = [
     {
-      title: 'Connect a Google account',
-      body: 'The one that can see your Search Console and Analytics properties.',
-      action: <a href={connectHref()}>Connect Google account</a>,
+      title: 'Connect an account',
+      body: 'Google for Search Console and Analytics, or your own Umami server.',
+      action: <Link href="/admin/connections">Connect accounts</Link>,
     },
     {
       title: 'Turn on properties',

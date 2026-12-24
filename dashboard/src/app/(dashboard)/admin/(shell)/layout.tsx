@@ -23,8 +23,9 @@ export default async function ShellLayout({ children }: { children: ReactNode })
   const properties = (source: PropertySource) =>
     count(`${source}-properties`, admin ? undefined : canSee(user, source))
   // Counts of what a user can't open would tell them how much there is.
-  const [connections, gsc, ga4, umami, users, key] = await Promise.all([
+  const [google, servers, gsc, ga4, umami, users, key] = await Promise.all([
     admin ? count('google-connections') : 0,
+    admin ? count('umami-connections') : 0,
     properties('gsc'),
     properties('ga4'),
     properties('umami'),
@@ -43,7 +44,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
           mcpAddress={publicUrl('/mcp')}
           pushKey={key}
           counts={{
-            '/admin/connections': connections,
+            '/admin/connections': google + servers,
             '/admin/gsc': gsc,
             '/admin/ga4': ga4,
             '/admin/umami': umami,

@@ -1,34 +1,36 @@
 import type { Payload } from 'payload'
 
 import { addDays, dateIn, datesFrom, daysBetween } from '@/lib/dates'
-import { add, nothing, readWebsite, type Numbers } from '@/lib/umami/reports'
+import { readWebsite } from '@/lib/umami/reports'
 import type { UmamiProperty } from '@/payload-types'
 
 import { periodIn, type Range } from '../../[source]/[id]/period'
 import { MOST } from '../../[source]/[id]/words'
 
-export type Moved = { name: string; now: Numbers; change: number; gone: boolean }
+type Ranked = { name: string; visitors: number; visits: number; pageviews: number }
+export type Moved = Ranked & { change: number; gone: boolean }
+const none = { visitors: 0, visits: 0, pageviews: 0 }
 
 /** Puts two rankings side by side, the most first. `by` is what they are ranked by. */
 export function compare(
-  now: { name: string; numbers: Numbers }[],
-  before: { name: string; numbers: Numbers }[],
+  now: Ranked[],
+  before: Ranked[],
   by: 'pageviews' | 'visitors',
   most = MOST,
 ): Moved[] {
-  const then = new Map(before.map(({ name, numbers }) => [name, numbers[by]]))
+  const then = new Map(before.map((row) => [row.name, row[by]]))
   const here = new Set(now.map(({ name }) => name))
   // A list that came back full was cut off, so a name missing from it may still have numbers.
   const [knowsNow, knowsThen] = [now.length < most, before.length < most]
   return [
-    ...now.map(({ name, numbers }) => {
-      const old = then.get(name) ?? (knowsThen ? 0 : numbers[by])
-      return { name, now: numbers, change: numbers[by] - old, gone: false }
+    ...now.map((row) => {
+      const old = then.get(row.name) ?? (knowsThen ? 0 : row[by])
+      return { ...row, change: row[by] - old, gone: false }
     }),
     ...(knowsNow ? before : [])
       .filter(({ name }) => !here.has(name))
-      .map(({ name, numbers }) => ({ name, now: nothing, change: -numbers[by], gone: true })),
-  ].sort((a, b) => b.now[by] - a.now[by])
+      .map((row) => ({ name: row.name, ...none, change: -row[by], gone: true })),
+  ].sort((a, b) => b[by] - a[by])
 }
 
 /** The numbers of a website for its page, straight from Umami. Throws an `UmamiError`. */
@@ -62,13 +64,17 @@ export async function loadWebsite(
     site.totals(range),
     compared ? site.totals(before) : null,
     points(async (within) => {
-      const found = new Map<number, Numbers>()
-      for (const { at, numbers } of await site.series(within, 'day')) {
+      const found = new Map<number, Pick<Ranked, 'visitors' | 'pageviews'>>()
+      for (const { at, visitors, pageviews } of await site.series(within, 'day')) {
         const back = Math.floor(daysBetween(at.slice(0, 10), within.to) / step)
-        found.set(back, add(found.get(back) ?? nothing, numbers))
+        const sum = found.get(back) ?? none
+        found.set(back, {
+          visitors: sum.visitors + visitors,
+          pageviews: sum.pageviews + pageviews,
+        })
       }
       return found
-    }, nothing),
+    }, none),
     ranking('path', 'pageviews'),
     ranking('referrer', 'visitors'),
     both((within) => site.counts(within, 'event', { limit: MOST })),
@@ -81,7 +87,7 @@ export async function loadWebsite(
   const [channels, devices, browsers, systems, countries] = rest
   // An event has one number, so it borrows the place of the views.
   const asViews = (list: { name: string; count: number }[]) =>
-    list.map(({ name, count }) => ({ name, numbers: { ...nothing, pageviews: count } }))
+    list.map(({ name, count }) => ({ ...none, name, pageviews: count }))
   return {
     ...live,
     period: {

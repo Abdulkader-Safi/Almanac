@@ -2,7 +2,14 @@
 
 import { ArrowRight, Ellipsis, RefreshCw, Unplug } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useOptimistic, useState, useTransition, type ComponentProps } from 'react'
+import {
+  useEffect,
+  useOptimistic,
+  useState,
+  useTransition,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 
 import { Alert } from '@/components/ui/alert'
 import { Button, IconButton } from '@/components/ui/button'
@@ -202,13 +209,32 @@ async function readKey(file: File): Promise<Picked> {
   }
 }
 
+/** A button that opens the dialog below. */
 export function AddServiceAccount({
-  label = 'Add service account',
+  label,
   ...props
-}: { label?: string } & Pick<ComponentProps<typeof Button>, 'variant' | 'size'>) {
+}: { label: string } & Pick<ComponentProps<typeof Button>, 'variant' | 'size'>) {
+  const [open, setOpen] = useState(false)
+  return (
+    <ServiceAccountDialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button {...props}>{label}</Button>
+      </DialogTrigger>
+    </ServiceAccountDialog>
+  )
+}
+
+export function ServiceAccountDialog({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  children?: ReactNode
+}) {
   const router = useRouter()
   const toast = useToast()
-  const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<Picked>()
   const [pending, start] = useTransition()
 
@@ -217,7 +243,7 @@ export function AddServiceAccount({
       const path = 'google-connections/service-account'
       const { error, found = 0 } = await api<{ found: number }>('POST', path, picked?.key)
       if (error) return setPicked({ title: `${picked?.title} can't be used`, note: error })
-      setOpen(false)
+      onOpenChange(false)
       toast(`Service account added. ${plural(found)} found.`)
       router.refresh()
     })
@@ -226,13 +252,11 @@ export function AddServiceAccount({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        setOpen(next)
+        onOpenChange(next)
         setPicked(undefined)
       }}
     >
-      <DialogTrigger asChild>
-        <Button {...props}>{label}</Button>
-      </DialogTrigger>
+      {children}
       <DialogContent
         title="Add a service account"
         description="For properties you share with a robot account instead of a person."

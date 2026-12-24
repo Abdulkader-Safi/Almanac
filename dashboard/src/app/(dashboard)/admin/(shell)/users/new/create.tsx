@@ -118,9 +118,8 @@ export function CreateUser({
                   ))}
                   {!on.length && (
                     <EmptyState icon={icons[kind]} title={`No ${titles[kind]} are on`}>
-                      Turn one on under{' '}
-                      {kind === 'umamiProperties' ? 'Umami' : 'Google connections'}, then assign it
-                      here.
+                      Turn one on under {kind === 'umamiProperties' ? 'Umami' : titles[kind]}, then
+                      assign it here.
                     </EmptyState>
                   )}
                 </Card>

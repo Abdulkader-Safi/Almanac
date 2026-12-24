@@ -351,7 +351,7 @@ function Picker({
         <EmptyState icon={Search} title={options.length ? 'No property matches' : 'Nothing is on'}>
           {options.length
             ? 'Try another name.'
-            : 'Turn a property on under Google connections, then assign it here.'}
+            : `Turn a property on under ${title}, then assign it here.`}
         </EmptyState>
       )}
     </DrawerContent>

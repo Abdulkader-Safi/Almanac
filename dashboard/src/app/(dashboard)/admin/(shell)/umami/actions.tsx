@@ -16,7 +16,7 @@ import { plural } from '../connections/words'
 import type { Connection } from './data'
 
 /** Adds a server, or gives a known one a new key. Mounted only while open, so it starts empty. */
-function KeyDialog({ server, onDone }: { server?: Connection; onDone: () => void }) {
+export function KeyDialog({ server, onDone }: { server?: Connection; onDone: () => void }) {
   const router = useRouter()
   const toast = useToast()
   const [name, setName] = useState(server?.name ?? '')

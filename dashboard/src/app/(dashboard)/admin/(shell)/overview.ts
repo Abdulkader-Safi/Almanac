@@ -3,11 +3,12 @@ import type { Payload } from 'payload'
 
 import { inSyncZone, lastNights } from '@/jobs/nightly'
 import { active, sourceOf, type Property } from '@/lib/sync/runs'
-import type { SyncRun } from '@/payload-types'
+import type { SyncRun, User } from '@/payload-types'
 
 import { monthsDone, nameOf, stateOf, type State } from './[source]/data'
 import { loadConnections } from './connections/data'
 import { plural } from './connections/words'
+import { loadUmami } from './umami/data'
 
 /** One line under "Not up to date": a property, or all those of one broken login. */
 export type LateRow = {
@@ -24,25 +25,27 @@ const order: LateRow['state'][] = ['failed', 'late', 'backfilling', 'paused', 'q
 
 const newest = (dates: (string | null | undefined)[]) => dates.filter(Boolean).sort().at(-1) ?? null
 
-export async function loadOverview(payload: Payload) {
+export async function loadOverview(payload: Payload, user: User) {
   const all = { pagination: false, depth: 0 } as const
   const [night, nightBefore] = lastNights()
-  const [connections, gsc, ga4, unfinished, users, disabled, latest, figures] = await Promise.all([
-    loadConnections(payload),
-    payload.find({ ...all, collection: 'gsc-properties' }),
-    payload.find({ ...all, collection: 'ga4-properties' }),
-    payload.find({ ...all, collection: 'sync-runs', where: { status: { in: active } } }),
-    payload.count({ collection: 'users' }),
-    payload.count({ collection: 'users', where: { disabled: { equals: true } } }),
-    payload.find({
-      collection: 'audit-log',
-      where: { kind: { equals: 'mcp_call' } },
-      sort: ['-at', '-id'],
-      limit: 3,
-      depth: 0,
-    }),
-    // Only questions about numbers: whoami and the list of properties never need Google.
-    payload.db.drizzle.execute(sql`
+  const [connections, { servers }, gsc, ga4, unfinished, users, disabled, latest, figures] =
+    await Promise.all([
+      loadConnections(payload),
+      loadUmami(payload, user),
+      payload.find({ ...all, collection: 'gsc-properties' }),
+      payload.find({ ...all, collection: 'ga4-properties' }),
+      payload.find({ ...all, collection: 'sync-runs', where: { status: { in: active } } }),
+      payload.count({ collection: 'users' }),
+      payload.count({ collection: 'users', where: { disabled: { equals: true } } }),
+      payload.find({
+        collection: 'audit-log',
+        where: { kind: { equals: 'mcp_call' } },
+        sort: ['-at', '-id'],
+        limit: 3,
+        depth: 0,
+      }),
+      // Only questions about numbers: whoami and the list of properties never need Google.
+      payload.db.drizzle.execute(sql`
       select
         (select count(*) from audit_log
           where left(tool, 4) in ('gsc_', 'ga4_') and outcome = 'ok' and source <> 'none'
@@ -57,7 +60,7 @@ export async function loadOverview(payload: Payload) {
           where kind = 'nightly' and created_at >= ${night.toISOString()}) as started,
         (select to_json(max(finished_at)) #>> '{}' from sync_runs
           where kind = 'nightly' and created_at >= ${night.toISOString()}) as finished`),
-  ])
+    ])
   const properties: Property[] = [...gsc.docs, ...ga4.docs]
   const on = properties.filter((p) => p.enabled)
 
@@ -117,6 +120,7 @@ export async function loadOverview(payload: Payload) {
   const f = figures.rows[0] as Record<string, unknown>
   return {
     connections,
+    servers,
     on: on.length,
     shown: properties.length,
     /** Where to switch properties on: the list that has some. */

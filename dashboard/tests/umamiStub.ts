@@ -5,8 +5,9 @@ const DAY = 86_400_000
 export type Website = { id: string; name: string; domain: string }
 
 /**
- * An Umami server that answers like the documented API. Every day since `firstDay` has the same
- * visits, and a range has fewer visitors than its days added up, as with real people who come back.
+ * An Umami server that answers like version 3.5.1 on Postgres, checked against its source. Its
+ * documentation is ahead of it. Every day since `firstDay` has the same visits, and a range has
+ * fewer visitors than its days added up, as with real people who come back.
  */
 export async function startUmami(options: {
   key: string
@@ -37,11 +38,14 @@ export async function startUmami(options: {
     if (!state.websites.some((one) => one.id === id)) return send({ error: {} }, 404)
     if (live === 'realtime') {
       return send({
-        totals: { views: 9, visitors: 4, events: 2, countries: 1 },
+        totals: { views: 9, visitors: 7, events: 2, countries: 1 }, // visitors of each minute, added
         urls: { '/': 3, '/pricing': 6 },
         referrers: { 'google.com': 2 },
         countries: { KW: 4 },
-        events: [{ sessionId: 'someone' }],
+        events: [
+          ...Array.from({ length: 4 }, () => ({ __type: 'session', sessionId: 'someone' })),
+          ...Array.from({ length: 11 }, () => ({ __type: 'pageview', sessionId: 'someone' })),
+        ],
       })
     }
     const first = state.firstDay ? Date.parse(`${state.firstDay}T00:00:00Z`) : Infinity
@@ -68,18 +72,29 @@ export async function startUmami(options: {
         return send({ visitors: 3 })
       case 'stats':
         return send(numbers(days, days * 8))
-      case 'stats/series':
-        return send({
-          series: Array.from({ length: days }, (_, i) => ({
+      case 'pageviews': {
+        // Longer than about seven months, Umami changes days to months without a word.
+        const asked = (Number(q.get('endAt')) - Number(q.get('startAt'))) / DAY
+        const unit = asked > 215 ? 'month' : q.get('unit')
+        const spots = (y: number) =>
+          Array.from({ length: unit === 'month' ? 1 : days }, (_, i) => ({
             // Noon, so the day is the same in every time zone of the tests.
             x: `${new Date(from + i * DAY + DAY / 2).toISOString().slice(0, 10)}T00:00:00Z`,
-            ...numbers(1),
-          })),
-        })
+            y,
+          }))
+        return send({ pageviews: spots(50), sessions: spots(10) })
+      }
       case 'metrics/expanded': {
-        const names =
-          q.get('type') === 'referrer' ? ['', 'google.com'] : ['/', '/pricing', '/contact']
-        return send(page(names.map((name, i) => ({ name, ...numbers(days * (3 - i)) }))))
+        const type = q.get('type')
+        const names = { referrer: ['google.com', 'bing.com'], channel: ['organicSearch', 'direct'] }
+        const list = names[type as keyof typeof names] ?? ['/', '/pricing', '/contact']
+        const rows = list.map((name, i) => ({
+          name,
+          ...numbers(days * (3 - i)),
+          bounces: 0,
+          totaltime: 0,
+        }))
+        return send(type === 'channel' ? rows : page(rows))
       }
       case 'metrics': {
         const kinds: Record<string, string[]> = {

@@ -7,7 +7,7 @@ import { Page } from '@/components/shell/page'
 import { Alert } from '@/components/ui/alert'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
+import { Card, CardHeader } from '@/components/ui/card'
 import { CoverLink, TwoLines } from '@/components/ui/card-rows'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -15,12 +15,15 @@ import { Time } from '@/components/ui/time'
 import type { ConnectError } from '@/endpoints/google'
 import { requireAdmin } from '@/lib/admin'
 
-import { AddServiceAccount, ConnectionMenu } from './actions'
+import { loadUmami } from '../umami/data'
+import { ConnectionMenu } from './actions'
+import { ConnectAccount } from './connect'
 import { loadConnections } from './data'
+import { BrokenServers, Servers } from './servers'
 import { connectHref, NeedsAttention, StatusBadge } from './shared'
 import { kindLabel } from './words'
 
-export const metadata: Metadata = { title: 'Google connections' }
+export const metadata: Metadata = { title: 'Connect accounts' }
 
 const problems: Record<ConnectError, { title: string; body: string }> = {
   cancelled: {
@@ -64,27 +67,17 @@ export default async function ConnectionsPage({
 }: {
   searchParams: Promise<{ error?: string }>
 }) {
-  await requireAdmin()
+  const user = await requireAdmin()
   const { error } = await searchParams
   const problem = Object.hasOwn(problems, error ?? '') ? problems[error as ConnectError] : null
-  const connections = await loadConnections(await getPayload({ config }))
+  const payload = await getPayload({ config })
+  const [connections, { servers }] = await Promise.all([
+    loadConnections(payload),
+    loadUmami(payload, user),
+  ])
   const broken = connections.filter((c) => c.status === 'needs_attention')
-  const connect = (
-    <Button asChild>
-      <a href={connectHref()}>Connect Google account</a>
-    </Button>
-  )
-
   return (
-    <Page
-      title="Google connections"
-      aside={
-        <>
-          <AddServiceAccount variant="outline" />
-          {connect}
-        </>
-      }
-    >
+    <Page title="Connect accounts" aside={<ConnectAccount />}>
       {problem && (
         <Alert
           tone="warning"
@@ -102,13 +95,19 @@ export default async function ConnectionsPage({
       {broken.map((c) => (
         <NeedsAttention key={c.id} connection={c} />
       ))}
-      <Card>
-        {connections.length === 0 ? (
-          <EmptyState icon={KeyRound} title="No Google accounts connected" action={connect}>
-            Connect one to see your properties.
+      <BrokenServers servers={servers} />
+      {!connections.length && !servers.length && (
+        <Card>
+          <EmptyState icon={KeyRound} title="No accounts connected" action={<ConnectAccount />}>
+            Connect Google for Search Console and Analytics, or your own Umami server.
           </EmptyState>
-        ) : (
+        </Card>
+      )}
+      {connections.length > 0 && (
+        <Card>
+          <CardHeader title="Google" detail="Search Console and Analytics" />
           <DataTable
+            label="Google"
             className="min-w-240"
             row="h-14"
             size={25}
@@ -145,8 +144,9 @@ export default async function ConnectionsPage({
               ],
             }))}
           />
-        )}
-      </Card>
+        </Card>
+      )}
+      {servers.length > 0 && <Servers servers={servers} />}
     </Page>
   )
 }

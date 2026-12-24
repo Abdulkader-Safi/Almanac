@@ -5,6 +5,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { loadOverview } from '@/app/(dashboard)/admin/(shell)/overview'
 import { lastNights } from '@/jobs/nightly'
 import { audit } from '@/lib/audit'
+import type { User } from '@/payload-types'
 
 import { wipeGoogle } from '../googleStub'
 
@@ -36,7 +37,12 @@ const connect = async (email: string, status: 'connected' | 'needs_attention') =
   ).id
 
 it('says what to set up first while nothing is on', async () => {
-  expect(await loadOverview(payload)).toMatchObject({ on: 0, connections: [], rows: [], calls: 0 })
+  expect(await loadOverview(payload, { role: 'admin' } as User)).toMatchObject({
+    on: 0,
+    connections: [],
+    rows: [],
+    calls: 0,
+  })
 })
 
 it('lists what is behind, one line per broken login, and counts the night and the calls', async () => {
@@ -110,7 +116,7 @@ it('lists what is behind, one line per broken login, and counts the night and th
   await call('gsc_search_analytics', 'none', 'denied')
   await call('whoami', 'history', 'ok') // says nothing about Google
 
-  const data = await loadOverview(payload)
+  const data = await loadOverview(payload, { role: 'admin' } as User)
   expect(data).toMatchObject({ on: 6, shown: 7, upToDate: 1, synced: 1, calls: 3, fromHistory: 2 })
   expect(data.latest.map(({ tool }) => tool)).toEqual([
     'whoami',

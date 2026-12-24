@@ -66,7 +66,7 @@ export default async function WebsitePage({ params, searchParams }: Props) {
           action={
             admin && (
               <Button asChild variant="outline" size="sm">
-                <Link href="/admin/umami">Umami servers</Link>
+                <Link href="/admin/connections">Connect accounts</Link>
               </Button>
             )
           }

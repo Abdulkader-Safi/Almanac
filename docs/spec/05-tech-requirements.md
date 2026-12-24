@@ -335,7 +335,7 @@ Row limits: default 100, maximum 1,000 per call, `cursor` for more, and results 
 Umami (added 2026-12-24, always live from the Umami server, `source: "umami"`):
 
 - **`umami_overview(website_id, start_date, end_date, filters) -> period, before`** : visitors, visits, views, bounce rate and visit time, next to the same number of days before.
-- **`umami_traffic(website_id, start_date, end_date, unit, filters, row_limit, cursor) -> rows`** : the same figures per hour, day or month.
+- **`umami_traffic(website_id, start_date, end_date, unit, filters, row_limit, cursor) -> rows`** : visitors and views per hour, day or month. Umami has no other figure over time.
 - **`umami_breakdown(website_id, dimension, start_date, end_date, filters, row_limit, cursor) -> rows`** : pages, sources, places, devices, campaigns or events, ranked.
 - **`umami_realtime(website_id) -> online_now, last_30_minutes`** : no single visitor is shown.
 
@@ -386,10 +386,10 @@ Enforced in one function, `resolveScope(token) -> { user, gscIds, ga4Ids, umamiI
 - **Components:** Almanac name, "<client name> wants to read your analytics through Almanac", email and password fields, sign-in button.
 - **States:** default; error ("Email or password is wrong"; "This account is disabled, ask your admin"); rate limited ("Too many attempts, try again in 15 minutes"); invalid request ("This sign-in link is broken. Start again from your AI app."). Works on a phone width, WCAG 2.2 AA (NFR-06).
 
-### Admin: Google connections (list and custom "Connect" view)
+### Admin: Connect accounts (called "Google connections" until 2026-12-24)
 
 - **Purpose:** FR-GOOG-01 to FR-GOOG-08.
-- **Components:** list with email, kind, status badge, property counts, last checked; "Connect Google account" button; "Add service account" upload; per-row actions to refresh properties and disconnect (with confirm).
+- **Components:** one "Connect account" button for a Google account, a service account key or an Umami server; a list per kind with name, status badge, property counts, last checked; per-row actions to refresh properties and disconnect (with confirm).
 - **States:** empty ("No Google accounts connected. Connect one to see your properties."); needs attention (red badge with the error and a "Reconnect" button).
 
 ### Admin: GSC properties and GA4 properties (lists and edit views)
@@ -400,7 +400,7 @@ Enforced in one function, `resolveScope(token) -> { user, gscIds, ga4Ids, umamiI
 
 ### Admin: Umami (added 2026-12-24)
 
-- **Components:** connected servers with status and actions, the properties with an on switch, and a page per property with figures, chart and rankings. Users see their own properties only.
+- **Components:** the properties with an on switch, and a page per property with figures, chart and rankings. Users see their own properties only.
 - **States:** no server yet; a server that needs attention; a property without a full day of visits; Umami not answering.
 
 ### Admin: Users

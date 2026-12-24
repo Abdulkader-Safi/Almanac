@@ -65,6 +65,8 @@ export type Figure = Measure & {
   change?: number
   unit?: string
   note?: string
+  /** Has no numbers over time, so the chart can't show it. */
+  still?: boolean
 }
 const most = 4 // colours, and lines anyone can still tell apart
 
@@ -112,7 +114,15 @@ export function Performance({
         aria-label="What the chart shows"
         className={cn('-mr-px grid grid-cols-2', five ? 'xl:grid-cols-5' : 'xl:grid-cols-4')}
       >
-        {figures.map(({ name, label, help, value, change, unit, note }) => {
+        {figures.map(({ name, label, help, value, change, unit, note, still }) => {
+          if (still) {
+            return (
+              <div key={name} className="border-r border-b pb-2">
+                <Stat label={label} value={value} change={change} unit={unit} note={note} />
+                <p className="px-4 pb-1 text-small text-muted-foreground">{help}</p>
+              </div>
+            )
+          }
           const shown = on.includes(name)
           return (
             <button

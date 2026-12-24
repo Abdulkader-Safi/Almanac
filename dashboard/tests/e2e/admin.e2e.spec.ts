@@ -103,7 +103,7 @@ test('an empty database offers the first admin, once', async ({ page, browser })
   }
   await expect(page.getByRole('link', { name: 'Users 1' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Set up Almanac' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Connect Google account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Connect accounts' })).toHaveCount(2) // menu, step 1
 
   for (const user of [
     { ...second, role: 'admin' },
@@ -135,7 +135,7 @@ test('a wrong password and an unknown email get the same message', async ({ page
 test('a user without properties gets no admin page', async ({ page }) => {
   await signIn(page, member.email)
   await expect(page.getByText('Your admin can assign one to you.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Connect Google account' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Connect/ })).toHaveCount(0)
   await expectOnlyProperties(page)
 })
 
@@ -209,14 +209,19 @@ test('the account menu switches the theme, and the browser remembers it', async 
   await expect(html).not.toHaveClass(/dark/)
 })
 
-test('Google connections: empty, cancelled, and a file that is not a key', async ({ page }) => {
+test('Connect accounts: empty, cancelled, and a file that is not a key', async ({ page }) => {
   await signIn(page, owner.email)
   await expect(overview(page)).toBeVisible()
   await page.goto('/admin/connections?error=cancelled')
   await expect(page.getByText('The Google page was closed or declined')).toBeVisible()
-  await expect(page.getByText('No Google accounts connected')).toBeVisible()
+  await expect(page.getByText('No accounts connected')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Add service account' }).click()
+  await page.getByRole('button', { name: 'Connect account' }).first().click()
+  await expect(page.getByRole('menuitem', { name: /^Google account/ })).toHaveAttribute(
+    'href',
+    '/api/google/connect',
+  )
+  await page.getByRole('menuitem', { name: /^Google service account/ }).click()
   const dialog = page.getByRole('dialog')
   const add = dialog.getByRole('button', { name: 'Add service account' })
   const choose = (name: string, content: object) =>
@@ -237,7 +242,7 @@ test('Google connections: empty, cancelled, and a file that is not a key', async
   await expect(dialog).toBeHidden()
 })
 
-test('Google connections: every state, the switches and a disconnect', async ({ page }) => {
+test('Connect accounts: every state, the switches and a disconnect', async ({ page }) => {
   const { env } = test.info().config.metadata as { env: Record<string, string> }
   execFileSync('pnpm', ['payload', 'run', 'tests/e2e/seed.ts'], { env: { ...process.env, ...env } })
   await signIn(page, owner.email)
@@ -246,7 +251,7 @@ test('Google connections: every state, the switches and a disconnect', async ({ 
   await expect(page.getByText('of 15 Google shows')).toBeVisible()
   await page.getByRole('link', { name: '4 properties of seo@cedarandsalt.example' }).click()
   await expect(page.getByRole('heading', { name: 'seo@cedarandsalt.example' })).toBeVisible()
-  await page.getByRole('link', { name: 'Google connections 4' }).click()
+  await page.getByRole('link', { name: 'Connect accounts 4' }).click()
 
   const broken = page.getByText(/Its 4 enabled properties answer from history and don't sync/)
   await expect(broken).toBeVisible()
@@ -260,7 +265,7 @@ test('Google connections: every state, the switches and a disconnect', async ({ 
   await expect(page.getByText('Google ended this login on')).toBeVisible()
   await expect(page.getByText('No working connection')).toHaveCount(4)
 
-  await page.getByRole('link', { name: 'Google connections', exact: true }).click()
+  await page.getByRole('link', { name: 'Connect accounts', exact: true }).click()
   await page.getByRole('link', { name: 'team@foldworks.example' }).click()
   await expect(page.getByText("Google didn't give access")).toBeVisible()
 
@@ -1104,28 +1109,39 @@ test('Umami: connect two servers, read a dashboard, and share one property', asy
   await accessible(page)
 
   const dialog = page.getByRole('dialog')
+  const choose = async () => {
+    await page.getByRole('button', { name: 'Connect account' }).click()
+    await page.getByRole('menuitem', { name: /^Umami/ }).click()
+  }
   const connect = async (name: string, link: string, key: string) => {
     await dialog.getByLabel('Name').fill(name)
     await dialog.getByLabel('Link').fill(link)
     await dialog.getByLabel('API key').fill(key)
     await dialog.getByRole('button', { name: 'Connect' }).click()
   }
-  await page.getByRole('button', { name: 'Connect Umami' }).first().click()
+  await expect(page.getByRole('button', { name: 'Connect Umami' })).toBeVisible()
+  await page.getByRole('link', { name: /^Connect accounts/ }).click()
+  await choose()
   await connect('Agency', agency.link, 'wrong')
   await expect(dialog.getByText(/Umami refused the API key/)).toBeVisible()
   await accessible(page)
   await connect('Agency', `${agency.link}/api/`, agency.key)
   await toasted(page, 'Connected. 2 properties found.')
-  await page.getByRole('button', { name: 'Connect Umami' }).click()
+  await choose()
   await connect('Own', own.link, own.key)
   await toasted(page, 'Connected. 1 property found.')
 
-  const servers = page.getByRole('region', { name: 'Servers', exact: true })
+  const servers = page.getByRole('region', { name: 'Umami', exact: true })
   const properties = page.getByRole('region', { name: 'Properties', exact: true })
   await expect(servers.getByRole('row')).toHaveCount(3)
-  await expect(properties.getByRole('row')).toHaveCount(4)
   await accessible(page)
-  expect(await (await page.request.get('/admin/umami')).text()).not.toContain(agency.key)
+  await expect(page.getByRole('link', { name: 'Connect accounts 6' })).toBeVisible()
+  await page.getByRole('link', { name: 'Umami 3' }).click()
+  await expect(properties.getByRole('row')).toHaveCount(4)
+  await expect(servers).toHaveCount(0)
+  await accessible(page)
+  await page.goto('/admin/connections')
+  expect(await (await page.request.get('/admin/connections')).text()).not.toContain(agency.key)
   const known = await page.request.get('/api/umami-connections')
   expect(await known.text()).not.toMatch(/"secret"|agency-key/)
 
@@ -1137,6 +1153,9 @@ test('Umami: connect two servers, read a dashboard, and share one property', asy
   // The toast is still fading in, which reads as pale text.
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
   await accessible(page)
+  await page.goto('/admin')
+  await expect(page.getByText('Agency needs attention')).toBeVisible()
+  await page.goto('/admin/umami')
   await page.getByRole('link', { name: 'Harbor Shop' }).click()
   await expect(page.getByText("The numbers can't be read right now")).toBeVisible()
   await accessible(page)
@@ -1153,10 +1172,14 @@ test('Umami: connect two servers, read a dashboard, and share one property', asy
   await expect(page.getByText('/pricing')).toBeVisible()
   await expect(page.getByText('Kuwait: 56 visitors')).toBeVisible()
   await expect(page.getByText('Organic search: 56 visitors')).toBeVisible()
+  // Umami has two figures per day. The others can't go in the chart.
+  await expect(
+    page.getByRole('group', { name: 'What the chart shows' }).getByRole('button'),
+  ).toHaveText([/^Visitors/, /^Views/])
   const shop = page.url()
   for (const theme of ['light', 'dark']) {
     await page.context().addCookies([{ name: 'theme', value: theme, url: baseURL! }])
-    for (const path of [shop, `${shop}?days=182`, '/admin/umami']) {
+    for (const path of [shop, `${shop}?days=182`, '/admin/connections', '/admin/umami']) {
       await page.goto(path)
       await accessible(page)
     }
@@ -1205,9 +1228,12 @@ test('Umami: connect two servers, read a dashboard, and share one property', asy
     .poll(async () => (await theirs.request.get(shop)).status()) // the switch saves by itself
     .toBe(404)
 
+  await page.goto('/admin/connections')
   await servers.getByRole('button', { name: 'Actions for Own' }).click()
   await page.getByRole('menuitem', { name: 'Remove' }).click()
   await dialog.getByRole('button', { name: 'Remove' }).click()
+  await expect(servers.getByRole('row')).toHaveCount(2)
+  await page.goto('/admin/umami')
   await expect(page.getByText('Pine Notes')).toHaveCount(0)
   await expect(properties.getByRole('row')).toHaveCount(3)
   await page.goto('/admin/audit-log')

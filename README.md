@@ -95,14 +95,14 @@ Change `3000` if you set `ALMANAC_PORT`. Another reverse proxy works too, as lon
 ### 5. Connect Google and add people
 
 1. Open `https://almanac.example.com/admin` and sign in.
-2. Under "Google connections", connect a Google account. Tick both boxes on Google's page.
+2. Under "Connect accounts", press "Connect account" and choose Google. Tick both boxes on Google's page. An Umami server is connected in the same place, with its link and an API key from Umami's settings.
 3. Turn on the properties you want. The worker starts saving their history, up to 16 months back.
 4. Under "Users", create a login for each person and pick their properties.
 5. Give them the address `https://almanac.example.com/mcp`. In Claude or ChatGPT they add it as a custom connector and sign in with the login you made. In Claude Code: `claude mcp add --transport http almanac https://almanac.example.com/mcp`, then `/mcp` to sign in.
 
 The same login opens `https://almanac.example.com/admin`, where people see the saved numbers of their own properties and change their password.
 
-A Google service account works in place of step 2. Create one in the same Google Cloud project, make a JSON key for it, and give its email address access in Search Console and Analytics (Viewer is enough). Then upload the key under "Google connections".
+A Google service account works in place of step 2. Create one in the same Google Cloud project, make a JSON key for it, and give its email address access in Search Console and Analytics (Viewer is enough). Then upload the key under "Connect accounts".
 
 ### 6. Turn on email (optional)
 

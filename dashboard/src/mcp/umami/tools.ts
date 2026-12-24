@@ -136,7 +136,7 @@ export const umamiTraffic = defineTool({
   name: 'umami_traffic',
   title: 'Umami over time',
   description:
-    'Visitors, visits, page views, bounce rate and average visit time of a website in Umami, per hour, day or month. Times without a visit have no row. Never add up visitors over rows: someone who comes back counts in each. Use umami_overview for a total.',
+    'Visitors and page views of a website in Umami, per hour, day or month. Times without a visit have no row. Never add up visitors over rows: someone who comes back counts in each. Use umami_overview for a total.',
   input: z.object({
     website_id,
     ...range,
@@ -148,17 +148,23 @@ export const umamiTraffic = defineTool({
     const offset = offsetOf(args)
     const { site, about } = await open(context, args.website_id)
     const dates = resolveRange(args, site.timezone)
-    if (args.unit === 'hour' && daysBetween(dates.from, dates.to) > 31) {
-      throw new ToolError('Ask for at most 32 days per hour, or use the unit day.')
+    const days = daysBetween(dates.from, dates.to) + 1
+    if (args.unit === 'hour' && days > 31) {
+      throw new ToolError('Ask for at most 31 days per hour, or use the unit day.')
+    }
+    if (args.unit === 'day' && days > 1_100) {
+      throw new ToolError('Ask for at most 3 years per day, or use the unit month.')
     }
     const rows = await words(site.series(dates, args.unit, args.filters))
     const length = { hour: 16, day: 10, month: 7 }[args.unit]
     return page(
       args,
       { ...about, ...dates },
-      rows
-        .slice(offset)
-        .map(({ at, numbers }) => ({ [args.unit]: at.slice(0, length), ...shown(numbers) })),
+      rows.slice(offset).map(({ at, visitors, pageviews }) => ({
+        [args.unit]: at.slice(0, length),
+        visitors,
+        views: pageviews,
+      })),
       origin(),
     )
   },
@@ -167,7 +173,7 @@ export const umamiTraffic = defineTool({
 export const umamiBreakdown = defineTool({
   name: 'umami_breakdown',
   title: 'Umami by page, source, country and more',
-  description: `Ranks what is in Umami for a website: pages (path), first and last pages (entry, exit), sources (referrer, channel, utm...), places, devices, or custom events (event, which gives a count of how often each happened). Here ${meaning} An empty name means that Umami doesn't know it. For a referrer that is a direct visit.`,
+  description: `Ranks what is in Umami for a website: pages (path), first and last pages (entry, exit), sources (referrer, channel, utm...), places, devices, or custom events (event, which gives a count of how often each happened), by visitors. Visits without a value are left out: for direct visits, ask for the channel.`,
   input: z.object({
     website_id,
     dimension: z.enum([...filterNames, 'entry', 'exit', 'channel', 'screen']),
@@ -186,7 +192,7 @@ export const umamiBreakdown = defineTool({
         ? site.counts(dates, 'event', asked)
         : site
             .ranking(dates, args.dimension, asked)
-            .then((found) => found.map(({ name, numbers }) => ({ name, ...shown(numbers) }))),
+            .then((found) => found.map(({ pageviews, ...row }) => ({ ...row, views: pageviews }))),
     )
     return page(args, { ...about, ...dates, dimension: args.dimension }, rows, origin())
   },
@@ -202,11 +208,11 @@ export const umamiRealtime = defineTool({
   name: 'umami_realtime',
   title: 'Umami right now',
   description:
-    'Who is on a website in Umami now: visitors in the last 5 minutes, and the totals, pages, referrers and countries of the last 30 minutes.',
+    'Who is on a website in Umami now: visitors in the last 5 minutes, and the totals, pages, referrers and countries of the last 30 minutes. On a busy website the lists cover its newest 100 views and events, and visitors and events are null.',
   input: z.object({ website_id }),
   run: async (args, context) => {
     const { site, about } = await open(context, args.website_id)
-    const [online, { totals, urls, referrers, countries }] = await words(
+    const [online, { visitors, views, events, urls, referrers, countries }] = await words(
       Promise.all([site.online(), site.realtime()]),
     )
     return result(
@@ -214,9 +220,9 @@ export const umamiRealtime = defineTool({
         ...about,
         online_now: online,
         last_30_minutes: {
-          visitors: Number(totals?.visitors ?? 0),
-          views: Number(totals?.views ?? 0),
-          events: Number(totals?.events ?? 0),
+          visitors,
+          views,
+          events,
           pages: top(urls),
           referrers: top(referrers),
           countries: top(countries),

@@ -37,7 +37,7 @@ export default async function ConnectionPage({ params, searchParams }: Props) {
   return (
     <Page
       title={email}
-      parent={{ href: '/admin/connections', label: 'Google connections' }}
+      parent={{ href: '/admin/connections', label: 'Connect accounts' }}
       badge={<StatusBadge connection={connection} />}
       aside={
         status === 'disconnected' ? (

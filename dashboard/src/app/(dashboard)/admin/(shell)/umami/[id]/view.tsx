@@ -34,8 +34,8 @@ const read = (numbers: Numbers) => ({
 function figuresOf(now: Numbers, then: Numbers | null): Figure[] {
   const all = [
     { name: 'visitors', label: 'Visitors', help: 'Different people', format: 'count' },
-    { name: 'visits', label: 'Visits', help: 'Times someone came', format: 'count' },
     { name: 'pageviews', label: 'Views', help: 'Pages opened', format: 'count' },
+    { name: 'visits', label: 'Visits', help: 'Times someone came', format: 'count' },
     { name: 'bounceRate', label: 'Bounce rate', help: 'Left after one page', format: 'percent' },
     { name: 'visitTime', label: 'Visit time', help: 'On average', format: 'time' },
   ] as const
@@ -43,6 +43,8 @@ function figuresOf(now: Numbers, then: Numbers | null): Figure[] {
   return all.map((one) => ({
     ...one,
     ...(one.format === 'count' && { whole: true }),
+    // Umami doesn't have these per day.
+    ...(['visits', 'bounceRate', 'visitTime'].includes(one.name) && { still: true }),
     // Someone who comes on two days is one visitor of the week, so days can't be added up.
     ...(one.name === 'visitors' && { average: true, whole: false, format: 'place' as const }),
     value: formats[one.format](current[one.name]),
@@ -64,13 +66,13 @@ export function WebsiteView({ data, path }: { data: WebsiteData; path: string })
     )
   }
   const { range, before, compared, step } = period
-  const rows = (list: Moved[], by: 'pageviews' | 'visitors', more: (n: Numbers) => number[]) =>
-    list.map(({ name, now, change, gone }) => ({
-      name,
-      value: now[by],
-      change,
-      more: more(now),
-      ...(gone && { gone }),
+  const rows = (list: Moved[], by: 'pageviews' | 'visitors', more: (row: Moved) => number[]) =>
+    list.map((row) => ({
+      name: row.name,
+      value: row[by],
+      change: row.change,
+      more: more(row),
+      ...(row.gone && { gone: true }),
     }))
   const share = (kind: keyof typeof names, title: string) => (
     <Bars
@@ -98,9 +100,9 @@ export function WebsiteView({ data, path }: { data: WebsiteData; path: string })
       </div>
       <Performance
         figures={figuresOf(period.figures, period.earlier)}
-        spots={spotsOf(period.points, (numbers) => ({
-          ...read(numbers),
-          visitors: numbers.visitors / step,
+        spots={spotsOf(period.points, ({ visitors, pageviews }) => ({
+          visitors: visitors / step,
+          pageviews,
         }))}
         weekly={step > 1}
       />
@@ -120,16 +122,14 @@ export function WebsiteView({ data, path }: { data: WebsiteData; path: string })
         <RankingCard
           title="Sources"
           head="Site"
-          note="The sites people came from"
+          note="The sites people came from. Direct visits are under Channels"
           unit="visitors"
           columns={[
             { head: 'Views', format: 'count', width: 'w-20' },
-            { head: 'Bounce rate', format: 'percent', width: 'w-28' },
+            { head: 'Visits', format: 'count', width: 'w-20' },
           ]}
           compared={compared}
-          rows={rows(period.sources, 'visitors', (n) => [n.pageviews, bounceRate(n)]).map(
-            (row) => ({ ...row, name: row.name || 'Direct, or not known' }),
-          )}
+          rows={rows(period.sources, 'visitors', (n) => [n.pageviews, n.visits])}
         />
         <RankingCard
           title="Events"
