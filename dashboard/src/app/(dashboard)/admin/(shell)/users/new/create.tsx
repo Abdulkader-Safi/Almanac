@@ -17,7 +17,7 @@ import { Link } from '@/components/ui/link'
 import { api, type Problem } from '@/lib/api'
 
 import { firstName, titles, type Kind, type Options } from '../data'
-import { AccountFields, icons, toggled } from '../fields'
+import { AccountFields, icons, none, toggled } from '../fields'
 import { EveryProperty } from '../shared'
 
 export function CreateUser({
@@ -32,10 +32,7 @@ export function CreateUser({
   const router = useRouter()
   const [account, setAccount] = useState({ name: '', email: '', role: 'user' as 'admin' | 'user' })
   const [password, setPassword] = useState(suggested)
-  const [picked, setPicked] = useState<Record<Kind, number[]>>({
-    gscProperties: [],
-    ga4Properties: [],
-  })
+  const [picked, setPicked] = useState(none)
   const [problem, setProblem] = useState<Problem>({})
   const [created, setCreated] = useState(false)
   const [pending, start] = useTransition()
@@ -121,7 +118,9 @@ export function CreateUser({
                   ))}
                   {!on.length && (
                     <EmptyState icon={icons[kind]} title={`No ${titles[kind]} are on`}>
-                      Turn one on under Google connections, then assign it here.
+                      Turn one on under{' '}
+                      {kind === 'umamiProperties' ? 'Umami' : 'Google connections'}, then assign it
+                      here.
                     </EmptyState>
                   )}
                 </Card>

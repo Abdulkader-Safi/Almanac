@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Almanac is a self-hosted MCP server giving AI assistants read-only access to Google Search Console and GA4, scoped per user, with every answer kept in Postgres.
+Almanac is a self-hosted MCP server giving AI assistants read-only access to Google Search Console, GA4 and Umami, scoped per user, with every answer from Google kept in Postgres.
 
 ## Where to start
 
@@ -60,5 +60,6 @@ Rules that hold everywhere:
 - GA4 active users, total users, sessions and engaged sessions over a range are never summed from daily rows: a visit past midnight counts on both days. They come from a saved report for that exact range.
 - An absent text dimension is `''`, never NULL, so the unique upsert keys work.
 - `coverage` gets a row for every fetched date, even an empty one. That is how "no data" differs from "not fetched".
-- Google secrets are encrypted and never returned by any API. MCP tokens are stored hashed. Neither goes into logs or `audit-log`.
+- Umami is read live and never saved, always through `lib/umami/reports.ts`. An admin can connect several servers. Its visitors are unique over the range asked, so they are never summed from rows.
+- Google logins and Umami keys are encrypted and never returned by any API. MCP tokens are stored hashed. Neither goes into logs or `audit-log`.
 - Domains, Google clients and schedules come from env vars. No install-specific value goes in code.

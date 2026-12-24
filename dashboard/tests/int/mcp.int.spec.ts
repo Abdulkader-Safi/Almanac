@@ -149,6 +149,7 @@ it('stops a disabled user on the next call', async () => {
 /** What each tool is asked for. A new tool has to be added here. */
 const site_url = 'sc-domain:cedar.example' // exists, and isn't Lina's
 const property_id = '0' // Cedar in GA4, the same
+const website_id = 'cedar' // in Umami
 const period = { start_date: '28daysAgo', end_date: 'yesterday' }
 const about: Record<string, object> = {
   list_my_properties: {},
@@ -168,6 +169,10 @@ const about: Record<string, object> = {
   ga4_property_details: { property_id },
   ga4_metadata: { property_id },
   ga4_annotations: { property_id },
+  umami_overview: { website_id },
+  umami_traffic: { website_id },
+  umami_breakdown: { website_id, dimension: 'path' },
+  umami_realtime: { website_id },
 }
 
 it('gives an unassigned user nothing from any tool, without a call to Google', async () => {

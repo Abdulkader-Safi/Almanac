@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { canSee } from '@/access/canSee'
+import { canSee, type PropertySource } from '@/access/canSee'
 import type { OauthClient, User } from '@/payload-types'
 
 import { hash } from './authorize'
@@ -12,6 +12,7 @@ export type Scope = {
   /** Properties this user can ask about right now. All of them are on. */
   gscIds: number[]
   ga4Ids: number[]
+  umamiIds: number[]
 }
 
 /**
@@ -38,7 +39,7 @@ export async function resolveScope(payload: Payload, token: string): Promise<Sco
   })
   if (!user || user.disabled) return null
 
-  const visible = async (source: 'gsc' | 'ga4') => {
+  const visible = async (source: PropertySource) => {
     const { docs: on } = await payload.find({
       collection: `${source}-properties`,
       where: canSee(user, source),
@@ -48,6 +49,10 @@ export async function resolveScope(payload: Payload, token: string): Promise<Sco
     })
     return on.map(({ id }) => id)
   }
-  const [gscIds, ga4Ids] = await Promise.all([visible('gsc'), visible('ga4')])
-  return { user, client, expiresAt: new Date(found.expiresAt), gscIds, ga4Ids }
+  const [gscIds, ga4Ids, umamiIds] = await Promise.all([
+    visible('gsc'),
+    visible('ga4'),
+    visible('umami'),
+  ])
+  return { user, client, expiresAt: new Date(found.expiresAt), gscIds, ga4Ids, umamiIds }
 }

@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { getPayload, type CollectionSlug, type Where } from 'payload'
 import type { ReactNode } from 'react'
 
-import { canSee } from '@/access/canSee'
+import { canSee, type PropertySource } from '@/access/canSee'
 import { isAdmin } from '@/access/isAdmin'
 import { KeepSession } from '@/components/shell/keep-session'
 import { Sidebar } from '@/components/shell/sidebar'
@@ -20,13 +20,14 @@ export default async function ShellLayout({ children }: { children: ReactNode })
   const token = (await cookies()).get(`${payload.config.cookiePrefix}-token`)?.value
   const count = async (collection: CollectionSlug, where?: Where) =>
     (await payload.count({ collection, where })).totalDocs
-  const properties = (source: 'gsc' | 'ga4') =>
+  const properties = (source: PropertySource) =>
     count(`${source}-properties`, admin ? undefined : canSee(user, source))
   // Counts of what a user can't open would tell them how much there is.
-  const [connections, gsc, ga4, users, key] = await Promise.all([
+  const [connections, gsc, ga4, umami, users, key] = await Promise.all([
     admin ? count('google-connections') : 0,
     properties('gsc'),
     properties('ga4'),
+    properties('umami'),
     admin ? count('users') : 0,
     admin ? pushKey(payload) : null,
   ])
@@ -45,6 +46,7 @@ export default async function ShellLayout({ children }: { children: ReactNode })
             '/admin/connections': connections,
             '/admin/gsc': gsc,
             '/admin/ga4': ga4,
+            '/admin/umami': umami,
             '/admin/users': users,
           }}
         />

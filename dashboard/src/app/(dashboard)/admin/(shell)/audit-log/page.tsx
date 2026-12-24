@@ -46,15 +46,19 @@ export default async function AuditLogPage({ searchParams }: Props) {
 
   const payload = await getPayload({ config })
   const all = { pagination: false, depth: 0 } as const
-  const [log, { total: ever }, users, gsc, ga4, opened] = await Promise.all([
+  const [log, { total: ever }, users, gsc, ga4, umami, opened] = await Promise.all([
     auditPage(payload, filters, page, size, sort),
     auditPage(payload, everything, 1, 0),
     payload.find({ collection: 'users', ...all, sort: 'name' }),
     payload.find({ collection: 'gsc-properties', ...all, sort: 'siteUrl' }),
     payload.find({ collection: 'ga4-properties', ...all, sort: 'displayName' }),
+    payload.find({ collection: 'umami-properties', ...all, sort: 'name' }),
     open && payload.findByID({ collection: 'audit-log', id: open, depth: 0, disableErrors: true }),
   ])
-  const names = new Map(ga4.docs.map((p) => [p.propertyId, p.displayName]))
+  const names = new Map([
+    ...ga4.docs.map((p) => [p.propertyId, p.displayName] as const),
+    ...umami.docs.map((p) => [propertyKey(p), p.name] as const),
+  ])
   const nameOf = (key: string) => names.get(key) ?? key
   const link = (more: Record<string, number | string>) => {
     const next = new URLSearchParams(query)
@@ -81,6 +85,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
           properties={[
             ...gsc.docs.map((p) => ({ value: propertyKey(p), label: p.siteUrl })),
             ...ga4.docs.map((p) => ({ value: propertyKey(p), label: `${p.displayName} (GA4)` })),
+            ...umami.docs.map((p) => ({ value: propertyKey(p), label: `${p.name} (Umami)` })),
           ]}
           tools={toolNames}
         />

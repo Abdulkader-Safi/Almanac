@@ -1,7 +1,13 @@
 import { Badge, type Tone } from '@/components/ui/badge'
 import type { AuditLog } from '@/payload-types'
 
-export const sources = { history: 'History', google: 'Google', mixed: 'Both', none: 'None' }
+export const sources = {
+  history: 'History',
+  google: 'Google',
+  mixed: 'Both',
+  umami: 'Umami',
+  none: 'None',
+}
 
 const outcomes: Record<AuditLog['outcome'], [Tone, string]> = {
   ok: ['success', 'OK'],

@@ -22,7 +22,7 @@ import { api, type Problem } from '@/lib/api'
 import { suggestPassword } from '@/lib/suggestPassword'
 
 import { firstName, titles, type Kind, type Options, type PropertyOption } from '../data'
-import { AccountFields, icons, toggled, type Account } from '../fields'
+import { AccountFields, icons, none, toggled, type Account } from '../fields'
 import { AccountBadge, EveryProperty } from '../shared'
 
 type UserView = Account &
@@ -38,7 +38,6 @@ type UserView = Account &
     lastQuestion: string | null
   }
 
-const nothing: Record<Kind, number[]> = { gscProperties: [], ga4Properties: [] }
 const saved = 'Saved. Counts from the next question.'
 
 export function EditUser({
@@ -59,7 +58,7 @@ export function EditUser({
     email: user.email,
     role: user.role,
   })
-  const [removed, setRemoved] = useState(nothing)
+  const [removed, setRemoved] = useState(none)
   const [problem, setProblem] = useState<Problem>({})
   const [pending, start] = useTransition()
   const first = firstName(user.name)
@@ -266,7 +265,8 @@ function Assigned({
       {!rows.length && (
         <EmptyState icon={icons[kind]} title={`No ${titles[kind]}`}>
           {firstName(name)} can&apos;t ask about{' '}
-          {kind === 'gscProperties' ? 'searches or clicks' : 'visits or events'}.
+          {kind === 'gscProperties' ? 'searches or clicks' : 'visits or events'}
+          {kind === 'umamiProperties' && ' in Umami'}.
         </EmptyState>
       )}
     </Card>

@@ -33,20 +33,25 @@ const list = new Intl.ListFormat('en')
 /** The names of what this user may ask about. */
 async function mayAsk(payload: Payload, user: User) {
   if (user.role === 'admin') return 'Every property that is on.'
-  const find = <T extends 'gsc-properties' | 'ga4-properties'>(collection: T, ids: unknown) =>
+  const find = <T extends 'gsc-properties' | 'ga4-properties' | 'umami-properties'>(
+    collection: T,
+    ids: unknown,
+  ) =>
     payload.find({
       collection,
       where: { id: { in: (ids ?? []) as number[] }, enabled: { equals: true } },
       pagination: false,
       depth: 0,
     })
-  const [gsc, ga4] = await Promise.all([
+  const [gsc, ga4, umami] = await Promise.all([
     find('gsc-properties', user.gscProperties),
     find('ga4-properties', user.ga4Properties),
+    find('umami-properties', user.umamiProperties),
   ])
   const names = [
     ...gsc.docs.map(({ siteUrl }) => siteUrl),
     ...ga4.docs.map(({ displayName }) => `${displayName} (GA4)`),
+    ...umami.docs.map(({ name }) => `${name} (Umami)`),
   ]
   return names.length ? list.format(names) : 'Nothing yet.'
 }
@@ -96,7 +101,7 @@ export async function Entry({
           <DetailRow label="User">{args.user}</DetailRow>
         )}
         {!question && typeof args.account === 'string' && (
-          <DetailRow label="Google account">{args.account}</DetailRow>
+          <DetailRow label="Account">{args.account}</DetailRow>
         )}
         {question && (
           <>

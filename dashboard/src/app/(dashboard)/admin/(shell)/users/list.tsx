@@ -28,6 +28,7 @@ type Row = {
   lastQuestion: string | null
   gsc: number
   ga4: number
+  umami: number
 }
 
 const columns: Column[] = [
@@ -43,6 +44,9 @@ const columns: Column[] = [
   { head: 'Status', width: 'w-33' },
   { head: 'Open', width: 'w-13', bare: true },
 ]
+
+const mayAsk = ({ gsc, ga4, umami }: Row) =>
+  `${gsc} GSC, ${ga4} GA4${umami ? `, ${umami} Umami` : ''}`
 
 export function UserList({ users, total }: { users: Row[]; total: number }) {
   const [text, setText] = useState('')
@@ -118,11 +122,15 @@ export function UserList({ users, total }: { users: Row[]; total: number }) {
                   {
                     show: (
                       <span className="flex items-center gap-2">
-                        <Phase phase={admin ? 'all' : accessPhase(user.gsc + user.ga4, total)} />
-                        {admin ? 'Every property that is on' : `${user.gsc} GSC, ${user.ga4} GA4`}
+                        <Phase
+                          phase={
+                            admin ? 'all' : accessPhase(user.gsc + user.ga4 + user.umami, total)
+                          }
+                        />
+                        {admin ? 'Every property that is on' : mayAsk(user)}
                       </span>
                     ),
-                    sort: admin ? Infinity : user.gsc + user.ga4,
+                    sort: admin ? Infinity : user.gsc + user.ga4 + user.umami,
                   },
                   {
                     show: user.lastQuestion ? <Time value={user.lastQuestion} /> : 'None yet',

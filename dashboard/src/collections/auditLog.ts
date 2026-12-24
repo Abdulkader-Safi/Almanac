@@ -45,7 +45,7 @@ export const AuditLog: CollectionConfig = {
       type: 'select',
       required: true,
       defaultValue: 'none',
-      options: ['history', 'google', 'mixed', 'none'],
+      options: ['history', 'google', 'mixed', 'none', 'umami'],
     },
     { name: 'googleCalls', type: 'number', required: true, defaultValue: 0 },
     { name: 'resultChars', type: 'number' },

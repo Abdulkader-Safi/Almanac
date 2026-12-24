@@ -19,7 +19,7 @@ import { removeDevices } from '../lib/push'
 import { signOutApps } from '../lib/oauth/tokens'
 import { propertyKey } from '../lib/propertyKey'
 
-type PropertyCollection = 'gsc-properties' | 'ga4-properties'
+type PropertyCollection = 'gsc-properties' | 'ga4-properties' | 'umami-properties'
 const never = () => false
 
 /**
@@ -134,11 +134,12 @@ async function auditChange(req: PayloadRequest, doc: Doc, before: Doc | null) {
             })
           ).docs
         : []
-    const [gsc, ga4] = [
+    const [gsc, ga4, umami] = [
       await find('gsc-properties', extra('gscProperties')),
       await find('ga4-properties', extra('ga4Properties')),
+      await find('umami-properties', extra('umamiProperties')),
     ]
-    return [...gsc, ...ga4].map(propertyKey)
+    return [...gsc, ...ga4, ...umami].map(propertyKey)
   }
   const added = await lists(before, doc)
   if (added.length) await log('assign_property', { properties: added })
@@ -310,5 +311,6 @@ export const Users: CollectionConfig = {
     },
     properties('gscProperties', 'gsc-properties'),
     properties('ga4Properties', 'ga4-properties'),
+    properties('umamiProperties', 'umami-properties'),
   ],
 }

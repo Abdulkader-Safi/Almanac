@@ -19,6 +19,7 @@ import { OAuthClients, OAuthCodes, OAuthTokens } from './collections/oauth'
 import { Ga4Properties, GscProperties } from './collections/properties'
 import { PushSubscriptions } from './collections/pushSubscriptions'
 import { SyncRuns } from './collections/syncRuns'
+import { UmamiConnections, UmamiProperties } from './collections/umami'
 import { Users } from './collections/Users'
 import { historyColumns } from './db/columns'
 import { googleEndpoints } from './endpoints/google'
@@ -55,6 +56,8 @@ export default buildConfig({
     QuotaUsage,
     SyncRuns,
     PushSubscriptions,
+    UmamiConnections,
+    UmamiProperties,
   ],
   ...(mailOn() && { email: nodemailerAdapter(smtp()) }),
   endpoints: [...googleEndpoints, ...propertyEndpoints],

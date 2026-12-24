@@ -1,10 +1,10 @@
 # Almanac
 
-Almanac is a self-hosted MCP server that lets AI assistants read your Google Search Console and Google Analytics 4 data. It works with Claude, ChatGPT and Claude Code.
+Almanac is a self-hosted MCP server that lets AI assistants read your Google Search Console, Google Analytics 4 and self-hosted Umami data. It works with Claude, ChatGPT and Claude Code.
 
 You connect your Google accounts once, in a dashboard. Then you create a login for each person and pick which properties they can see. They paste one URL into their AI app, sign in with the email and password you gave them, and ask questions. Someone assigned one property can query that property and nothing else.
 
-Almanac saves every answer in Postgres. Search Console drops data after 16 months; Almanac keeps it. Dates more than 7 days old are fetched from Google once, and newer dates refresh when the saved copy is over an hour old.
+Almanac saves every answer from Google in Postgres. Search Console drops data after 16 months; Almanac keeps it. Dates more than 7 days old are fetched from Google once, and newer dates refresh when the saved copy is over an hour old.
 
 It never writes to Google.
 
@@ -18,14 +18,15 @@ Everything in the first version is built and tested on real Google accounts. It 
 - "What queries bring people to /pricing?"
 - "Is this URL indexed, and when did Google last crawl it?"
 - "Show me sessions by channel for the last 28 days."
+- "Who is on the shop right now, and which pages are they reading?"
 
-Behind those are 17 tools: eleven for Search Console, five for Analytics, and `list_my_properties`, which tells the assistant what the signed-in person can reach.
+Behind those are 21 tools: eleven for Search Console, five for Analytics, four for Umami, and `list_my_properties`, which tells the assistant what the signed-in person can reach.
 
 ## How it runs
 
 Each agency runs its own install with Docker Compose: the app, a background worker, and Postgres, behind a reverse proxy that handles HTTPS. The app is Next.js and Payload, and lives in [dashboard](dashboard). The worker backfills history and syncs every night at 03:00 Kuwait time by default.
 
-Google refresh tokens are encrypted in the database with AES-256-GCM. MCP tokens are stored as hashes. Every tool call goes into an audit log that admins can read and nobody can edit.
+Google refresh tokens and Umami API keys are encrypted in the database with AES-256-GCM. MCP tokens are stored as hashes. Every tool call goes into an audit log that admins can read and nobody can edit.
 
 ## Self-hosting
 

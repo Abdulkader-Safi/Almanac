@@ -29,8 +29,9 @@ type Args = Record<string, unknown> | null
 export function propertiesOf({ properties, args }: Pick<AuditLog, 'properties' | 'args'>) {
   const list = (properties ?? []) as string[]
   if (list.length) return list
-  const { site_url, property_id } = (args as Args) ?? {}
+  const { site_url, property_id, website_id } = (args as Args) ?? {}
   if (typeof site_url === 'string') return [site_url]
+  if (typeof website_id === 'string') return [`umami/${website_id}`]
   if (typeof property_id === 'string')
     return [`properties/${property_id.replace('properties/', '')}`]
   return []
@@ -44,6 +45,7 @@ const matching = ({ user, property, tool, days, errors }: AuditFilters) =>
     property
       ? sql`(properties @> ${JSON.stringify([property])}::jsonb
           or args->>'site_url' = ${property}
+          or 'umami/' || (args->>'website_id') = ${property}
           or 'properties/' || replace(args->>'property_id', 'properties/', '') = ${property})`
       : undefined,
     tool ? sql`tool = ${tool}` : undefined,
@@ -70,7 +72,7 @@ export const auditSorts = [
   sql`lower(client_name)`,
   sql`tool`,
   // ponytail: a GA4 property sorts by its number, though the table shows its name.
-  sql`coalesce(properties->>0, args->>'site_url', args->>'property_id', args->>'user', args->>'account')`,
+  sql`coalesce(properties->>0, args->>'site_url', args->>'property_id', args->>'website_id', args->>'user', args->>'account')`,
   sql`source::text`,
   sql`outcome::text`,
 ]

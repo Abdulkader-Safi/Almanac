@@ -9,6 +9,7 @@ import { DataTable } from '@/components/ui/data-table'
 import { Filter } from '@/components/ui/menu'
 import { Stat, Trend } from '@/components/ui/stat'
 import { Tab, Tabs, TabsContent, TabsList } from '@/components/ui/tabs'
+import { cn } from '@/lib/utils'
 
 import { TrendChart, type Measure } from './charts'
 import { formats, MOST, shortUrl, type Format, type Spot } from './words'
@@ -101,13 +102,15 @@ export function Performance({
   const names = lines.map(({ label }, i) => (i ? label.toLowerCase() : label))
   const title = [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and ')
   const [first] = lines
+  // Four in a row would leave the fifth alone.
+  const five = figures.length === 5
   const compared = lines.length === 1 && spots.some(({ before }) => before[first.name] != null)
   return (
     <Card>
       <div
         role="group"
         aria-label="What the chart shows"
-        className="-mr-px grid grid-cols-2 xl:grid-cols-4"
+        className={cn('-mr-px grid grid-cols-2', five ? 'xl:grid-cols-5' : 'xl:grid-cols-4')}
       >
         {figures.map(({ name, label, help, value, change, unit, note }) => {
           const shown = on.includes(name)
@@ -134,7 +137,7 @@ export function Performance({
           )
         })}
         {/* Closes the line under an odd number of figures. */}
-        {figures.length % 2 > 0 && <span className="border-b" />}
+        {figures.length % 2 > 0 && <span className={cn('border-b', five && 'xl:hidden')} />}
       </div>
       <div className="p-4">
         <h2 className="text-heading">

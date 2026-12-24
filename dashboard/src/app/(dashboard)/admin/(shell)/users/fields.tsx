@@ -1,16 +1,23 @@
 'use client'
 
-import { Activity, Search } from 'lucide-react'
+import { Activity, ChartColumn, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { Input, Select } from '@/components/ui/input'
 
 import type { Kind } from './data'
 
-export const icons = { gscProperties: Search, ga4Properties: Activity } satisfies Record<
-  Kind,
-  unknown
->
+export const icons = {
+  gscProperties: Search,
+  ga4Properties: Activity,
+  umamiProperties: ChartColumn,
+} satisfies Record<Kind, unknown>
+
+export const none: Record<Kind, number[]> = {
+  gscProperties: [],
+  ga4Properties: [],
+  umamiProperties: [],
+}
 
 export const toggled = (list: number[], id: number) =>
   list.includes(id) ? list.filter((other) => other !== id) : [...list, id]

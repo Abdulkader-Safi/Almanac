@@ -12,6 +12,7 @@ import * as migration_20261222_144827_sync_runs from './20261222_144827_sync_run
 import * as migration_20261222_145105_nightly from './20261222_145105_nightly';
 import * as migration_20261222_145610_sync_asked_by from './20261222_145610_sync_asked_by';
 import * as migration_20261223_071425_push_subscriptions from './20261223_071425_push_subscriptions';
+import * as migration_20261224_105719_umami from './20261224_105719_umami';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261223_071425_push_subscriptions.up,
     down: migration_20261223_071425_push_subscriptions.down,
-    name: '20261223_071425_push_subscriptions'
+    name: '20261223_071425_push_subscriptions',
+  },
+  {
+    up: migration_20261224_105719_umami.up,
+    down: migration_20261224_105719_umami.down,
+    name: '20261224_105719_umami'
   },
 ];

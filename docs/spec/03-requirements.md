@@ -253,7 +253,7 @@ Claude and ChatGPT come in through the MCP endpoint, with OAuth in front.
 - Write tools such as sitemap submit or adding sites. Never, read-only by design.
 - Email for invites, password reset or alerts. v2 if needed.
 - History export as CSV or JSON. v2.
-- Other sources like Google Ads, Bing Webmaster Tools or Umami. Later.
+- Other sources like Google Ads or Bing Webmaster Tools. Later. (Umami was on this line until 2026-12-24, when Safi asked for it.)
 - Several agencies on one install. Never. One install per agency.
 - An Arabic dashboard. Not planned.
 

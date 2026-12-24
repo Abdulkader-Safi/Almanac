@@ -23,6 +23,7 @@ import { searchAnalytics } from './gsc/searchAnalytics'
 import { listSitemaps, sitemapDetails } from './gsc/sitemaps'
 import { trafficDrop } from './gsc/trafficDrop'
 import { listMyProperties } from './listMyProperties'
+import { umamiBreakdown, umamiOverview, umamiRealtime, umamiTraffic } from './umami/tools'
 import { ToolError, type Log, type Tool } from './tool'
 
 export const tools: Tool[] = [
@@ -43,6 +44,10 @@ export const tools: Tool[] = [
   ga4PropertyDetails,
   metadata,
   annotations,
+  umamiOverview,
+  umamiTraffic,
+  umamiBreakdown,
+  umamiRealtime,
 ]
 
 const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] })
@@ -148,7 +153,7 @@ const handler = createMcpHandler(
   {
     serverInfo: { name: 'almanac', version: '1.0.0' },
     instructions:
-      'Almanac answers questions about Google Search Console and Google Analytics 4. It only reads. Start with list_my_properties.',
+      'Almanac answers questions about Google Search Console, Google Analytics 4 and Umami. It only reads. Start with list_my_properties.',
   },
 )
 

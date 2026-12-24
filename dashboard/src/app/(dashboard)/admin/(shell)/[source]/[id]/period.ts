@@ -40,11 +40,13 @@ export function periodIn(
   timeZone: string,
   asked: string | undefined,
   now: Date,
+  /** How many of the newest days are not counted yet. Google needs two. */
+  behind = 2,
 ) {
   const days = Number(periods.find(({ value }) => value === asked)?.value ?? 28)
-  // Google is still counting the newest two days, which would look like a fall every time.
+  // Days that are still being counted would look like a fall every time.
   const all = [...saved]
-  const settled = addDays(dateIn(timeZone, now), -2)
+  const settled = addDays(dateIn(timeZone, now), -behind)
   const to = all.filter((date) => date <= settled).at(-1) ?? all.at(-1)!
   // With less history than asked for, the period is as many whole weeks as there are.
   const step = days > 100 ? 7 : 1

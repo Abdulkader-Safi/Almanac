@@ -44,7 +44,7 @@ export type Asking = {
 }
 /** Where an answer comes from, for the result's `meta`. */
 export type Origin = {
-  source: 'history' | 'google' | 'mixed'
+  source: 'history' | 'google' | 'mixed' | 'umami'
   googleCalls: number
   /** The oldest fetch in the answer. */
   fetchedAt: Date | null

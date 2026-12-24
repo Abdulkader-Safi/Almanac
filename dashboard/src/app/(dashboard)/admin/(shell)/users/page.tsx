@@ -22,7 +22,7 @@ export default async function UsersPage() {
     lastQuestions(payload),
   ])
   const on = (kind: Kind) => new Set(options[kind].filter((p) => p.on).map((p) => p.id))
-  const [gsc, ga4] = [on('gscProperties'), on('ga4Properties')]
+  const [gsc, ga4, umami] = [on('gscProperties'), on('ga4Properties'), on('umamiProperties')]
 
   return (
     <Page
@@ -34,7 +34,7 @@ export default async function UsersPage() {
       }
     >
       <UserList
-        total={gsc.size + ga4.size}
+        total={gsc.size + ga4.size + umami.size}
         users={users.docs
           .map((user) => ({
             id: user.id,
@@ -45,6 +45,7 @@ export default async function UsersPage() {
             lastQuestion: asked.get(user.id) ?? null,
             gsc: idsOf(user, 'gscProperties').filter((id) => gsc.has(id)).length,
             ga4: idsOf(user, 'ga4Properties').filter((id) => ga4.has(id)).length,
+            umami: idsOf(user, 'umamiProperties').filter((id) => umami.has(id)).length,
           }))
           .sort((a, b) => Number(b.id === admin.id) - Number(a.id === admin.id))}
       />

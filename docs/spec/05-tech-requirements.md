@@ -71,16 +71,17 @@ Conventions:
 
 ### users (Payload auth collection)
 
-| Field                | Type                                   | Notes                                          |
-| -------------------- | -------------------------------------- | ---------------------------------------------- |
-| id                   | integer                                | primary key                                    |
-| email                | text                                   | unique, Payload auth                           |
-| name                 | text                                   | required                                       |
-| role                 | enum `admin`, `user`                   | default `user`                                 |
-| disabled             | boolean                                | default false. Blocks sign-in and every token. |
-| gscProperties        | relationship hasMany to gsc-properties | only enabled properties selectable             |
-| ga4Properties        | relationship hasMany to ga4-properties | only enabled properties selectable             |
-| createdAt, updatedAt | timestamptz                            | Payload                                        |
+| Field                | Type                                     | Notes                                                 |
+| -------------------- | ---------------------------------------- | ----------------------------------------------------- |
+| id                   | integer                                  | primary key                                           |
+| email                | text                                     | unique, Payload auth                                  |
+| name                 | text                                     | required                                              |
+| role                 | enum `admin`, `user`                     | default `user`                                        |
+| disabled             | boolean                                  | default false. Blocks sign-in and every token.        |
+| gscProperties        | relationship hasMany to gsc-properties   | only enabled properties selectable                    |
+| ga4Properties        | relationship hasMany to ga4-properties   | only enabled properties selectable                    |
+| umamiProperties      | relationship hasMany to umami-properties | only enabled properties selectable (added 2026-12-24) |
+| createdAt, updatedAt | timestamptz                              | Payload                                               |
 
 Only `admin` can open `/admin` (`access.admin`). Passwords hashed by Payload.
 
@@ -117,6 +118,10 @@ Only `admin` can open `/admin` (`access.admin`). Passwords hashed by Payload.
 ### ga4-properties
 
 Same fields as gsc-properties, with `propertyId` (text, unique, e.g. `properties/123456789`) instead of `siteUrl`, plus `displayName`, `accountName`, `timeZone`, `currencyCode`.
+
+### umami-connections and umami-properties (added 2026-12-24)
+
+A connection is one Umami server: `name`, `url` (unique), `secret` (the API key, AES-256-GCM ciphertext, never readable), `lastError`, `lastCheckedAt`, `addedBy`. A property is one website on it: `connection`, `websiteId` (unique with `connection`), `name`, `domain`, `enabled` (default true, because nothing is synced). Umami's numbers are never saved.
 
 ### gsc-rows (metric data, hidden from admin navigation)
 
@@ -327,6 +332,13 @@ Google Analytics:
 
 Row limits: default 100, maximum 1,000 per call, `cursor` for more, and results are trimmed to stay under 150,000 characters (FR-MCP-06). Dates accept `YYYY-MM-DD` or relative forms (`today`, `yesterday`, `NdaysAgo`) resolved in the source's reporting time zone.
 
+Umami (added 2026-12-24, always live from the Umami server, `source: "umami"`):
+
+- **`umami_overview(website_id, start_date, end_date, filters) -> period, before`** : visitors, visits, views, bounce rate and visit time, next to the same number of days before.
+- **`umami_traffic(website_id, start_date, end_date, unit, filters, row_limit, cursor) -> rows`** : the same figures per hour, day or month.
+- **`umami_breakdown(website_id, dimension, start_date, end_date, filters, row_limit, cursor) -> rows`** : pages, sources, places, devices, campaigns or events, ranked.
+- **`umami_realtime(website_id) -> online_now, last_30_minutes`** : no single visitor is shown.
+
 ### OAuth endpoints
 
 - **`GET /.well-known/oauth-protected-resource/mcp`** and **`GET /.well-known/oauth-protected-resource`** : resource = `{ALMANAC_PUBLIC_URL}/mcp`, authorization server = the install (FR-MCP-02).
@@ -347,6 +359,8 @@ Errors follow RFC 6749 (`invalid_request`, `invalid_grant` and so on). Unauthent
 - **`POST /api/google-connections/:id/disconnect`** : deletes the secret, keeps history (FR-GOOG-07).
 - **`POST /api/google-connections/service-account`** : upload a JSON key (FR-GOOG-03).
 - **`POST /api/properties/:source/:id/resync`** : body `{ start, end }`, queues a resync (FR-HIST-06).
+- **`POST /api/umami-connections/connect`** : body `{ name, url, key }`. Tries the key, saves it encrypted and lists the websites. A known link gets the new key and name.
+- **`POST /api/umami-connections/:id/refresh`** and **`POST /api/umami-connections/:id/remove`** : look for new websites, or delete the key and the websites.
 - **`GET /api/audit-log/export.csv`** : current filters as CSV (FR-AUDIT-04).
 
 Payload's REST API stays on for the admin UI, with every collection's access limited to admins. GraphQL is turned off.
@@ -362,7 +376,7 @@ Payload's REST API stays on for the admin UI, with every collection's access lim
 | Call MCP tools                              | all enabled properties | assigned properties only | no (401)               |
 | OAuth register, authorize, token            | yes                    | yes                      | yes (public endpoints) |
 
-Enforced in one function, `resolveScope(token) -> { user, gscIds, ga4Ids }`, run at the start of every tool call. It reads the user row on each call (no caching), so disabling and unassigning bite on the next call (FR-USER-04, FR-USER-06).
+Enforced in one function, `resolveScope(token) -> { user, gscIds, ga4Ids, umamiIds }`, run at the start of every tool call. It reads the user row on each call (no caching), so disabling and unassigning bite on the next call (FR-USER-04, FR-USER-06).
 
 ## Screens and key components
 
@@ -383,6 +397,11 @@ Enforced in one function, `resolveScope(token) -> { user, gscIds, ga4Ids }`, run
 - **Purpose:** FR-PROP-01 to FR-PROP-03, FR-HIST-06.
 - **Components:** list with name, enabled toggle, history range, backfill progress bar, last sync, error; edit view with a sync panel (recent sync-runs, re-sync date range with confirm) and the connections that reach it.
 - **States:** empty (connect an account first); backfilling (progress); failed (error text and retry).
+
+### Admin: Umami (added 2026-12-24)
+
+- **Components:** connected servers with status and actions, the properties with an on switch, and a page per property with figures, chart and rankings. Users see their own properties only.
+- **States:** no server yet; a server that needs attention; a property without a full day of visits; Umami not answering.
 
 ### Admin: Users
 

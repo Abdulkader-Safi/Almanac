@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
+import { startUmami } from '../umamiStub'
 import { openMailbox } from './mailbox'
 
 const password = 'correct horse'
@@ -20,7 +21,7 @@ const owner = { name: 'Owner', email: 'owner@example.com' }
 const second = { name: 'Second Admin', email: 'second@example.com' }
 const member = { name: 'Member', email: 'member@example.com' }
 
-const adminPages = ['', '/connections', '/gsc', '/ga4', '/users', '/audit-log'].map(
+const adminPages = ['', '/connections', '/gsc', '/ga4', '/umami', '/users', '/audit-log'].map(
   (path) => `/admin${path}`,
 )
 
@@ -69,7 +70,7 @@ const overview = (page: Page) => page.getByRole('heading', { name: 'Overview' })
 
 /** A user who asks for an admin page gets their properties instead. */
 async function expectOnlyProperties(page: Page) {
-  for (const path of adminPages.filter((path) => !/(gsc|ga4)$/.test(path))) {
+  for (const path of adminPages.filter((path) => !/(gsc|ga4|umami)$/.test(path))) {
     await page.goto(path)
     await expect(page, path).toHaveURL('/admin/gsc')
   }
@@ -943,7 +944,7 @@ test('A user sees their own properties, and nothing else', async ({ page, browse
   await expect(theirs).toHaveURL('/admin/gsc')
   await expectOnlyProperties(theirs)
   const menu = theirs.getByRole('navigation', { name: 'Main' })
-  await expect(menu.getByRole('link')).toHaveText(['GSC properties1', 'GA4 properties1'])
+  await expect(menu.getByRole('link')).toHaveText(['GSC properties1', 'GA4 properties1', /^Umami/])
   await expect(theirs.getByRole('row')).toHaveCount(2)
   await expect(theirs.getByRole('switch')).toHaveCount(0)
   await expect(theirs.getByRole('button', { name: 'Turn on notifications' })).toHaveCount(0)
@@ -990,6 +991,8 @@ test('A user sees their own properties, and nothing else', async ({ page, browse
     'gsc-properties',
     `gsc-properties/${gsc(harbor)}`,
     'google-connections',
+    'umami-connections',
+    'umami-properties',
     'audit-log',
     'payload-locked-documents',
     'payload-preferences/any',
@@ -1028,7 +1031,7 @@ test('A user sees their own properties, and nothing else', async ({ page, browse
   await expect(theirs).toHaveURL('/admin/ga4') // the only kind they have left
 
   await theirs.setViewportSize({ width: 390, height: 844 })
-  await expect(menu.getByRole('link')).toHaveText(['GSC', 'GA4'])
+  await expect(menu.getByRole('link')).toHaveText(['GSC', 'GA4', 'Umami'])
   for (const path of ['/admin/ga4', `/admin/ga4/${ga4('Pine Studio')}`, '/admin/account']) {
     await theirs.goto(path)
     await expect(theirs.getByRole('heading', { level: 1 })).toBeVisible()
@@ -1072,6 +1075,144 @@ test('A user changes their own password', async ({ page, browser }) => {
 
   await change('amber-harbor-31-kite', password)
   await expect(page.getByText('Your password is changed')).toBeVisible()
+})
+
+test('Umami: connect two servers, read a dashboard, and share one property', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.slow()
+  const firstDay = new Date(Date.now() - 200 * 86_400_000).toISOString().slice(0, 10)
+  const agency = await startUmami({
+    key: 'agency-key',
+    firstDay,
+    websites: [
+      { id: 'shop', name: 'Harbor Shop', domain: 'shop.harborlight.example' },
+      { id: 'blog', name: 'Harbor Blog', domain: 'blog.harborlight.example' },
+    ],
+  })
+  const own = await startUmami({
+    key: 'own-key',
+    firstDay: null,
+    websites: [{ id: 'pine', name: 'Pine Notes', domain: 'notes.pine.example' }],
+  })
+  await signIn(page, owner.email)
+  await expect(overview(page)).toBeVisible()
+  await page.getByRole('link', { name: 'Umami' }).click()
+  await expect(page.getByRole('heading', { name: 'No Umami properties yet' })).toBeVisible()
+  await accessible(page)
+
+  const dialog = page.getByRole('dialog')
+  const connect = async (name: string, link: string, key: string) => {
+    await dialog.getByLabel('Name').fill(name)
+    await dialog.getByLabel('Link').fill(link)
+    await dialog.getByLabel('API key').fill(key)
+    await dialog.getByRole('button', { name: 'Connect' }).click()
+  }
+  await page.getByRole('button', { name: 'Connect Umami' }).first().click()
+  await connect('Agency', agency.link, 'wrong')
+  await expect(dialog.getByText(/Umami refused the API key/)).toBeVisible()
+  await accessible(page)
+  await connect('Agency', `${agency.link}/api/`, agency.key)
+  await toasted(page, 'Connected. 2 properties found.')
+  await page.getByRole('button', { name: 'Connect Umami' }).click()
+  await connect('Own', own.link, own.key)
+  await toasted(page, 'Connected. 1 property found.')
+
+  const servers = page.getByRole('region', { name: 'Servers', exact: true })
+  const properties = page.getByRole('region', { name: 'Properties', exact: true })
+  await expect(servers.getByRole('row')).toHaveCount(3)
+  await expect(properties.getByRole('row')).toHaveCount(4)
+  await accessible(page)
+  expect(await (await page.request.get('/admin/umami')).text()).not.toContain(agency.key)
+  const known = await page.request.get('/api/umami-connections')
+  expect(await known.text()).not.toMatch(/"secret"|agency-key/)
+
+  // A key that stops working, and a new one for the same server.
+  agency.key = 'second-key'
+  await servers.getByRole('button', { name: 'Actions for Agency' }).click()
+  await page.getByRole('menuitem', { name: 'Look for properties' }).click()
+  await expect(page.getByText('Agency needs attention')).toBeVisible()
+  // The toast is still fading in, which reads as pale text.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+  await accessible(page)
+  await page.getByRole('link', { name: 'Harbor Shop' }).click()
+  await expect(page.getByText("The numbers can't be read right now")).toBeVisible()
+  await accessible(page)
+  await page.goBack()
+  await page.getByRole('button', { name: 'Enter new key for Agency' }).click()
+  await dialog.getByLabel('API key').fill(agency.key)
+  await dialog.getByRole('button', { name: 'Save key' }).click()
+  await expect(page.getByText('Agency needs attention')).toBeHidden()
+
+  await page.getByRole('link', { name: 'Harbor Shop' }).click()
+  await expect(page.getByRole('heading', { name: 'Harbor Shop' })).toBeVisible()
+  await expect(page.getByText('3 online now')).toBeVisible()
+  await expect(page.getByText(/compared with/)).toBeVisible()
+  await expect(page.getByText('/pricing')).toBeVisible()
+  await expect(page.getByText('Kuwait: 56 visitors')).toBeVisible()
+  await expect(page.getByText('Organic search: 56 visitors')).toBeVisible()
+  const shop = page.url()
+  for (const theme of ['light', 'dark']) {
+    await page.context().addCookies([{ name: 'theme', value: theme, url: baseURL! }])
+    for (const path of [shop, `${shop}?days=182`, '/admin/umami']) {
+      await page.goto(path)
+      await accessible(page)
+    }
+  }
+  await page.getByRole('link', { name: 'Pine Notes' }).click()
+  await expect(page.getByRole('heading', { name: 'No full day yet' })).toBeVisible()
+  await accessible(page)
+
+  // One property for a user, picked on their page.
+  await page.goto('/admin/users')
+  await page.getByRole('link', { name: member.name }).click()
+  await page.getByRole('button', { name: 'Change Umami properties' }).click()
+  await dialog.getByText('Harbor Shop').click()
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  const theirs = await (await browser.newContext({ baseURL })).newPage()
+  await signIn(theirs, member.email)
+  await theirs.getByRole('link', { name: 'Umami' }).click()
+  await expect(theirs.getByRole('row')).toHaveCount(2)
+  await expect(theirs.getByRole('switch')).toHaveCount(0)
+  await expect(theirs.getByRole('button', { name: 'Connect Umami' })).toHaveCount(0)
+  const source = await (await theirs.request.get('/admin/umami')).text()
+  for (const secret of ['Agency', agency.link, 'Harbor Blog', 'Pine Notes', owner.email]) {
+    expect(source).not.toContain(secret)
+  }
+  await accessible(theirs)
+  await theirs.getByRole('link', { name: 'Harbor Shop' }).click()
+  await expect(theirs.getByText('3 online now')).toBeVisible()
+  const { docs } = await (await page.request.get('/api/umami-properties?limit=0')).json()
+  for (const { id } of docs.filter((d: { name: string }) => d.name !== 'Harbor Shop')) {
+    expect((await theirs.goto(`/admin/umami/${id}`))!.status()).toBe(404)
+  }
+  await theirs.setViewportSize({ width: 390, height: 844 })
+  for (const path of [shop, '/admin/umami']) {
+    await theirs.goto(path)
+    await expect(theirs.getByRole('heading', { level: 1 })).toBeVisible()
+    expect(await theirs.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    await accessible(theirs)
+  }
+
+  // Off is gone for them on the next click.
+  await page.goto('/admin/umami')
+  await page.getByRole('switch', { name: 'Harbor Shop' }).click()
+  await expect(page.getByRole('switch', { name: 'Harbor Shop' })).not.toBeChecked()
+  await expect
+    .poll(async () => (await theirs.request.get(shop)).status()) // the switch saves by itself
+    .toBe(404)
+
+  await servers.getByRole('button', { name: 'Actions for Own' }).click()
+  await page.getByRole('menuitem', { name: 'Remove' }).click()
+  await dialog.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByText('Pine Notes')).toHaveCount(0)
+  await expect(properties.getByRole('row')).toHaveCount(3)
+  await page.goto('/admin/audit-log')
+  await expect(page.getByText('Umami, Own').first()).toBeVisible()
+  await Promise.all([agency.stop(), own.stop()])
 })
 
 test('On a phone: every page fits, the bar and the edge swipe work, and no answer says so', async ({

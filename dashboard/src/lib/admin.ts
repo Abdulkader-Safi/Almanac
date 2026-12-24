@@ -31,6 +31,6 @@ export async function requireUser() {
 export async function requireAdmin() {
   const user = await requireUser()
   if (isAdmin({ req: { user } })) return user
-  const onlyGa4 = !user.gscProperties?.length && user.ga4Properties?.length
-  redirect(onlyGa4 ? '/admin/ga4' : '/admin/gsc')
+  const first = (['gsc', 'ga4', 'umami'] as const).find((one) => user[`${one}Properties`]?.length)
+  redirect(`/admin/${first ?? 'gsc'}`)
 }

@@ -323,7 +323,7 @@ it('after a sync, queries by page need no call to Google', async () => {
   const asked = stubGoogle(everyDay)
   const tool = tools.find(({ name }) => name === 'gsc_search_analytics')!
   const input = { site_url: siteUrl, start_date: day, end_date: day, dimensions: ['query', 'page'] }
-  const scope = { gscIds: [id], ga4Ids: [] }
+  const scope = { gscIds: [id], ga4Ids: [], umamiIds: [] }
   const log = { properties: [], source: 'none', googleCalls: 0 }
   const answer = await tool.run(tool.input.parse(input) as never, { payload, scope, log } as never)
   expect(answer).toMatchObject({ rows: [{ query: 'some query', page: 'some page', clicks: 1 }] })

@@ -44,6 +44,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         lastQuestion: asked.get(user.id) ?? null,
         gscProperties: idsOf(user, 'gscProperties'),
         ga4Properties: idsOf(user, 'ga4Properties'),
+        umamiProperties: idsOf(user, 'umamiProperties'),
       }}
       options={options}
       self={user.id === admin.id}

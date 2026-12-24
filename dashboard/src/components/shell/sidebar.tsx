@@ -4,6 +4,7 @@ import {
   Activity,
   Bell,
   BellOff,
+  ChartColumn,
   ChevronsUpDown,
   Clock,
   KeyRound,
@@ -42,6 +43,7 @@ const items = [
   { href: '/admin/connections', label: 'Google connections', icon: KeyRound },
   { href: '/admin/gsc', label: 'GSC properties', icon: Search },
   { href: '/admin/ga4', label: 'GA4 properties', icon: Activity },
+  { href: '/admin/umami', label: 'Umami', icon: ChartColumn },
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/audit-log', label: 'Audit log', icon: Clock },
 ]
@@ -56,14 +58,15 @@ type Props = {
   counts: Record<string, number>
 }
 
-/** The four pages in the bar at the bottom of a phone. The rest is behind its Menu button. */
-const tabs = [
-  { ...items[0], label: 'Overview' },
-  { ...items[2], label: 'GSC' },
-  { ...items[3], label: 'GA4' },
-  { ...items[4], label: 'Users' },
-]
-const forUsers = ['/admin/gsc', '/admin/ga4']
+const forUsers = ['/admin/gsc', '/admin/ga4', '/admin/umami']
+const short: Record<string, string> = { '/admin/gsc': 'GSC', '/admin/ga4': 'GA4' }
+/** The pages in the bar at the bottom of a phone. It has room for four, the rest is in its menu. */
+const tabs = (admin: boolean) =>
+  items
+    .filter(({ href }) =>
+      (admin ? ['/admin', '/admin/gsc', '/admin/ga4', '/admin/users'] : forUsers).includes(href),
+    )
+    .map((item) => ({ ...item, label: short[item.href] ?? item.label }))
 const isActive = (pathname: string, href: string) =>
   pathname === href || (href !== '/admin' && pathname.startsWith(`${href}/`))
 const tab =
@@ -88,22 +91,20 @@ export function Sidebar({ pushKey, ...props }: Props & { pushKey: string | null 
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-30 flex border-t bg-sidebar pb-[env(safe-area-inset-bottom)] select-none md:hidden"
         >
-          {(props.admin ? tabs : tabs.filter(({ href }) => forUsers.includes(href))).map(
-            ({ href, label, icon: Icon }) => {
-              const active = isActive(pathname, href)
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(tab, active ? 'text-primary' : 'text-muted-foreground')}
-                >
-                  <Icon aria-hidden />
-                  {label}
-                </Link>
-              )
-            },
-          )}
+          {tabs(props.admin).map(({ href, label, icon: Icon }) => {
+            const active = isActive(pathname, href)
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(tab, active ? 'text-primary' : 'text-muted-foreground')}
+              >
+                <Icon aria-hidden />
+                {label}
+              </Link>
+            )
+          })}
           <Dialog.Trigger className={cn(tab, 'text-muted-foreground')}>
             <MenuIcon aria-hidden />
             Menu

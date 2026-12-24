@@ -83,6 +83,8 @@ export interface Config {
     'quota-usage': QuotaUsage;
     'sync-runs': SyncRun;
     'push-subscriptions': PushSubscription;
+    'umami-connections': UmamiConnection;
+    'umami-properties': UmamiProperty;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -107,6 +109,8 @@ export interface Config {
     'quota-usage': QuotaUsageSelect<false> | QuotaUsageSelect<true>;
     'sync-runs': SyncRunsSelect<false> | SyncRunsSelect<true>;
     'push-subscriptions': PushSubscriptionsSelect<false> | PushSubscriptionsSelect<true>;
+    'umami-connections': UmamiConnectionsSelect<false> | UmamiConnectionsSelect<true>;
+    'umami-properties': UmamiPropertiesSelect<false> | UmamiPropertiesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -173,6 +177,7 @@ export interface User {
   createdBy?: (number | null) | User;
   gscProperties?: (number | GscProperty)[] | null;
   ga4Properties?: (number | Ga4Property)[] | null;
+  umamiProperties?: (number | UmamiProperty)[] | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -265,6 +270,35 @@ export interface Ga4Property {
   backfillProgress?: number | null;
   lastSyncAt?: string | null;
   lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "umami-properties".
+ */
+export interface UmamiProperty {
+  id: number;
+  enabled: boolean;
+  connection: number | UmamiConnection;
+  websiteId: string;
+  name: string;
+  domain?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "umami-connections".
+ */
+export interface UmamiConnection {
+  id: number;
+  name: string;
+  url: string;
+  secret: string;
+  lastError?: string | null;
+  lastCheckedAt?: string | null;
+  addedBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
 }
@@ -364,7 +398,7 @@ export interface AuditLog {
     | number
     | boolean
     | null;
-  source: 'history' | 'google' | 'mixed' | 'none';
+  source: 'history' | 'google' | 'mixed' | 'none' | 'umami';
   googleCalls: number;
   resultChars?: number | null;
   durationMs?: number | null;
@@ -689,6 +723,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'push-subscriptions';
         value: number | PushSubscription;
+      } | null)
+    | ({
+        relationTo: 'umami-connections';
+        value: number | UmamiConnection;
+      } | null)
+    | ({
+        relationTo: 'umami-properties';
+        value: number | UmamiProperty;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -744,6 +786,7 @@ export interface UsersSelect<T extends boolean = true> {
   createdBy?: T;
   gscProperties?: T;
   ga4Properties?: T;
+  umamiProperties?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1024,6 +1067,33 @@ export interface PushSubscriptionsSelect<T extends boolean = true> {
   p256dh?: T;
   auth?: T;
   user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "umami-connections_select".
+ */
+export interface UmamiConnectionsSelect<T extends boolean = true> {
+  name?: T;
+  url?: T;
+  secret?: T;
+  lastError?: T;
+  lastCheckedAt?: T;
+  addedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "umami-properties_select".
+ */
+export interface UmamiPropertiesSelect<T extends boolean = true> {
+  enabled?: T;
+  connection?: T;
+  websiteId?: T;
+  name?: T;
+  domain?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -35,7 +35,7 @@ export function PropertySwitch({
   name,
   enabled,
 }: {
-  source: Source
+  source: Source | 'umami'
   id: number
   name: string
   enabled: boolean
@@ -46,7 +46,7 @@ export function PropertySwitch({
   const [, start] = useTransition()
   return (
     <Switch
-      aria-label={`Sync ${name}`}
+      aria-label={source === 'umami' ? name : `Sync ${name}`}
       className="relative z-10"
       checked={on}
       onCheckedChange={(next) =>

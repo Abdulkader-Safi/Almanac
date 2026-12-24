@@ -21,6 +21,14 @@ const DAY = 86_400_000
 export const addDays = (date: string, days: number) =>
   new Date(utc(date) + days * DAY).toISOString().slice(0, 10)
 
+/** The moment a date starts in `timeZone`, in milliseconds. */
+export function midnight(date: string, timeZone: string) {
+  const ahead = (at: number) =>
+    Date.parse(`${new Date(at).toLocaleString('sv-SE', { timeZone }).replace(' ', 'T')}Z`) - at
+  // Looked up twice, because the clock can change between midnight there and midnight in UTC.
+  return utc(date) - ahead(utc(date) - ahead(utc(date)))
+}
+
 export const daysBetween = (from: string, to: string) => (utc(to) - utc(from)) / DAY
 
 /** The same day of the month, `months` earlier, or that month's last day when it has no such day. */
